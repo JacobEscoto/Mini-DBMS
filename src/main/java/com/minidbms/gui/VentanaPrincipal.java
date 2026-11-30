@@ -190,6 +190,18 @@ public class VentanaPrincipal extends JFrame {
         tablaCamposPanel = new javax.swing.JPanel();
         tablaCamposScrollPane = new javax.swing.JScrollPane();
         tablaCampos = new javax.swing.JTable();
+        registrosPanel = new javax.swing.JPanel();
+        jPanel1 = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        jTable1 = new javax.swing.JTable();
+        jPanel2 = new javax.swing.JPanel();
+        IntroducirBtn = new javax.swing.JButton();
+        BuscarBtn = new javax.swing.JButton();
+        ModificarBtn = new javax.swing.JButton();
+        BorrarBtn = new javax.swing.JButton();
+        ListarBtn = new javax.swing.JButton();
+        CargarRegistrosDePruebaBtn = new javax.swing.JButton();
+        CruzarArchivosBtn = new javax.swing.JButton();
         menubar = new javax.swing.JMenuBar();
         menuArchivo = new javax.swing.JMenu();
         crearArchivoMItem = new javax.swing.JMenuItem();
@@ -559,6 +571,134 @@ public class VentanaPrincipal extends JFrame {
 
         tabsPane.addTab("Campos", camposPanel);
 
+        registrosPanel.setLayout(new java.awt.BorderLayout());
+
+        jPanel1.setLayout(new java.awt.GridLayout());
+
+        jTable1.setModel(
+                new javax.swing.table.DefaultTableModel(
+                        new Object[][] {
+                            {null, null, null, null},
+                            {null, null, null, null},
+                            {null, null, null, null},
+                            {null, null, null, null}
+                        },
+                        new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
+        jScrollPane1.setViewportView(jTable1);
+
+        jPanel1.add(jScrollPane1);
+
+        registrosPanel.add(jPanel1, java.awt.BorderLayout.CENTER);
+
+        jPanel2.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 5, 45));
+
+        IntroducirBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        IntroducirBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        IntroducirBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        IntroducirBtn.setText("Introducir");
+        IntroducirBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        IntroducirBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        IntroducirBtn.setMaximumSize(new java.awt.Dimension(160, 35));
+        IntroducirBtn.setMinimumSize(new java.awt.Dimension(158, 35));
+        IntroducirBtn.setPreferredSize(new java.awt.Dimension(160, 35));
+        IntroducirBtn.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+                    public void mouseClicked(java.awt.event.MouseEvent evt) {
+                        IntroducirBtnMouseClicked(evt);
+                    }
+                });
+        IntroducirBtn.addActionListener(this::IntroducirBtnActionPerformed);
+        jPanel2.add(IntroducirBtn);
+
+        BuscarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        BuscarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        BuscarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        BuscarBtn.setText("Buscar");
+        BuscarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        BuscarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        BuscarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
+        BuscarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
+        BuscarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
+        BuscarBtn.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+                    public void mouseClicked(java.awt.event.MouseEvent evt) {
+                        BuscarBtnMouseClicked(evt);
+                    }
+                });
+        jPanel2.add(BuscarBtn);
+
+        ModificarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        ModificarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        ModificarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        ModificarBtn.setText("Modificar");
+        ModificarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        ModificarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        ModificarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
+        ModificarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
+        ModificarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
+        ModificarBtn.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+                    public void mouseClicked(java.awt.event.MouseEvent evt) {
+                        ModificarBtnMouseClicked(evt);
+                    }
+                });
+        jPanel2.add(ModificarBtn);
+
+        BorrarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        BorrarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        BorrarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        BorrarBtn.setText("Borrar");
+        BorrarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        BorrarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        BorrarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
+        BorrarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
+        BorrarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
+        BorrarBtn.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+                    public void mouseClicked(java.awt.event.MouseEvent evt) {
+                        BorrarBtnMouseClicked(evt);
+                    }
+                });
+        jPanel2.add(BorrarBtn);
+
+        ListarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        ListarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        ListarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        ListarBtn.setText("Listar");
+        ListarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        ListarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        ListarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
+        ListarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
+        ListarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
+        jPanel2.add(ListarBtn);
+
+        CargarRegistrosDePruebaBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        CargarRegistrosDePruebaBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        CargarRegistrosDePruebaBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        CargarRegistrosDePruebaBtn.setText("Cargar registros de prueba");
+        CargarRegistrosDePruebaBtn.setBorder(
+                javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        CargarRegistrosDePruebaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        CargarRegistrosDePruebaBtn.setMaximumSize(new java.awt.Dimension(160, 35));
+        CargarRegistrosDePruebaBtn.setMinimumSize(new java.awt.Dimension(158, 35));
+        CargarRegistrosDePruebaBtn.setPreferredSize(new java.awt.Dimension(270, 35));
+        jPanel2.add(CargarRegistrosDePruebaBtn);
+
+        CruzarArchivosBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        CruzarArchivosBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        CruzarArchivosBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        CruzarArchivosBtn.setText("Cruzar archivos");
+        CruzarArchivosBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        CruzarArchivosBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        CruzarArchivosBtn.setMaximumSize(new java.awt.Dimension(160, 35));
+        CruzarArchivosBtn.setMinimumSize(new java.awt.Dimension(158, 35));
+        CruzarArchivosBtn.setPreferredSize(new java.awt.Dimension(160, 35));
+        jPanel2.add(CruzarArchivosBtn);
+
+        registrosPanel.add(jPanel2, java.awt.BorderLayout.PAGE_START);
+
+        tabsPane.addTab("Registros", registrosPanel);
+
         panelOperaciones.add(tabsPane, java.awt.BorderLayout.CENTER);
 
         panelPadre.add(panelOperaciones, "card3");
@@ -611,6 +751,31 @@ public class VentanaPrincipal extends JFrame {
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
+
+    private void IntroducirBtnActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_IntroducirBtnActionPerformed
+        // TODO add your handling code here:
+    } // GEN-LAST:event_IntroducirBtnActionPerformed
+
+    private void IntroducirBtnMouseClicked(
+            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_IntroducirBtnMouseClicked
+        // TODO add your handling code here:
+    } // GEN-LAST:event_IntroducirBtnMouseClicked
+
+    private void BuscarBtnMouseClicked(
+            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_BuscarBtnMouseClicked
+        // TODO add your handling code here:
+    } // GEN-LAST:event_BuscarBtnMouseClicked
+
+    private void ModificarBtnMouseClicked(
+            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_ModificarBtnMouseClicked
+        // TODO add your handling code here:
+    } // GEN-LAST:event_ModificarBtnMouseClicked
+
+    private void BorrarBtnMouseClicked(
+            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_BorrarBtnMouseClicked
+        // TODO add your handling code here:
+    } // GEN-LAST:event_BorrarBtnMouseClicked
 
     private void modificarCampoBtnMouseClicked(
             java.awt.event.MouseEvent evt) { // GEN-FIRST:event_modificarCampoBtnMouseClicked
@@ -998,6 +1163,13 @@ public class VentanaPrincipal extends JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton BorrarBtn;
+    private javax.swing.JButton BuscarBtn;
+    private javax.swing.JButton CargarRegistrosDePruebaBtn;
+    private javax.swing.JButton CruzarArchivosBtn;
+    private javax.swing.JButton IntroducirBtn;
+    private javax.swing.JButton ListarBtn;
+    private javax.swing.JButton ModificarBtn;
     private javax.swing.JMenuItem abrirArchivoMItem;
     private javax.swing.JButton abrirArchivoPortadaBtn;
     private javax.swing.JButton agregarCampoBtn;
@@ -1029,6 +1201,10 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.Box.Filler filler9;
     private javax.swing.JPanel formCampoNuevoPanel;
     private javax.swing.JMenuItem guardarArchivoMItem;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JTable jTable1;
     private javax.swing.JSpinner longitudCampoSpinner;
     private javax.swing.JLabel longitudCampoTextoLbl;
     private javax.swing.JMenu menuArchivo;
@@ -1045,6 +1221,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JLabel portadaIconLabel;
     private javax.swing.JPanel portadaIconPanel;
     private javax.swing.JPanel portadaPanel;
+    private javax.swing.JPanel registrosPanel;
     private javax.swing.JMenuItem salirMItem;
     private javax.swing.JPopupMenu.Separator sepMenuArchivos;
     private javax.swing.JTable tablaCampos;
