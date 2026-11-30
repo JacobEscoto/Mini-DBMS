@@ -18,7 +18,8 @@ public class ControladorApp implements AccionesApp {
     private Metadata metadata;
     private boolean modificado;
 
-    public void crearArchivo(String nombre) throws IOException, IllegalStateException, IllegalArgumentException {
+    public void crearArchivo(String nombre)
+            throws IOException, IllegalStateException, IllegalArgumentException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
