@@ -3,9 +3,8 @@
 Sistema gestor de bases de datos con la capacidad de manejar archivos en disco sin cargar toda la información a la memoria RAM.
 
 ## Funciones principales
-- [x] Operaciones con archivos (crear, abrir, guardar y cerrar)
-- [x] Operaciones con campos (crear, listar, borrar)
-- [ ] Operaciones de modificación de campos (renombrar, cambiar tipo, reducir longitud)
+- **Manejo de Archivos:** Crear archivo, abrir archivo, guardar archivo y cerrar archivo (cada uno con su atajo de teclado para mayor accesibilidad)
+- **Manejo de Campos:** Crear campos, eliminar campo, renombrar un campo. Si un campo es de tipo `TEXTO` entonces se puede reducir la longitud máxima del texto.
 
 ## Estructura de Carpetas
 - `com.minidbms`:
@@ -14,9 +13,9 @@ Sistema gestor de bases de datos con la capacidad de manejar archivos en disco s
   - Agrupa las vistas y componentes de la interfaz gráfica de usuario (pantallas y menús).
 - `com.minidbms.modelo`:
   - Define las estructuras de datos, clases de metadatos y la representación lógica de los registros.
-- `com.minidbms.excepciones`:
+- `com.minidbms.excepcion`:
   - Excepciones personalizadas para manejo de registros, campos y archivos.
-- `com.minidbms.utilidades`:
+- `com.minidbms.utilidad`:
   - Clases utilitarias de apoyo para la lógica de la aplicación.
 
 ## Instalación

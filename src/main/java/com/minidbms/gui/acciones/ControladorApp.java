@@ -18,13 +18,13 @@ public class ControladorApp implements AccionesApp {
     private Metadata metadata;
     private boolean modificado;
 
-    public void crearArchivo(String nombre) throws IOException, IllegalStateException {
+    public void crearArchivo(String nombre) throws IOException, IllegalStateException, IllegalArgumentException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
         nombre = nombre.trim();
-        if (!nombre.toLowerCase().endsWith(".txt")) {
-            nombre += ".txt";
+        if (nombre.toLowerCase().endsWith(".txt")) {
+            nombre = nombre.substring(0, nombre.length() - ".txt".length()).trim();
         }
 
         File archivo = new File(nombre);

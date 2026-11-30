@@ -372,12 +372,7 @@ public class Metadata {
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(file))) {
             bw.write(FIRMA_FORMATO + "\n");
             bw.write("[ARCHIVO]\n");
-            bw.write(
-                    "Nombre="
-                            + (nombreArchivo.contains(".txt")
-                                    ? nombreArchivo.substring(0, nombreArchivo.indexOf(".txt"))
-                                    : nombreArchivo)
-                            + "\n");
+            bw.write("Nombre=" + nombreArchivo + "\n");
             bw.write("Version=" + versionFormato + "\n");
             bw.write("CampoSiguienteId=" + siguienteCampoId + "\n");
             bw.write("[LLAVE_PRIMARIA]\n");
