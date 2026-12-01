@@ -63,7 +63,13 @@ public class VentanaPrincipal extends JFrame {
         modeloTablaCampo.setRowCount(0);
         modeloTablaCampo.setColumnIdentifiers(
                 new String[] {
-                    "ID", "Nombre", "Tipo", "Longitud Máxima", "Obligatorio", "Valor por defecto"
+                    "PK",
+                    "ID",
+                    "Nombre",
+                    "Tipo",
+                    "Longitud Máxima",
+                    "Obligatorio",
+                    "Valor por defecto"
                 });
 
         tablaCampos.getTableHeader().setReorderingAllowed(false);
@@ -95,12 +101,6 @@ public class VentanaPrincipal extends JFrame {
                         new java.awt.Dimension(20, 0),
                         new java.awt.Dimension(32767, 0));
         nombreCampoInput = new javax.swing.JTextField();
-        filler17 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(30, 0));
-        obligatorioCheckbox = new javax.swing.JCheckBox();
         filler15 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(20, 0),
@@ -136,27 +136,45 @@ public class VentanaPrincipal extends JFrame {
                         new java.awt.Dimension(10, 0),
                         new java.awt.Dimension(20, 0),
                         new java.awt.Dimension(20, 32767));
-        valorDefaultCampoPanel = new javax.swing.JPanel();
+        chkCampoPanel = new javax.swing.JPanel();
+        filler7 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(32767, 0));
+        llavePrimariaCheckbox = new javax.swing.JCheckBox();
+        filler17 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(20, 0),
+                        new java.awt.Dimension(20, 0),
+                        new java.awt.Dimension(20, 32767));
+        obligatorioCheckbox = new javax.swing.JCheckBox();
+        filler10 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(32767, 0));
+        valorDefectoCamposPanel = new javax.swing.JPanel();
         filler8 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(10, 0),
                         new java.awt.Dimension(20, 0),
                         new java.awt.Dimension(20, 32767));
         valorDefectoLbl = new javax.swing.JLabel();
-        filler19 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(50, 0),
-                        new java.awt.Dimension(60, 0));
-        valorDefectoField = new javax.swing.JTextField();
-        valorDefectoSpinner = new javax.swing.JSpinner();
-        valorDefectoCheckbox = new javax.swing.JCheckBox();
         filler9 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(10, 0),
                         new java.awt.Dimension(20, 0),
                         new java.awt.Dimension(20, 32767));
-        botonesCampoNuevoPanel = new javax.swing.JPanel();
+        valorDefectoField = new javax.swing.JTextField();
+        valorDefectoSpinner = new javax.swing.JSpinner();
+        valorDefectoCheckbox = new javax.swing.JCheckBox();
+        filler19 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(20, 0),
+                        new java.awt.Dimension(20, 0),
+                        new java.awt.Dimension(20, 32767));
+        botonesCampoPanel = new javax.swing.JPanel();
         botonesCampoNuevoContenedor = new javax.swing.JPanel();
         cancelarCampoNuevoBtn = new javax.swing.JButton();
         agregarCampoNuevoBtn = new javax.swing.JButton();
@@ -251,7 +269,7 @@ public class VentanaPrincipal extends JFrame {
         dialogPanelPadre.add(tituloCampoNuevoDialogPanel, java.awt.BorderLayout.PAGE_START);
 
         formCampoNuevoPanel.setOpaque(false);
-        formCampoNuevoPanel.setLayout(new java.awt.GridLayout(4, 1, 12, 0));
+        formCampoNuevoPanel.setLayout(new java.awt.GridLayout(5, 1, 12, 0));
 
         nombreCampoPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         nombreCampoPanel.setOpaque(false);
@@ -271,12 +289,6 @@ public class VentanaPrincipal extends JFrame {
         nombreCampoInput.setMinimumSize(new java.awt.Dimension(64, 35));
         nombreCampoInput.setPreferredSize(new java.awt.Dimension(64, 35));
         nombreCampoPanel.add(nombreCampoInput);
-        nombreCampoPanel.add(filler17);
-
-        obligatorioCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        obligatorioCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        obligatorioCheckbox.setText("Obligatorio");
-        nombreCampoPanel.add(obligatorioCheckbox);
         nombreCampoPanel.add(filler15);
 
         formCampoNuevoPanel.add(nombreCampoPanel);
@@ -312,36 +324,57 @@ public class VentanaPrincipal extends JFrame {
 
         formCampoNuevoPanel.add(tipoCampoPanel);
 
-        valorDefaultCampoPanel.setOpaque(false);
-        valorDefaultCampoPanel.setLayout(
-                new javax.swing.BoxLayout(valorDefaultCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
-        valorDefaultCampoPanel.add(filler8);
+        chkCampoPanel.setOpaque(false);
+        chkCampoPanel.setLayout(
+                new javax.swing.BoxLayout(chkCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
+        chkCampoPanel.add(filler7);
+
+        llavePrimariaCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        llavePrimariaCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        llavePrimariaCheckbox.setText("Llave Primaria");
+        llavePrimariaCheckbox.addChangeListener(this::llavePrimariaCheckboxStateChanged);
+        chkCampoPanel.add(llavePrimariaCheckbox);
+        chkCampoPanel.add(filler17);
+
+        obligatorioCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        obligatorioCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        obligatorioCheckbox.setText("Obligatorio");
+        chkCampoPanel.add(obligatorioCheckbox);
+        chkCampoPanel.add(filler10);
+
+        formCampoNuevoPanel.add(chkCampoPanel);
+
+        valorDefectoCamposPanel.setOpaque(false);
+        valorDefectoCamposPanel.setLayout(
+                new javax.swing.BoxLayout(
+                        valorDefectoCamposPanel, javax.swing.BoxLayout.LINE_AXIS));
+        valorDefectoCamposPanel.add(filler8);
 
         valorDefectoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
         valorDefectoLbl.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         valorDefectoLbl.setText("Valor por defecto:");
-        valorDefaultCampoPanel.add(valorDefectoLbl);
-        valorDefaultCampoPanel.add(filler19);
+        valorDefectoCamposPanel.add(valorDefectoLbl);
+        valorDefectoCamposPanel.add(filler9);
 
         valorDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 25));
         valorDefectoField.setPreferredSize(new java.awt.Dimension(97, 25));
-        valorDefaultCampoPanel.add(valorDefectoField);
+        valorDefectoCamposPanel.add(valorDefectoField);
 
         valorDefectoSpinner.setMaximumSize(new java.awt.Dimension(32767, 25));
         valorDefectoSpinner.setMinimumSize(new java.awt.Dimension(64, 25));
         valorDefectoSpinner.setPreferredSize(new java.awt.Dimension(64, 25));
-        valorDefaultCampoPanel.add(valorDefectoSpinner);
+        valorDefectoCamposPanel.add(valorDefectoSpinner);
 
         valorDefectoCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
         valorDefectoCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         valorDefectoCheckbox.setText("True");
-        valorDefaultCampoPanel.add(valorDefectoCheckbox);
-        valorDefaultCampoPanel.add(filler9);
+        valorDefectoCamposPanel.add(valorDefectoCheckbox);
+        valorDefectoCamposPanel.add(filler19);
 
-        formCampoNuevoPanel.add(valorDefaultCampoPanel);
+        formCampoNuevoPanel.add(valorDefectoCamposPanel);
 
-        botonesCampoNuevoPanel.setOpaque(false);
-        botonesCampoNuevoPanel.setLayout(new java.awt.BorderLayout());
+        botonesCampoPanel.setOpaque(false);
+        botonesCampoPanel.setLayout(new java.awt.BorderLayout());
 
         botonesCampoNuevoContenedor.setOpaque(false);
         botonesCampoNuevoContenedor.setLayout(
@@ -375,9 +408,9 @@ public class VentanaPrincipal extends JFrame {
                 });
         botonesCampoNuevoContenedor.add(agregarCampoNuevoBtn);
 
-        botonesCampoNuevoPanel.add(botonesCampoNuevoContenedor, java.awt.BorderLayout.LINE_END);
+        botonesCampoPanel.add(botonesCampoNuevoContenedor, java.awt.BorderLayout.LINE_END);
 
-        formCampoNuevoPanel.add(botonesCampoNuevoPanel);
+        formCampoNuevoPanel.add(botonesCampoPanel);
 
         dialogPanelPadre.add(formCampoNuevoPanel, java.awt.BorderLayout.CENTER);
 
@@ -571,9 +604,11 @@ public class VentanaPrincipal extends JFrame {
 
         tabsPane.addTab("Campos", camposPanel);
 
+        registrosPanel.setBackground(paletaColores.FONDO_PESTANIAS.color());
+        registrosPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         registrosPanel.setLayout(new java.awt.BorderLayout());
 
-        jPanel1.setLayout(new java.awt.GridLayout());
+        jPanel1.setLayout(new java.awt.GridLayout(1, 0));
 
         jTable1.setModel(
                 new javax.swing.table.DefaultTableModel(
@@ -751,6 +786,13 @@ public class VentanaPrincipal extends JFrame {
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
+
+    private void llavePrimariaCheckboxStateChanged(
+            javax.swing.event.ChangeEvent
+                    evt) { // GEN-FIRST:event_llavePrimariaCheckboxStateChanged
+        obligatorioCheckbox.setEnabled(!llavePrimariaCheckbox.isSelected());
+        obligatorioCheckbox.setSelected(llavePrimariaCheckbox.isSelected());
+    } // GEN-LAST:event_llavePrimariaCheckboxStateChanged
 
     private void IntroducirBtnActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_IntroducirBtnActionPerformed
@@ -968,12 +1010,17 @@ public class VentanaPrincipal extends JFrame {
         }
         try {
             controlador.crearCampo(
-                    nombreCampo, tipoSeleccionado, longitud, obligatorio, valorPredeterminado);
+                    nombreCampo,
+                    tipoSeleccionado,
+                    longitud,
+                    obligatorio,
+                    valorPredeterminado,
+                    llavePrimariaCheckbox.isSelected());
             info("Campo creado exitosamente");
             crearCampoDialogo.setVisible(false);
             resetFormCampoNuevo();
             actualizarTablaCampos();
-        } catch (ArchivoInvalidoException | IllegalArgumentException ex) {
+        } catch (ArchivoInvalidoException | IllegalArgumentException | IllegalStateException ex) {
             error("Error al crear el campo: " + ex.getMessage());
         }
     } // GEN-LAST:event_agregarCampoNuevoBtnMouseClicked
@@ -1037,6 +1084,9 @@ public class VentanaPrincipal extends JFrame {
         for (Campo campo : campos) {
             modelo.addRow(
                     new Object[] {
+                        (campo.obtenerId() == controlador.obtenerMetadata().obtenerLlavePrimariaId()
+                                ? "true"
+                                : "false"),
                         campo.obtenerId(),
                         campo.obtenerNombre(),
                         campo.obtenerTipo(),
@@ -1176,16 +1226,18 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton agregarCampoNuevoBtn;
     private javax.swing.JButton borrarCampoBtn;
     private javax.swing.JPanel botonesCampoNuevoContenedor;
-    private javax.swing.JPanel botonesCampoNuevoPanel;
+    private javax.swing.JPanel botonesCampoPanel;
     private javax.swing.JLabel campoNuevoNombreLbl;
     private javax.swing.JPanel camposPanel;
     private javax.swing.JButton cancelarCampoNuevoBtn;
     private javax.swing.JMenuItem cerrarArchivoMItem;
+    private javax.swing.JPanel chkCampoPanel;
     private javax.swing.JMenuItem crearArchivoMItem;
     private javax.swing.JDialog crearCampoDialogo;
     private javax.swing.JPanel ctaPanel;
     private javax.swing.JPanel dialogPanelPadre;
     private javax.swing.Box.Filler filler1;
+    private javax.swing.Box.Filler filler10;
     private javax.swing.Box.Filler filler14;
     private javax.swing.Box.Filler filler15;
     private javax.swing.Box.Filler filler16;
@@ -1197,6 +1249,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.Box.Filler filler4;
     private javax.swing.Box.Filler filler5;
     private javax.swing.Box.Filler filler6;
+    private javax.swing.Box.Filler filler7;
     private javax.swing.Box.Filler filler8;
     private javax.swing.Box.Filler filler9;
     private javax.swing.JPanel formCampoNuevoPanel;
@@ -1205,6 +1258,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JPanel jPanel2;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JTable jTable1;
+    private javax.swing.JCheckBox llavePrimariaCheckbox;
     private javax.swing.JSpinner longitudCampoSpinner;
     private javax.swing.JLabel longitudCampoTextoLbl;
     private javax.swing.JMenu menuArchivo;
@@ -1235,7 +1289,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JPanel tipoCampoPanel;
     private javax.swing.JPanel tituloCampoNuevoDialogPanel;
     private javax.swing.JLabel tituloCampoNuevoLbl;
-    private javax.swing.JPanel valorDefaultCampoPanel;
+    private javax.swing.JPanel valorDefectoCamposPanel;
     private javax.swing.JCheckBox valorDefectoCheckbox;
     private javax.swing.JTextField valorDefectoField;
     private javax.swing.JLabel valorDefectoLbl;

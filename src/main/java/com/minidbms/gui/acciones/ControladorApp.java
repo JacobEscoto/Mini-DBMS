@@ -61,12 +61,15 @@ public class ControladorApp implements AccionesApp {
             TipoCampo tipo,
             int longitudMax,
             boolean obligatorio,
-            String valorPredeterminado)
+            String valorPredeterminado,
+            boolean llavePrimaria)
             throws ArchivoInvalidoException, CampoInexistenteException, CampoDuplicadoException {
         if (!hayArchivoAbierto()) {
             throw new ArchivoInvalidoException("No hay un archivo abierto.");
         }
-        metadata.agregarCampo(nombre, tipo, longitudMax, obligatorio, valorPredeterminado);
+        Campo campoCreado =
+                metadata.agregarCampo(nombre, tipo, longitudMax, obligatorio, valorPredeterminado);
+        metadata.establecerLlavePrimaria(campoCreado.obtenerId());
         this.modificado = true;
     }
 
