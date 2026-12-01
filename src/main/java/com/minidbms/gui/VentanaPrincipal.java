@@ -826,7 +826,7 @@ public class VentanaPrincipal extends JFrame {
             error("Seleccionar un campo en la tabla para modificar");
             return;
         }
-        int id = (int) tablaCampos.getValueAt(fila, 0);
+        int id = (int) tablaCampos.getValueAt(fila, 1);
         Campo campo = controlador.obtenerMetadata().buscarCampoPorId(id);
         String[] opciones = {"Nombre", "Tipo", "Longitud"};
         String opcion =
@@ -923,8 +923,8 @@ public class VentanaPrincipal extends JFrame {
             error("Seleccionar un campo en la tabla para borrar");
             return;
         }
-        int id = (int) tablaCampos.getValueAt(fila, 0);
-        String nombre = (String) tablaCampos.getValueAt(fila, 1);
+        int id = (int) tablaCampos.getValueAt(fila, 1);
+        String nombre = (String) tablaCampos.getValueAt(fila, 2);
 
         int borrarOk =
                 JOptionPane.showConfirmDialog(
