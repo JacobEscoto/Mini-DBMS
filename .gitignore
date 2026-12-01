@@ -37,6 +37,7 @@ lib/
 ehthumbs.db
 Thumbs.db
 
-# Archivos de prueba
+# Archivos de prueba y desarrollo
 *.txt
 *.json
+*.zip
