@@ -155,6 +155,12 @@ public class VentanaPrincipal extends JFrame {
                         new java.awt.Dimension(20, 0),
                         new java.awt.Dimension(20, 32767));
         obligatorioCheckbox = new javax.swing.JCheckBox();
+        filler20 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(20, 0),
+                        new java.awt.Dimension(20, 0),
+                        new java.awt.Dimension(20, 32767));
+        valorDefectoToggle = new javax.swing.JCheckBox();
         filler10 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(0, 0),
@@ -173,6 +179,7 @@ public class VentanaPrincipal extends JFrame {
                         new java.awt.Dimension(20, 0),
                         new java.awt.Dimension(20, 32767));
         valorDefectoField = new javax.swing.JTextField();
+        fechaDefectoField = new javax.swing.JFormattedTextField();
         valorDefectoSpinner = new javax.swing.JSpinner();
         valorDefectoCheckbox = new javax.swing.JCheckBox();
         filler19 =
@@ -260,7 +267,7 @@ public class VentanaPrincipal extends JFrame {
                                 tituloCampoNuevoLbl,
                                 javax.swing.GroupLayout.Alignment.TRAILING,
                                 javax.swing.GroupLayout.DEFAULT_SIZE,
-                                462,
+                                468,
                                 Short.MAX_VALUE));
         tituloCampoNuevoDialogPanelLayout.setVerticalGroup(
                 tituloCampoNuevoDialogPanelLayout
@@ -346,6 +353,13 @@ public class VentanaPrincipal extends JFrame {
         obligatorioCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         obligatorioCheckbox.setText("Obligatorio");
         chkCampoPanel.add(obligatorioCheckbox);
+        chkCampoPanel.add(filler20);
+
+        valorDefectoToggle.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        valorDefectoToggle.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        valorDefectoToggle.setText("Valor por defecto");
+        valorDefectoToggle.addItemListener(this::valorDefectoToggleItemStateChanged);
+        chkCampoPanel.add(valorDefectoToggle);
         chkCampoPanel.add(filler10);
 
         formCampoNuevoPanel.add(chkCampoPanel);
@@ -365,6 +379,17 @@ public class VentanaPrincipal extends JFrame {
         valorDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 25));
         valorDefectoField.setPreferredSize(new java.awt.Dimension(97, 25));
         valorDefectoCamposPanel.add(valorDefectoField);
+
+        try {
+            fechaDefectoField.setFormatterFactory(
+                    new javax.swing.text.DefaultFormatterFactory(
+                            new javax.swing.text.MaskFormatter("####-##-##")));
+        } catch (java.text.ParseException ex) {
+            ex.printStackTrace();
+        }
+        fechaDefectoField.setToolTipText("Formato:  YYYY-MM-DD");
+        fechaDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 25));
+        valorDefectoCamposPanel.add(fechaDefectoField);
 
         valorDefectoSpinner.setMaximumSize(new java.awt.Dimension(32767, 25));
         valorDefectoSpinner.setMinimumSize(new java.awt.Dimension(64, 25));
@@ -642,13 +667,6 @@ public class VentanaPrincipal extends JFrame {
         IntroducirBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         IntroducirBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         IntroducirBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        IntroducirBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        IntroducirBtnMouseClicked(evt);
-                    }
-                });
-        IntroducirBtn.addActionListener(this::IntroducirBtnActionPerformed);
         jPanel2.add(IntroducirBtn);
 
         BuscarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
@@ -660,12 +678,6 @@ public class VentanaPrincipal extends JFrame {
         BuscarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         BuscarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         BuscarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        BuscarBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        BuscarBtnMouseClicked(evt);
-                    }
-                });
         jPanel2.add(BuscarBtn);
 
         ModificarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
@@ -677,12 +689,6 @@ public class VentanaPrincipal extends JFrame {
         ModificarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         ModificarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         ModificarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        ModificarBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        ModificarBtnMouseClicked(evt);
-                    }
-                });
         jPanel2.add(ModificarBtn);
 
         BorrarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
@@ -694,12 +700,6 @@ public class VentanaPrincipal extends JFrame {
         BorrarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         BorrarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         BorrarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        BorrarBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        BorrarBtnMouseClicked(evt);
-                    }
-                });
         jPanel2.add(BorrarBtn);
 
         ListarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
@@ -793,37 +793,28 @@ public class VentanaPrincipal extends JFrame {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
+    private void valorDefectoToggleItemStateChanged(
+            java.awt.event.ItemEvent evt) { // GEN-FIRST:event_valorDefectoToggleItemStateChanged
+        boolean activo = valorDefectoToggle.isSelected();
+
+        valorDefectoCamposPanel.setVisible(activo);
+
+        valorDefectoField.setEnabled(activo);
+        fechaDefectoField.setEnabled(activo);
+        valorDefectoSpinner.setEnabled(activo);
+        valorDefectoCheckbox.setEnabled(activo);
+
+        if (activo) {
+            alternarComponentesPorTipoCampo();
+        }
+    } // GEN-LAST:event_valorDefectoToggleItemStateChanged
+
     private void llavePrimariaCheckboxStateChanged(
             javax.swing.event.ChangeEvent
                     evt) { // GEN-FIRST:event_llavePrimariaCheckboxStateChanged
         obligatorioCheckbox.setEnabled(!llavePrimariaCheckbox.isSelected());
         obligatorioCheckbox.setSelected(llavePrimariaCheckbox.isSelected());
     } // GEN-LAST:event_llavePrimariaCheckboxStateChanged
-
-    private void IntroducirBtnActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_IntroducirBtnActionPerformed
-        // TODO add your handling code here:
-    } // GEN-LAST:event_IntroducirBtnActionPerformed
-
-    private void IntroducirBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_IntroducirBtnMouseClicked
-        // TODO add your handling code here:
-    } // GEN-LAST:event_IntroducirBtnMouseClicked
-
-    private void BuscarBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_BuscarBtnMouseClicked
-        // TODO add your handling code here:
-    } // GEN-LAST:event_BuscarBtnMouseClicked
-
-    private void ModificarBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_ModificarBtnMouseClicked
-        // TODO add your handling code here:
-    } // GEN-LAST:event_ModificarBtnMouseClicked
-
-    private void BorrarBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_BorrarBtnMouseClicked
-        // TODO add your handling code here:
-    } // GEN-LAST:event_BorrarBtnMouseClicked
 
     private void modificarCampoBtnMouseClicked(
             java.awt.event.MouseEvent evt) { // GEN-FIRST:event_modificarCampoBtnMouseClicked
@@ -1019,12 +1010,12 @@ public class VentanaPrincipal extends JFrame {
                 tipoSeleccionado == TipoCampo.TEXTO ? (int) longitudCampoSpinner.getValue() : 0;
         String valorPredeterminado;
         switch (tipoSeleccionado) {
-            case TipoCampo.TEXTO, TipoCampo.FECHA ->
-                    valorPredeterminado = valorDefectoField.getText().trim();
+            case TipoCampo.TEXTO -> valorPredeterminado = valorDefectoField.getText().trim();
             case TipoCampo.ENTERO, TipoCampo.DECIMAL ->
                     valorPredeterminado = String.valueOf(valorDefectoSpinner.getValue());
             case TipoCampo.BOOLEANO ->
                     valorPredeterminado = valorDefectoCheckbox.isSelected() ? "true" : "false";
+            case TipoCampo.FECHA -> valorPredeterminado = fechaDefectoField.getText();
             default -> valorPredeterminado = "";
         }
         try {
@@ -1151,28 +1142,22 @@ public class VentanaPrincipal extends JFrame {
 
     private void alternarComponentesPorTipoCampo() {
         TipoCampo campoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
-        longitudCampoSpinner.setVisible(campoSeleccionado == TipoCampo.TEXTO);
+        boolean esTexto = campoSeleccionado == TipoCampo.TEXTO;
+        longitudCampoTextoLbl.setVisible(esTexto);
+        longitudCampoSpinner.setVisible(esTexto);
 
-        switch (campoSeleccionado) {
-            case TipoCampo.TEXTO, TipoCampo.FECHA -> {
-                valorDefectoSpinner.setVisible(false);
-                valorDefectoCheckbox.setVisible(false);
-                valorDefectoField.setVisible(true);
-            }
-            case TipoCampo.DECIMAL, TipoCampo.ENTERO -> {
-                valorDefectoCheckbox.setVisible(false);
-                valorDefectoField.setVisible(false);
-                valorDefectoSpinner.setVisible(true);
-                valorDefectoSpinner.setModel(
-                        campoSeleccionado == TipoCampo.ENTERO
-                                ? enteroModeloSpinner
-                                : decimalModeloSpinner);
-            }
-            case TipoCampo.BOOLEANO -> {
-                valorDefectoSpinner.setVisible(false);
-                valorDefectoField.setVisible(false);
-                valorDefectoCheckbox.setVisible(true);
-            }
+        valorDefectoField.setVisible(campoSeleccionado == TipoCampo.TEXTO);
+        fechaDefectoField.setVisible(campoSeleccionado == TipoCampo.FECHA);
+        valorDefectoCheckbox.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
+
+        boolean esNumerico =
+                campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;
+        valorDefectoSpinner.setVisible(esNumerico);
+        if (esNumerico) {
+            valorDefectoSpinner.setModel(
+                    campoSeleccionado == TipoCampo.ENTERO
+                            ? enteroModeloSpinner
+                            : decimalModeloSpinner);
         }
     }
 
@@ -1181,7 +1166,11 @@ public class VentanaPrincipal extends JFrame {
         tipoCampoCombo.setSelectedIndex(0);
         obligatorioCheckbox.setSelected(false);
         valorDefectoField.setText("");
+        fechaDefectoField.setText("");
+        valorDefectoSpinner.setValue(0);
         valorDefectoCheckbox.setSelected(false);
+        llavePrimariaCheckbox.setSelected(false);
+        valorDefectoCamposPanel.setVisible(false);
         longitudCampoSpinner.setValue(1);
         alternarComponentesPorTipoCampo();
     }
@@ -1259,6 +1248,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JDialog crearCampoDialogo;
     private javax.swing.JPanel ctaPanel;
     private javax.swing.JPanel dialogPanelPadre;
+    private javax.swing.JFormattedTextField fechaDefectoField;
     private javax.swing.Box.Filler filler1;
     private javax.swing.Box.Filler filler10;
     private javax.swing.Box.Filler filler14;
@@ -1268,6 +1258,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.Box.Filler filler18;
     private javax.swing.Box.Filler filler19;
     private javax.swing.Box.Filler filler2;
+    private javax.swing.Box.Filler filler20;
     private javax.swing.Box.Filler filler3;
     private javax.swing.Box.Filler filler4;
     private javax.swing.Box.Filler filler5;
@@ -1317,5 +1308,6 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JTextField valorDefectoField;
     private javax.swing.JLabel valorDefectoLbl;
     private javax.swing.JSpinner valorDefectoSpinner;
+    private javax.swing.JCheckBox valorDefectoToggle;
     // End of variables declaration//GEN-END:variables
 }
