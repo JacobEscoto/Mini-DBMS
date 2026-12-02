@@ -67,9 +67,15 @@ public class ControladorApp implements AccionesApp {
         if (!hayArchivoAbierto()) {
             throw new ArchivoInvalidoException("No hay un archivo abierto.");
         }
+        if (llavePrimaria && metadata.obtenerLlavePrimariaId() != -1) {
+            throw new IllegalStateException(
+                    "Ya existe un campo con llave primaria. Intenta agregar el campo sin llave primaria");
+        }
         Campo campoCreado =
                 metadata.agregarCampo(nombre, tipo, longitudMax, obligatorio, valorPredeterminado);
-        metadata.establecerLlavePrimaria(campoCreado.obtenerId());
+        if (llavePrimaria) {
+            metadata.establecerLlavePrimaria(campoCreado.obtenerId());
+        }
         this.modificado = true;
     }
 
@@ -78,6 +84,23 @@ public class ControladorApp implements AccionesApp {
             throw new ArchivoInvalidoException("No hay un archivo abierto");
         }
         metadata.borrarCampo(id);
+        this.modificado = true;
+    }
+
+    public void renombrarCampo(int id, String nuevoNombre) throws ArchivoInvalidoException {
+        if (!hayArchivoAbierto()) {
+            throw new ArchivoInvalidoException("No hay un archivo abierto");
+        }
+        metadata.renombrarCampo(id, nuevoNombre);
+        this.modificado = true;
+    }
+
+    public void modificarTipoOLongitudCampo(int id, TipoCampo nuevoTipo, int nuevaLongitud)
+            throws ArchivoInvalidoException {
+        if (!hayArchivoAbierto()) {
+            throw new ArchivoInvalidoException("No hay un archivo abierto");
+        }
+        metadata.cambiarTipoCampo(id, nuevoTipo, nuevaLongitud);
         this.modificado = true;
     }
 

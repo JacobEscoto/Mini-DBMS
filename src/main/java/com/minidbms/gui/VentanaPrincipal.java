@@ -7,6 +7,8 @@ import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.TipoCampo;
 import com.minidbms.utilidad.ValidadorTexto;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -63,16 +65,20 @@ public class VentanaPrincipal extends JFrame {
         modeloTablaCampo.setRowCount(0);
         modeloTablaCampo.setColumnIdentifiers(
                 new String[] {
-                    "PK",
-                    "ID",
-                    "Nombre",
-                    "Tipo",
-                    "Longitud Máxima",
-                    "Obligatorio",
-                    "Valor por defecto"
+                    "PK", "Nombre", "Tipo", "Longitud Máxima", "Obligatorio", "Valor por defecto"
                 });
 
         tablaCampos.getTableHeader().setReorderingAllowed(false);
+
+        addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosing(WindowEvent e) {
+                        if (confirmarModificaciones()) {
+                            controlador.salir();
+                        }
+                    }
+                });
     }
 
     /**
@@ -416,7 +422,7 @@ public class VentanaPrincipal extends JFrame {
 
         crearCampoDialogo.getContentPane().add(dialogPanelPadre, java.awt.BorderLayout.CENTER);
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("Mini DBMS");
 
         panelPadre.setLayout(new java.awt.CardLayout());
@@ -823,12 +829,21 @@ public class VentanaPrincipal extends JFrame {
             java.awt.event.MouseEvent evt) { // GEN-FIRST:event_modificarCampoBtnMouseClicked
         int fila = tablaCampos.getSelectedRow();
         if (fila == -1) {
-            error("Seleccionar un campo en la tabla para modificar");
+            error("Debe seleccionar un campo en la tabla para modificar");
             return;
         }
-        int id = (int) tablaCampos.getValueAt(fila, 1);
-        Campo campo = controlador.obtenerMetadata().buscarCampoPorId(id);
-        String[] opciones = {"Nombre", "Tipo", "Longitud"};
+        String nombreSeleccionado = (String) tablaCampos.getValueAt(fila, 1);
+        Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombreSeleccionado);
+        if (campo == null) {
+            error("No se encontró el campo seleccionado");
+            return;
+        }
+
+        String[] opciones =
+                campo.obtenerTipo() != TipoCampo.TEXTO
+                        ? new String[] {"Nombre", "Tipo"}
+                        : new String[] {"Nombre", "Tipo", "Longitud"};
+
         String opcion =
                 (String)
                         JOptionPane.showInputDialog(
@@ -842,78 +857,82 @@ public class VentanaPrincipal extends JFrame {
         if (opcion == null) {
             return;
         }
-        switch (opcion) {
-            case "Nombre" -> {
-                String nombre =
-                        JOptionPane.showInputDialog(
-                                null, "Ingrese el nuevo nombre:", campo.obtenerNombre());
-                if (nombre != null && !nombre.trim().isEmpty()) {
-                    controlador.obtenerMetadata().renombrarCampo(id, nombre);
+        try {
+            switch (opcion) {
+                case "Nombre" -> {
+                    String nombre =
+                            JOptionPane.showInputDialog(
+                                    null, "Ingrese el nuevo nombre:", campo.obtenerNombre());
+                    if (nombre == null) {
+                        return;
+                    }
+                    if (nombre.trim().isEmpty()) {
+                        error("El nombre del campo no puede estar vacío");
+                        return;
+                    }
+                    controlador.renombrarCampo(campo.obtenerId(), nombre.trim());
                 }
-            }
-            case "Tipo" -> {
-                TipoCampo tipo =
-                        (TipoCampo)
+                case "Tipo" -> {
+                    TipoCampo tipo =
+                            (TipoCampo)
+                                    JOptionPane.showInputDialog(
+                                            null,
+                                            "Seleccione el nuevo tipo:",
+                                            "Modificar tipo",
+                                            JOptionPane.QUESTION_MESSAGE,
+                                            null,
+                                            TipoCampo.values(),
+                                            campo.obtenerTipo());
+                    if (tipo == null || tipo == campo.obtenerTipo()) {
+                        return;
+                    }
+
+                    int nuevaLongitud = 0;
+                    if (tipo == TipoCampo.TEXTO) {
+                        String tamanoStr =
                                 JOptionPane.showInputDialog(
-                                        null,
-                                        "Seleccione el nuevo tipo:",
-                                        "Modificar tipo",
-                                        JOptionPane.QUESTION_MESSAGE,
-                                        null,
-                                        TipoCampo.values(),
-                                        campo.obtenerTipo());
-                if (tipo == null) {
-                    return;
+                                        this, "Ingrese el tamaño para su texto:");
+                        if (tamanoStr == null) {
+                            return;
+                        }
+                        if (tamanoStr.isBlank()) {
+                            error("El tamaño es obligatorio para campos de tipo 'TEXTO'");
+                            return;
+                        }
+                        nuevaLongitud = Integer.parseInt(tamanoStr.trim());
+                    }
+                    controlador.modificarTipoOLongitudCampo(campo.obtenerId(), tipo, nuevaLongitud);
                 }
-                if (tipo == TipoCampo.TEXTO && campo.obtenerTipo() != TipoCampo.TEXTO) {
-                    String tamano =
-                            JOptionPane.showInputDialog(null, "Ingrese el tamaño para su texto:")
-                                    .trim();
-                    if (tamano.isBlank()) {
-                        error("El tamaño es obligatorio");
+                case "Longitud" -> {
+                    if (campo.obtenerTipo() != TipoCampo.TEXTO) {
+                        error("Solo campos de tipo 'TEXTO' pueden modificar su longitud");
                         return;
                     }
-                    try {
-                        int tam = Integer.parseInt(tamano);
-                        controlador.obtenerMetadata().cambiarTipoCampo(id, tipo, tam);
-                        actualizarTablaCampos();
-                        return;
-                    } catch (NumberFormatException e) {
-                        error("Se debe ingresar un número válido");
+                    String tamanoStr =
+                            JOptionPane.showInputDialog(
+                                    null,
+                                    "Ingrese la nueva longitud máxima:",
+                                    campo.obtenerLongitudMaxima());
+                    if (tamanoStr == null) {
                         return;
                     }
-                }
-                controlador
-                        .obtenerMetadata()
-                        .cambiarTipoCampo(id, tipo, campo.obtenerLongitudMaxima());
-            }
-            case "Longitud" -> {
-                if (campo.obtenerTipo() != TipoCampo.TEXTO) {
-                    error("Solo campos con tipo 'TEXTO' puede modificar su longitud");
-                    return;
-                }
-                String tamano =
-                        JOptionPane.showInputDialog(null, "Ingrese el tamaño para su texto:")
-                                .trim();
-                if (tamano == null) {
-                    return;
-                }
-                if (tamano.isBlank()) {
-                    error("La longitud a modificar es obligatorio. Se esperaba un número");
-                    return;
-                }
-                try {
-                    int tam = Integer.parseInt(tamano);
-                    controlador.obtenerMetadata().cambiarTipoCampo(id, campo.obtenerTipo(), tam);
-                    actualizarTablaCampos();
-                    return;
-                } catch (NumberFormatException | CampoInexistenteException ex) {
-                    error("Error: " + ex.getMessage());
-                    return;
+                    if (tamanoStr.isBlank()) {
+                        error("La longitud es obligatoria. Se espera un número entero y positivo");
+                        return;
+                    }
+                    int nuevaLongitud = Integer.parseInt(tamanoStr.trim());
+                    controlador.modificarTipoOLongitudCampo(
+                            campo.obtenerId(), campo.obtenerTipo(), nuevaLongitud);
                 }
             }
+            actualizarTablaCampos();
+            actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
+            info("Campo modificado exitosamente");
+        } catch (NumberFormatException ex) {
+            error("Debe ingresar un número válido");
+        } catch (ArchivoInvalidoException | IllegalStateException | IllegalArgumentException ex) {
+            error("Error al modificar el campo: " + ex.getMessage());
         }
-        actualizarTablaCampos();
     } // GEN-LAST:event_modificarCampoBtnMouseClicked
 
     private void borrarCampoBtnMouseClicked(
@@ -923,8 +942,7 @@ public class VentanaPrincipal extends JFrame {
             error("Seleccionar un campo en la tabla para borrar");
             return;
         }
-        int id = (int) tablaCampos.getValueAt(fila, 1);
-        String nombre = (String) tablaCampos.getValueAt(fila, 2);
+        String nombre = (String) tablaCampos.getValueAt(fila, 1);
 
         int borrarOk =
                 JOptionPane.showConfirmDialog(
@@ -939,7 +957,8 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
         try {
-            controlador.borrarCampo(id);
+            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre);
+            controlador.borrarCampo(campo.obtenerId());
             actualizarTablaCampos();
             info("Campo borrado correctamente");
         } catch (CampoInexistenteException | ArchivoInvalidoException ex) {
@@ -1085,20 +1104,24 @@ public class VentanaPrincipal extends JFrame {
             modelo.addRow(
                     new Object[] {
                         (campo.obtenerId() == controlador.obtenerMetadata().obtenerLlavePrimariaId()
-                                ? "true"
-                                : "false"),
-                        campo.obtenerId(),
+                                ? "🗹"
+                                : ""),
                         campo.obtenerNombre(),
                         campo.obtenerTipo(),
                         campo.obtenerLongitudMaxima(),
-                        campo.esObligatorio() ? "true" : "false",
+                        campo.esObligatorio() ? "🗹" : "☐",
                         campo.obtenerValorPredeterminado()
                     });
         }
     }
 
     private void actualizarTituloApp(String titulo) {
-        this.setTitle(NOMBRE_APLICACION + (!titulo.trim().isEmpty() ? " | " + titulo : ""));
+        if (titulo == null || titulo.trim().isEmpty()) {
+            this.setTitle(NOMBRE_APLICACION);
+            return;
+        }
+        String simboloSinGuardar = controlador.hayModificaciones() ? " •" : "";
+        this.setTitle(NOMBRE_APLICACION + " | " + titulo + simboloSinGuardar);
     }
 
     private boolean confirmarModificaciones() {
@@ -1128,7 +1151,7 @@ public class VentanaPrincipal extends JFrame {
 
     private void alternarComponentesPorTipoCampo() {
         TipoCampo campoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
-        longitudCampoSpinner.setEnabled(campoSeleccionado == TipoCampo.TEXTO);
+        longitudCampoSpinner.setVisible(campoSeleccionado == TipoCampo.TEXTO);
 
         switch (campoSeleccionado) {
             case TipoCampo.TEXTO, TipoCampo.FECHA -> {
