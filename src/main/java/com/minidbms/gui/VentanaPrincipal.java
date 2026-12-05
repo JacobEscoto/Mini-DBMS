@@ -1008,15 +1008,18 @@ public class VentanaPrincipal extends JFrame {
         boolean obligatorio = obligatorioCheckbox.isSelected();
         int longitud =
                 tipoSeleccionado == TipoCampo.TEXTO ? (int) longitudCampoSpinner.getValue() : 0;
-        String valorPredeterminado;
-        switch (tipoSeleccionado) {
-            case TipoCampo.TEXTO -> valorPredeterminado = valorDefectoField.getText().trim();
-            case TipoCampo.ENTERO, TipoCampo.DECIMAL ->
-                    valorPredeterminado = String.valueOf(valorDefectoSpinner.getValue());
-            case TipoCampo.BOOLEANO ->
-                    valorPredeterminado = valorDefectoCheckbox.isSelected() ? "true" : "false";
-            case TipoCampo.FECHA -> valorPredeterminado = fechaDefectoField.getText();
-            default -> valorPredeterminado = "";
+
+        String valorPredeterminado = "";
+        if (valorDefectoToggle.isSelected()) {
+            switch (tipoSeleccionado) {
+                case TipoCampo.TEXTO -> valorPredeterminado = valorDefectoField.getText().trim();
+                case TipoCampo.ENTERO, TipoCampo.DECIMAL ->
+                        valorPredeterminado = String.valueOf(valorDefectoSpinner.getValue());
+                case TipoCampo.BOOLEANO ->
+                        valorPredeterminado = valorDefectoCheckbox.isSelected() ? "true" : "false";
+                case TipoCampo.FECHA -> valorPredeterminado = fechaDefectoField.getText();
+                default -> valorPredeterminado = "";
+            }
         }
         try {
             controlador.crearCampo(
@@ -1165,6 +1168,7 @@ public class VentanaPrincipal extends JFrame {
         nombreCampoInput.setText("");
         tipoCampoCombo.setSelectedIndex(0);
         obligatorioCheckbox.setSelected(false);
+        valorDefectoToggle.setSelected(false);
         valorDefectoField.setText("");
         fechaDefectoField.setText("");
         valorDefectoSpinner.setValue(0);
