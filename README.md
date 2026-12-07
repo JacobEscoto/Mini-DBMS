@@ -3,24 +3,33 @@
 Sistema gestor de bases de datos con la capacidad de manejar archivos en disco sin cargar toda la información a la memoria RAM.
 
 ## Funciones principales
-- **Manejo de Archivos:** Crear archivo, abrir archivo, guardar archivo y cerrar archivo (cada uno con su atajo de teclado para mayor accesibilidad)
-- **Manejo de Campos:** Crear campos, eliminar campo, renombrar un campo. Si un campo es de tipo `TEXTO` entonces se puede reducir la longitud máxima del texto.
+- **Manejo de Archivos:** Crear, abrir, guardar y cerrar archivos (incluye atajos de teclado).
+- **Gestión de Campos:** Crear, listar, renombrar, cambiar tipo, reducir longitud máxima a campos `TEXTO` y eliminar campos.
 
 ## Estructura de Carpetas
 - `com.minidbms`:
   - Contiene únicamente la clase principal para el arranque de la aplicación.
 - `com.minidbms.gui`:
-  - Agrupa las vistas y componentes de la interfaz gráfica de usuario (pantallas y menús).
+  - Agrupa las vistas y componentes de la interfaz gráfica en Swing.
+- `com.minidbms.gui.acciones`:
+  - Controlador principal de la aplicación.
+- `com.minidbms.gui.utilidad`:
+  - Paleta de colores y utilidades para el estilo visual de la interfaz.
 - `com.minidbms.modelo`:
   - Define las estructuras de datos, clases de metadatos y la representación lógica de los registros.
+- `com.minidbms.arbolb`:
+  - Implementación del Árbol B.
 - `com.minidbms.excepcion`:
-  - Excepciones personalizadas para manejo de registros, campos y archivos.
+  - Excepciones personalizadas para validación de registros, campos y archivos.
 - `com.minidbms.utilidad`:
-  - Clases utilitarias de apoyo para la lógica de la aplicación.
+  - Clases utilitarias de validación de texto.
+
+## Archivos en Disco
+1. **Archivo de Metadata:** Se guarda la firma de archivo propio `DBMS-AFJ`, la versión, definición de campos, llave primaria, llaves fóraneas, entre otros; de manera estructurada.
+2. **Archivo de Registros**
 
 ## Archivos & Clases de Utilidad
-
-- Record `ResultadoBusqueda`: Un archivo read-only que guarda la posicion y el nodo luego de realizar el procedimiento de búsqueda en un `NodoB`.
+- **Record `ResultadoBusqueda`:** Estructura que guarda la referencia al `NodoB` y la posición donde se encuentra una llave luego de una búsqueda (read-only).
 
 ## Instalación
 Guía de instalación y ejecución del proyecto
