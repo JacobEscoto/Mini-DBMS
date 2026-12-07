@@ -1,43 +1,43 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.minidbms.arbolb;
 
-/**
- * @author a3281
- */
 public class ArbolB {
 
     private int grado;
-    private int MaxLlave;
-    private int MiniLlave;
+    private int maxLlaves;
+    private int minLlaves;
     private NodoB raiz;
 
+    public ArbolB() {
+        this(6);
+    }
+
     public ArbolB(int grado) {
+        if (grado % 2 != 0 || grado < 4) {
+            throw new IllegalArgumentException("El grado debe ser par y mayor que 3");
+        }
         this.grado = grado;
-        this.MaxLlave = grado - 1;
-        this.MiniLlave = (grado / 2) - 1;
+        this.maxLlaves = grado - 1;
+        this.minLlaves = (grado / 2) - 1;
         this.raiz = null;
     }
 
-    public int getGrado() {
+    public int obtenerGrado() {
         return grado;
     }
 
-    public int getMaxLlave() {
-        return MaxLlave;
+    public int obtenerMaxLlaves() {
+        return maxLlaves;
     }
 
-    public int getMiniLlave() {
-        return MiniLlave;
+    public int obtenerMinLlaves() {
+        return minLlaves;
     }
 
-    public NodoB getRaiz() {
+    public NodoB obtenerRaiz() {
         return raiz;
     }
 
-    public void setRaiz(NodoB raiz) {
+    public void establecerRaiz(NodoB raiz) {
         this.raiz = raiz;
     }
 
@@ -45,43 +45,31 @@ public class ArbolB {
         if (raiz == null) {
             raiz = new NodoB(grado, true);
             raiz.insertarNoLLeno(k);
-
         } else {
-
-            if (raiz.obtenerCantidadLlaves() == MaxLlave) {
-
+            if (raiz.obtenerCantidadLlaves() == maxLlaves) {
                 NodoB nuevaRaiz = new NodoB(grado, false);
-
                 nuevaRaiz.obtenerHijos()[0] = raiz;
-
                 nuevaRaiz.split(0);
-
                 raiz = nuevaRaiz;
             }
-
             raiz.insertarNoLLeno(k);
         }
     }
 
     public ResultadoBusqueda buscar(int k) {
-
         if (raiz == null) {
             return new ResultadoBusqueda(null, -1);
         }
-
         return raiz.buscar(k);
     }
 
     public void eliminar(int k) {
-
         if (raiz == null) {
             return;
         }
-
         raiz.eliminar(k);
 
         if (raiz.obtenerCantidadLlaves() == 0) {
-
             if (raiz.esHoja()) {
                 raiz = null;
             } else {
