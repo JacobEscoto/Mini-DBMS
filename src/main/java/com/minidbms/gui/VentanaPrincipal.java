@@ -1,7 +1,5 @@
 package com.minidbms.gui;
 
-import com.minidbms.arbolb.ArbolB;
-import com.minidbms.arbolb.ResultadoBusqueda;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
 import com.minidbms.gui.acciones.ControladorApp;
@@ -418,7 +416,7 @@ public class VentanaPrincipal extends JFrame {
         cancelarCampoNuevoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         cancelarCampoNuevoBtn.setText("Cancelar");
         cancelarCampoNuevoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        cancelarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        cancelarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         cancelarCampoNuevoBtn.addMouseListener(
                 new java.awt.event.MouseAdapter() {
                     public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -432,7 +430,7 @@ public class VentanaPrincipal extends JFrame {
         agregarCampoNuevoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         agregarCampoNuevoBtn.setText("Agregar");
         agregarCampoNuevoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        agregarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        agregarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         agregarCampoNuevoBtn.addMouseListener(
                 new java.awt.event.MouseAdapter() {
                     public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -505,7 +503,7 @@ public class VentanaPrincipal extends JFrame {
                 javax.swing.BorderFactory.createCompoundBorder(
                         javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1),
                         javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10)));
-        nuevoArchivoPortadaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        nuevoArchivoPortadaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         nuevoArchivoPortadaBtn.setPreferredSize(new java.awt.Dimension(240, 40));
         nuevoArchivoPortadaBtn.addMouseListener(
                 new java.awt.event.MouseAdapter() {
@@ -523,7 +521,7 @@ public class VentanaPrincipal extends JFrame {
                 javax.swing.BorderFactory.createCompoundBorder(
                         javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1),
                         javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10)));
-        abrirArchivoPortadaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        abrirArchivoPortadaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         abrirArchivoPortadaBtn.setMargin(new java.awt.Insets(2, 40, 2, 14));
         abrirArchivoPortadaBtn.setPreferredSize(new java.awt.Dimension(240, 40));
         abrirArchivoPortadaBtn.addMouseListener(
@@ -564,7 +562,7 @@ public class VentanaPrincipal extends JFrame {
         agregarCampoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         agregarCampoBtn.setText("Agregar campo");
         agregarCampoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        agregarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        agregarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         agregarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         agregarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         agregarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
@@ -581,7 +579,7 @@ public class VentanaPrincipal extends JFrame {
         modificarCampoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         modificarCampoBtn.setText("Modificar");
         modificarCampoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        modificarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        modificarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         modificarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         modificarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         modificarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
@@ -598,7 +596,7 @@ public class VentanaPrincipal extends JFrame {
         borrarCampoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         borrarCampoBtn.setText("Borrar");
         borrarCampoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        borrarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        borrarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         borrarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         borrarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         borrarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
