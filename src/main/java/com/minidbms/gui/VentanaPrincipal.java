@@ -1152,6 +1152,7 @@ public class VentanaPrincipal extends JFrame {
         valorDefectoField.setVisible(campoSeleccionado == TipoCampo.TEXTO);
         fechaDefectoField.setVisible(campoSeleccionado == TipoCampo.FECHA);
         valorDefectoCheckbox.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
+        llavePrimariaCheckbox.setEnabled(campoSeleccionado != TipoCampo.BOOLEANO);
 
         boolean esNumerico =
                 campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;

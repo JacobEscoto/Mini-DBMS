@@ -165,6 +165,9 @@ public class Metadata {
             throw new IllegalStateException(
                     "El campo debe ser obligatorio para establecerse como llave primaria");
         }
+        if (campo.obtenerTipo() == TipoCampo.BOOLEANO) {
+            throw new IllegalStateException("Campos con tipo 'BOOLEANO' no pueden definirse como llave primaria");
+        }
         if (llavePrimariaId != -1 && llavePrimariaId != id) {
             throw new IllegalStateException("Ya existe una llave primaria definida");
         }
