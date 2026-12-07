@@ -1,5 +1,7 @@
 package com.minidbms.gui;
 
+import com.minidbms.arbolb.ArbolB;
+import com.minidbms.arbolb.ResultadoBusqueda;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
 import com.minidbms.gui.acciones.ControladorApp;
