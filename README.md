@@ -18,6 +18,10 @@ Sistema gestor de bases de datos con la capacidad de manejar archivos en disco s
 - `com.minidbms.utilidad`:
   - Clases utilitarias de apoyo para la lógica de la aplicación.
 
+## Archivos & Clases de Utilidad
+
+- Record `ResultadoBusqueda`: Un archivo read-only que guarda la posicion y el nodo luego de realizar el procedimiento de búsqueda en un `NodoB`.
+
 ## Instalación
 Guía de instalación y ejecución del proyecto
 
