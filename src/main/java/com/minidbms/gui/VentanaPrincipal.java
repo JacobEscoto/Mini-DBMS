@@ -3,6 +3,8 @@ package com.minidbms.gui;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
 import com.minidbms.gui.acciones.ControladorApp;
+import com.minidbms.gui.dialogos.NuevoCampoDialogo;
+import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.TipoCampo;
@@ -12,13 +14,10 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
-import javax.swing.DefaultComboBoxModel;
 import javax.swing.ImageIcon;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
-import javax.swing.SpinnerModel;
-import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 
 public class VentanaPrincipal extends JFrame {
@@ -26,27 +25,14 @@ public class VentanaPrincipal extends JFrame {
     private final ControladorApp controlador;
     private static PaletaColores paletaColores;
 
-    private final DefaultComboBoxModel modeloTipoCampo;
-    private SpinnerModel enteroModeloSpinner;
-    private SpinnerModel decimalModeloSpinner;
-
     private static final String NOMBRE_APLICACION = "Mini DBMS";
 
     public VentanaPrincipal(ControladorApp controlador) {
         this.controlador = controlador;
         super(NOMBRE_APLICACION);
 
-        // Establecer modelo para tipo de campo
-        modeloTipoCampo = new DefaultComboBoxModel(TipoCampo.values());
-
-        // inicializar modelo de spinners (enteros y decimales)
-        iniciarModelosNumericos();
-
         initComponents();
         setLocationRelativeTo(null);
-
-        tipoCampoCombo.setSelectedIndex(0);
-        alternarComponentesPorTipoCampo();
 
         panelOperaciones.setVisible(false);
         portadaPanel.setVisible(true);
@@ -89,108 +75,6 @@ public class VentanaPrincipal extends JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        crearCampoDialogo = new javax.swing.JDialog();
-        dialogPanelPadre = new javax.swing.JPanel();
-        tituloCampoNuevoDialogPanel = new javax.swing.JPanel();
-        tituloCampoNuevoLbl = new javax.swing.JLabel();
-        formCampoNuevoPanel = new javax.swing.JPanel();
-        nombreCampoPanel = new javax.swing.JPanel();
-        filler16 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        campoNuevoNombreLbl = new javax.swing.JLabel();
-        filler18 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(32767, 0));
-        nombreCampoInput = new javax.swing.JTextField();
-        filler15 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        tipoCampoPanel = new javax.swing.JPanel();
-        filler2 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        tipoCampoNuevoLbl = new javax.swing.JLabel();
-        filler3 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(50, 0),
-                        new java.awt.Dimension(100, 32767));
-        tipoCampoCombo = new javax.swing.JComboBox<>();
-        filler4 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(35, 0),
-                        new java.awt.Dimension(50, 32767));
-        longitudCampoTextoLbl = new javax.swing.JLabel();
-        filler14 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(1, 0),
-                        new java.awt.Dimension(32767, 0));
-        longitudCampoSpinner = new javax.swing.JSpinner();
-        filler6 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        chkCampoPanel = new javax.swing.JPanel();
-        filler7 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(32767, 0));
-        llavePrimariaCheckbox = new javax.swing.JCheckBox();
-        filler17 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        obligatorioCheckbox = new javax.swing.JCheckBox();
-        filler20 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        valorDefectoToggle = new javax.swing.JCheckBox();
-        filler10 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(32767, 0));
-        valorDefectoCamposPanel = new javax.swing.JPanel();
-        filler8 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        valorDefectoLbl = new javax.swing.JLabel();
-        filler9 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        valorDefectoField = new javax.swing.JTextField();
-        fechaDefectoField = new javax.swing.JFormattedTextField();
-        valorDefectoSpinner = new javax.swing.JSpinner();
-        valorDefectoCheckbox = new javax.swing.JCheckBox();
-        filler19 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
-        botonesCampoPanel = new javax.swing.JPanel();
-        botonesCampoNuevoContenedor = new javax.swing.JPanel();
-        cancelarCampoNuevoBtn = new javax.swing.JButton();
-        agregarCampoNuevoBtn = new javax.swing.JButton();
         panelPadre = new javax.swing.JPanel();
         portadaPanel = new javax.swing.JPanel();
         portadaIconPanel = new javax.swing.JPanel();
@@ -241,211 +125,6 @@ public class VentanaPrincipal extends JFrame {
         cerrarArchivoMItem = new javax.swing.JMenuItem();
         sepMenuArchivos = new javax.swing.JPopupMenu.Separator();
         salirMItem = new javax.swing.JMenuItem();
-
-        crearCampoDialogo.setTitle("Crear Campo");
-        crearCampoDialogo.setMinimumSize(new java.awt.Dimension(462, 357));
-        crearCampoDialogo.setModal(true);
-        crearCampoDialogo.setResizable(false);
-
-        dialogPanelPadre.setBackground(paletaColores.FONDO_SECUNDARIO.color());
-        dialogPanelPadre.setLayout(new java.awt.BorderLayout());
-
-        tituloCampoNuevoDialogPanel.setOpaque(false);
-
-        tituloCampoNuevoLbl.setFont(new java.awt.Font("SansSerif", 1, 22)); // NOI18N
-        tituloCampoNuevoLbl.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        tituloCampoNuevoLbl.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        tituloCampoNuevoLbl.setText("Campo Nuevo");
-
-        javax.swing.GroupLayout tituloCampoNuevoDialogPanelLayout =
-                new javax.swing.GroupLayout(tituloCampoNuevoDialogPanel);
-        tituloCampoNuevoDialogPanel.setLayout(tituloCampoNuevoDialogPanelLayout);
-        tituloCampoNuevoDialogPanelLayout.setHorizontalGroup(
-                tituloCampoNuevoDialogPanelLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(
-                                tituloCampoNuevoLbl,
-                                javax.swing.GroupLayout.Alignment.TRAILING,
-                                javax.swing.GroupLayout.DEFAULT_SIZE,
-                                468,
-                                Short.MAX_VALUE));
-        tituloCampoNuevoDialogPanelLayout.setVerticalGroup(
-                tituloCampoNuevoDialogPanelLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGroup(
-                                tituloCampoNuevoDialogPanelLayout
-                                        .createSequentialGroup()
-                                        .addGap(41, 41, 41)
-                                        .addComponent(tituloCampoNuevoLbl)
-                                        .addContainerGap(41, Short.MAX_VALUE)));
-
-        dialogPanelPadre.add(tituloCampoNuevoDialogPanel, java.awt.BorderLayout.PAGE_START);
-
-        formCampoNuevoPanel.setOpaque(false);
-        formCampoNuevoPanel.setLayout(new java.awt.GridLayout(5, 1, 12, 0));
-
-        nombreCampoPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        nombreCampoPanel.setOpaque(false);
-        nombreCampoPanel.setLayout(
-                new javax.swing.BoxLayout(nombreCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
-        nombreCampoPanel.add(filler16);
-
-        campoNuevoNombreLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        campoNuevoNombreLbl.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        campoNuevoNombreLbl.setText("Nombre:");
-        nombreCampoPanel.add(campoNuevoNombreLbl);
-        nombreCampoPanel.add(filler18);
-
-        nombreCampoInput.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        nombreCampoInput.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        nombreCampoInput.setMaximumSize(new java.awt.Dimension(2147483647, 25));
-        nombreCampoInput.setMinimumSize(new java.awt.Dimension(64, 35));
-        nombreCampoInput.setPreferredSize(new java.awt.Dimension(64, 35));
-        nombreCampoPanel.add(nombreCampoInput);
-        nombreCampoPanel.add(filler15);
-
-        formCampoNuevoPanel.add(nombreCampoPanel);
-
-        tipoCampoPanel.setOpaque(false);
-        tipoCampoPanel.setLayout(
-                new javax.swing.BoxLayout(tipoCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
-        tipoCampoPanel.add(filler2);
-
-        tipoCampoNuevoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        tipoCampoNuevoLbl.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        tipoCampoNuevoLbl.setText("Tipo:");
-        tipoCampoPanel.add(tipoCampoNuevoLbl);
-        tipoCampoPanel.add(filler3);
-
-        tipoCampoCombo.setModel(modeloTipoCampo);
-        tipoCampoCombo.setMaximumSize(new java.awt.Dimension(32767, 25));
-        tipoCampoCombo.addItemListener(this::tipoCampoComboItemStateChanged);
-        tipoCampoPanel.add(tipoCampoCombo);
-        tipoCampoPanel.add(filler4);
-
-        longitudCampoTextoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        longitudCampoTextoLbl.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        longitudCampoTextoLbl.setText("Longitud:");
-        tipoCampoPanel.add(longitudCampoTextoLbl);
-        tipoCampoPanel.add(filler14);
-
-        longitudCampoSpinner.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        longitudCampoSpinner.setModel(new javax.swing.SpinnerNumberModel(1, 1, null, 1));
-        longitudCampoSpinner.setMaximumSize(new java.awt.Dimension(32767, 25));
-        tipoCampoPanel.add(longitudCampoSpinner);
-        tipoCampoPanel.add(filler6);
-
-        formCampoNuevoPanel.add(tipoCampoPanel);
-
-        chkCampoPanel.setOpaque(false);
-        chkCampoPanel.setLayout(
-                new javax.swing.BoxLayout(chkCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
-        chkCampoPanel.add(filler7);
-
-        llavePrimariaCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        llavePrimariaCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        llavePrimariaCheckbox.setText("Llave Primaria");
-        llavePrimariaCheckbox.addChangeListener(this::llavePrimariaCheckboxStateChanged);
-        chkCampoPanel.add(llavePrimariaCheckbox);
-        chkCampoPanel.add(filler17);
-
-        obligatorioCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        obligatorioCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        obligatorioCheckbox.setText("Obligatorio");
-        chkCampoPanel.add(obligatorioCheckbox);
-        chkCampoPanel.add(filler20);
-
-        valorDefectoToggle.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        valorDefectoToggle.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        valorDefectoToggle.setText("Valor por defecto");
-        valorDefectoToggle.addItemListener(this::valorDefectoToggleItemStateChanged);
-        chkCampoPanel.add(valorDefectoToggle);
-        chkCampoPanel.add(filler10);
-
-        formCampoNuevoPanel.add(chkCampoPanel);
-
-        valorDefectoCamposPanel.setOpaque(false);
-        valorDefectoCamposPanel.setLayout(
-                new javax.swing.BoxLayout(
-                        valorDefectoCamposPanel, javax.swing.BoxLayout.LINE_AXIS));
-        valorDefectoCamposPanel.add(filler8);
-
-        valorDefectoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        valorDefectoLbl.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        valorDefectoLbl.setText("Valor por defecto:");
-        valorDefectoCamposPanel.add(valorDefectoLbl);
-        valorDefectoCamposPanel.add(filler9);
-
-        valorDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 25));
-        valorDefectoField.setPreferredSize(new java.awt.Dimension(97, 25));
-        valorDefectoCamposPanel.add(valorDefectoField);
-
-        try {
-            fechaDefectoField.setFormatterFactory(
-                    new javax.swing.text.DefaultFormatterFactory(
-                            new javax.swing.text.MaskFormatter("####-##-##")));
-        } catch (java.text.ParseException ex) {
-            ex.printStackTrace();
-        }
-        fechaDefectoField.setToolTipText("Formato:  YYYY-MM-DD");
-        fechaDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 25));
-        valorDefectoCamposPanel.add(fechaDefectoField);
-
-        valorDefectoSpinner.setMaximumSize(new java.awt.Dimension(32767, 25));
-        valorDefectoSpinner.setMinimumSize(new java.awt.Dimension(64, 25));
-        valorDefectoSpinner.setPreferredSize(new java.awt.Dimension(64, 25));
-        valorDefectoCamposPanel.add(valorDefectoSpinner);
-
-        valorDefectoCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        valorDefectoCheckbox.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        valorDefectoCheckbox.setText("True");
-        valorDefectoCamposPanel.add(valorDefectoCheckbox);
-        valorDefectoCamposPanel.add(filler19);
-
-        formCampoNuevoPanel.add(valorDefectoCamposPanel);
-
-        botonesCampoPanel.setOpaque(false);
-        botonesCampoPanel.setLayout(new java.awt.BorderLayout());
-
-        botonesCampoNuevoContenedor.setOpaque(false);
-        botonesCampoNuevoContenedor.setLayout(
-                new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 5, 15));
-
-        cancelarCampoNuevoBtn.setBackground(paletaColores.ACENTO_SILENCIADO.color());
-        cancelarCampoNuevoBtn.setFont(new java.awt.Font("SansSerif", 1, 15)); // NOI18N
-        cancelarCampoNuevoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        cancelarCampoNuevoBtn.setText("Cancelar");
-        cancelarCampoNuevoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        cancelarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        cancelarCampoNuevoBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        cancelarCampoNuevoBtnMouseClicked(evt);
-                    }
-                });
-        botonesCampoNuevoContenedor.add(cancelarCampoNuevoBtn);
-
-        agregarCampoNuevoBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        agregarCampoNuevoBtn.setFont(new java.awt.Font("SansSerif", 1, 15)); // NOI18N
-        agregarCampoNuevoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        agregarCampoNuevoBtn.setText("Agregar");
-        agregarCampoNuevoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        agregarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        agregarCampoNuevoBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        agregarCampoNuevoBtnMouseClicked(evt);
-                    }
-                });
-        botonesCampoNuevoContenedor.add(agregarCampoNuevoBtn);
-
-        botonesCampoPanel.add(botonesCampoNuevoContenedor, java.awt.BorderLayout.LINE_END);
-
-        formCampoNuevoPanel.add(botonesCampoPanel);
-
-        dialogPanelPadre.add(formCampoNuevoPanel, java.awt.BorderLayout.CENTER);
-
-        crearCampoDialogo.getContentPane().add(dialogPanelPadre, java.awt.BorderLayout.CENTER);
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("Mini DBMS");
@@ -505,12 +184,7 @@ public class VentanaPrincipal extends JFrame {
                         javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10)));
         nuevoArchivoPortadaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         nuevoArchivoPortadaBtn.setPreferredSize(new java.awt.Dimension(240, 40));
-        nuevoArchivoPortadaBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        nuevoArchivoPortadaBtnMouseClicked(evt);
-                    }
-                });
+        nuevoArchivoPortadaBtn.addActionListener(this::nuevoArchivoPortadaBtnActionPerformed);
         ctaPanel.add(nuevoArchivoPortadaBtn);
 
         abrirArchivoPortadaBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
@@ -524,12 +198,7 @@ public class VentanaPrincipal extends JFrame {
         abrirArchivoPortadaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         abrirArchivoPortadaBtn.setMargin(new java.awt.Insets(2, 40, 2, 14));
         abrirArchivoPortadaBtn.setPreferredSize(new java.awt.Dimension(240, 40));
-        abrirArchivoPortadaBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        abrirArchivoPortadaBtnMouseClicked(evt);
-                    }
-                });
+        abrirArchivoPortadaBtn.addActionListener(this::abrirArchivoPortadaBtnActionPerformed);
         ctaPanel.add(abrirArchivoPortadaBtn);
 
         portadaCtaPanel.add(ctaPanel);
@@ -566,12 +235,7 @@ public class VentanaPrincipal extends JFrame {
         agregarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         agregarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         agregarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        agregarCampoBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        agregarCampoBtnMouseClicked(evt);
-                    }
-                });
+        agregarCampoBtn.addActionListener(this::agregarCampoBtnActionPerformed);
         operacionesCampoPanel.add(agregarCampoBtn);
 
         modificarCampoBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
@@ -583,12 +247,7 @@ public class VentanaPrincipal extends JFrame {
         modificarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         modificarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         modificarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        modificarCampoBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        modificarCampoBtnMouseClicked(evt);
-                    }
-                });
+        modificarCampoBtn.addActionListener(this::modificarCampoBtnActionPerformed);
         operacionesCampoPanel.add(modificarCampoBtn);
 
         borrarCampoBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
@@ -600,12 +259,7 @@ public class VentanaPrincipal extends JFrame {
         borrarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
         borrarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
         borrarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        borrarCampoBtn.addMouseListener(
-                new java.awt.event.MouseAdapter() {
-                    public void mouseClicked(java.awt.event.MouseEvent evt) {
-                        borrarCampoBtnMouseClicked(evt);
-                    }
-                });
+        borrarCampoBtn.addActionListener(this::borrarCampoBtnActionPerformed);
         operacionesCampoPanel.add(borrarCampoBtn);
 
         camposPanel.add(operacionesCampoPanel, java.awt.BorderLayout.PAGE_START);
@@ -793,40 +447,63 @@ public class VentanaPrincipal extends JFrame {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void valorDefectoToggleItemStateChanged(
-            java.awt.event.ItemEvent evt) { // GEN-FIRST:event_valorDefectoToggleItemStateChanged
-        boolean activo = valorDefectoToggle.isSelected();
-
-        valorDefectoCamposPanel.setVisible(activo);
-
-        valorDefectoField.setEnabled(activo);
-        fechaDefectoField.setEnabled(activo);
-        valorDefectoSpinner.setEnabled(activo);
-        valorDefectoCheckbox.setEnabled(activo);
-
-        if (activo) {
-            alternarComponentesPorTipoCampo();
-        }
-    } // GEN-LAST:event_valorDefectoToggleItemStateChanged
-
-    private void llavePrimariaCheckboxStateChanged(
-            javax.swing.event.ChangeEvent
-                    evt) { // GEN-FIRST:event_llavePrimariaCheckboxStateChanged
-        obligatorioCheckbox.setEnabled(!llavePrimariaCheckbox.isSelected());
-        obligatorioCheckbox.setSelected(llavePrimariaCheckbox.isSelected());
-    } // GEN-LAST:event_llavePrimariaCheckboxStateChanged
-
-    private void modificarCampoBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_modificarCampoBtnMouseClicked
+    private void borrarCampoBtnActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_borrarCampoBtnActionPerformed
         int fila = tablaCampos.getSelectedRow();
         if (fila == -1) {
-            error("Debe seleccionar un campo en la tabla para modificar");
+            MensajesUI.error(this, "Seleccionar un campo en la tabla para borrar");
+            return;
+        }
+        String nombre = (String) tablaCampos.getValueAt(fila, 1);
+
+        int borrarOk =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        "Se borrará el campo \""
+                                + nombre
+                                + "\". Esta acción no se puede deshacer. ¿Confirma?",
+                        "Confirmación de eliminación",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+        if (borrarOk != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre);
+            controlador.borrarCampo(campo.obtenerId());
+            actualizarTablaCampos();
+            MensajesUI.info(this, "Campo borrado correctamente");
+        } catch (CampoInexistenteException | ArchivoInvalidoException ex) {
+            MensajesUI.error(this, ex.getMessage());
+        } catch (IllegalStateException ex) {
+            MensajesUI.error(this, "No se puede borrar: " + ex.getMessage());
+        }
+    } // GEN-LAST:event_borrarCampoBtnActionPerformed
+
+    private void abrirArchivoPortadaBtnActionPerformed(
+            java.awt.event.ActionEvent
+                    evt) { // GEN-FIRST:event_abrirArchivoPortadaBtnActionPerformed
+        abrirArchivo();
+    } // GEN-LAST:event_abrirArchivoPortadaBtnActionPerformed
+
+    private void agregarCampoBtnActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_agregarCampoBtnActionPerformed
+        NuevoCampoDialogo dialogo = new NuevoCampoDialogo(this, true);
+        dialogo.setLocationRelativeTo(null);
+        dialogo.setVisible(true);
+    } // GEN-LAST:event_agregarCampoBtnActionPerformed
+
+    private void modificarCampoBtnActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_modificarCampoBtnActionPerformed
+        int fila = tablaCampos.getSelectedRow();
+        if (fila == -1) {
+            MensajesUI.error(this, "Debe seleccionar un campo en la tabla para modificar");
             return;
         }
         String nombreSeleccionado = (String) tablaCampos.getValueAt(fila, 1);
         Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombreSeleccionado);
         if (campo == null) {
-            error("No se encontró el campo seleccionado");
+            MensajesUI.error(this, "No se encontró el campo seleccionado");
             return;
         }
 
@@ -858,7 +535,7 @@ public class VentanaPrincipal extends JFrame {
                         return;
                     }
                     if (nombre.trim().isEmpty()) {
-                        error("El nombre del campo no puede estar vacío");
+                        MensajesUI.error(this, "El nombre del campo no puede estar vacío");
                         return;
                     }
                     controlador.renombrarCampo(campo.obtenerId(), nombre.trim());
@@ -887,7 +564,8 @@ public class VentanaPrincipal extends JFrame {
                             return;
                         }
                         if (tamanoStr.isBlank()) {
-                            error("El tamaño es obligatorio para campos de tipo 'TEXTO'");
+                            MensajesUI.error(
+                                    this, "El tamaño es obligatorio para campos de tipo 'TEXTO'");
                             return;
                         }
                         nuevaLongitud = Integer.parseInt(tamanoStr.trim());
@@ -896,7 +574,8 @@ public class VentanaPrincipal extends JFrame {
                 }
                 case "Longitud" -> {
                     if (campo.obtenerTipo() != TipoCampo.TEXTO) {
-                        error("Solo campos de tipo 'TEXTO' pueden modificar su longitud");
+                        MensajesUI.error(
+                                this, "Solo campos de tipo 'TEXTO' pueden modificar su longitud");
                         return;
                     }
                     String tamanoStr =
@@ -908,7 +587,9 @@ public class VentanaPrincipal extends JFrame {
                         return;
                     }
                     if (tamanoStr.isBlank()) {
-                        error("La longitud es obligatoria. Se espera un número entero y positivo");
+                        MensajesUI.error(
+                                this,
+                                "La longitud es obligatoria. Se espera un número entero y positivo");
                         return;
                     }
                     int nuevaLongitud = Integer.parseInt(tamanoStr.trim());
@@ -918,46 +599,23 @@ public class VentanaPrincipal extends JFrame {
             }
             actualizarTablaCampos();
             actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
-            info("Campo modificado exitosamente");
+            MensajesUI.info(this, "Campo modificado exitosamente");
         } catch (NumberFormatException ex) {
-            error("Debe ingresar un número válido");
+            MensajesUI.error(this, "Debe ingresar un número válido");
         } catch (ArchivoInvalidoException | IllegalStateException | IllegalArgumentException ex) {
-            error("Error al modificar el campo: " + ex.getMessage());
+            MensajesUI.error(this, "Error al modificar el campo: " + ex.getMessage());
         }
-    } // GEN-LAST:event_modificarCampoBtnMouseClicked
+    } // GEN-LAST:event_modificarCampoBtnActionPerformed
 
-    private void borrarCampoBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_borrarCampoBtnMouseClicked
-        int fila = tablaCampos.getSelectedRow();
-        if (fila == -1) {
-            error("Seleccionar un campo en la tabla para borrar");
-            return;
-        }
-        String nombre = (String) tablaCampos.getValueAt(fila, 1);
+    // GEN-LAST:event_modificarCampoBtnActionPerformed
 
-        int borrarOk =
-                JOptionPane.showConfirmDialog(
-                        this,
-                        "Se borrará el campo \""
-                                + nombre
-                                + "\". Esta acción no se puede deshacer. ¿Confirma?",
-                        "Confirmación de eliminación",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE);
-        if (borrarOk != JOptionPane.YES_OPTION) {
-            return;
-        }
-        try {
-            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre);
-            controlador.borrarCampo(campo.obtenerId());
-            actualizarTablaCampos();
-            info("Campo borrado correctamente");
-        } catch (CampoInexistenteException | ArchivoInvalidoException ex) {
-            error(ex.getMessage());
-        } catch (IllegalStateException ex) {
-            error("No se puede borrar: " + ex.getMessage());
-        }
-    } // GEN-LAST:event_borrarCampoBtnMouseClicked
+    private void nuevoArchivoPortadaBtnActionPerformed(
+            java.awt.event.ActionEvent
+                    evt) { // GEN-FIRST:event_nuevoArchivoPortadaBtnActionPerformed
+        nuevoArchivo();
+    }
+
+    // GEN-LAST:event_nuevoArchivoPortadaBtnActionPerformed
 
     private void salirMItemActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_salirMItemActionPerformed
@@ -982,6 +640,8 @@ public class VentanaPrincipal extends JFrame {
         actualizarTituloApp("");
     } // GEN-LAST:event_cerrarArchivoMItemActionPerformed
 
+    // GEN-LAST:event_cerrarArchivoMItemActionPerformed
+
     private void guardarArchivoMItemActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_guardarArchivoMItemActionPerformed
         if (!controlador.hayArchivoAbierto()) {
@@ -989,67 +649,15 @@ public class VentanaPrincipal extends JFrame {
         }
         try {
             controlador.guardar();
-            info("Archivo guardado correctamente");
+            MensajesUI.info(this, "Archivo guardado correctamente");
         } catch (IOException | IllegalStateException ex) {
-            error("Error al guardar: " + ex.getMessage());
+            MensajesUI.error(this, "Error al guardar: " + ex.getMessage());
         }
-    } // GEN-LAST:event_guardarArchivoMItemActionPerformed
+    }
 
-    private void cancelarCampoNuevoBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_cancelarCampoNuevoBtnMouseClicked
-        resetFormCampoNuevo();
-        crearCampoDialogo.setVisible(false);
-    } // GEN-LAST:event_cancelarCampoNuevoBtnMouseClicked
-
-    private void agregarCampoNuevoBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_agregarCampoNuevoBtnMouseClicked
-        String nombreCampo = nombreCampoInput.getText().trim();
-        TipoCampo tipoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
-        boolean obligatorio = obligatorioCheckbox.isSelected();
-        int longitud =
-                tipoSeleccionado == TipoCampo.TEXTO ? (int) longitudCampoSpinner.getValue() : 0;
-
-        String valorPredeterminado = "";
-        if (valorDefectoToggle.isSelected()) {
-            switch (tipoSeleccionado) {
-                case TipoCampo.TEXTO -> valorPredeterminado = valorDefectoField.getText().trim();
-                case TipoCampo.ENTERO, TipoCampo.DECIMAL ->
-                        valorPredeterminado = String.valueOf(valorDefectoSpinner.getValue());
-                case TipoCampo.BOOLEANO ->
-                        valorPredeterminado = valorDefectoCheckbox.isSelected() ? "true" : "false";
-                case TipoCampo.FECHA -> valorPredeterminado = fechaDefectoField.getText();
-                default -> valorPredeterminado = "";
-            }
-        }
-        try {
-            controlador.crearCampo(
-                    nombreCampo,
-                    tipoSeleccionado,
-                    longitud,
-                    obligatorio,
-                    valorPredeterminado,
-                    llavePrimariaCheckbox.isSelected());
-            info("Campo creado exitosamente");
-            crearCampoDialogo.setVisible(false);
-            resetFormCampoNuevo();
-            actualizarTablaCampos();
-        } catch (ArchivoInvalidoException | IllegalArgumentException | IllegalStateException ex) {
-            error("Error al crear el campo: " + ex.getMessage());
-        }
-    } // GEN-LAST:event_agregarCampoNuevoBtnMouseClicked
-
-    private void tipoCampoComboItemStateChanged(
-            java.awt.event.ItemEvent evt) { // GEN-FIRST:event_tipoCampoComboItemStateChanged
-        alternarComponentesPorTipoCampo();
-    } // GEN-LAST:event_tipoCampoComboItemStateChanged
-
-    private void agregarCampoBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_agregarCampoBtnMouseClicked
-        resetFormCampoNuevo();
-        crearCampoDialogo.pack();
-        crearCampoDialogo.setLocationRelativeTo(null);
-        crearCampoDialogo.setVisible(true);
-    } // GEN-LAST:event_agregarCampoBtnMouseClicked
+    // GEN-FIRST:event_tipoCampoComboItemStateChanged
+    // GEN-LAST:event_tipoCampoComboItemStateChanged
+    // GEN-LAST:event_guardarArchivoMItemActionPerformed
 
     private void tabsPaneStateChanged(
             javax.swing.event.ChangeEvent evt) { // GEN-FIRST:event_tabsPaneStateChanged
@@ -1070,24 +678,7 @@ public class VentanaPrincipal extends JFrame {
         nuevoArchivo();
     } // GEN-LAST:event_crearArchivoMItemActionPerformed
 
-    private void abrirArchivoPortadaBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_abrirArchivoPortadaBtnMouseClicked
-        abrirArchivo();
-    } // GEN-LAST:event_abrirArchivoPortadaBtnMouseClicked
-
-    private void nuevoArchivoPortadaBtnMouseClicked(
-            java.awt.event.MouseEvent evt) { // GEN-FIRST:event_nuevoArchivoPortadaBtnMouseClicked
-        nuevoArchivo();
-    } // GEN-LAST:event_nuevoArchivoPortadaBtnMouseClicked
-
-    private void iniciarModelosNumericos() {
-        this.enteroModeloSpinner =
-                new SpinnerNumberModel(0, Integer.MIN_VALUE, Integer.MAX_VALUE, 1);
-
-        this.decimalModeloSpinner = new SpinnerNumberModel(0.0, -1_000_000.0, 1_000_000.0, 0.1);
-    }
-
-    private void actualizarTablaCampos() {
+    public void actualizarTablaCampos() {
         DefaultTableModel modelo = (DefaultTableModel) tablaCampos.getModel();
         modelo.setRowCount(0);
         if (!controlador.hayArchivoAbierto()) {
@@ -1109,7 +700,7 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    private void actualizarTituloApp(String titulo) {
+    public void actualizarTituloApp(String titulo) {
         if (titulo == null || titulo.trim().isEmpty()) {
             this.setTitle(NOMBRE_APLICACION);
             return;
@@ -1132,52 +723,15 @@ public class VentanaPrincipal extends JFrame {
         if (opcion == JOptionPane.YES_OPTION) {
             try {
                 controlador.guardar();
-                info("Archivo guardado correctamente");
+                MensajesUI.info(this, "Archivo guardado correctamente");
                 return true;
             } catch (IOException | IllegalStateException ex) {
-                error("No se pudo guardar: " + ex.getMessage());
+                MensajesUI.error(this, "No se pudo guardar: " + ex.getMessage());
                 return false;
             }
         } else {
             return opcion == JOptionPane.NO_OPTION;
         }
-    }
-
-    private void alternarComponentesPorTipoCampo() {
-        TipoCampo campoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
-        boolean esTexto = campoSeleccionado == TipoCampo.TEXTO;
-        longitudCampoTextoLbl.setVisible(esTexto);
-        longitudCampoSpinner.setVisible(esTexto);
-
-        valorDefectoField.setVisible(campoSeleccionado == TipoCampo.TEXTO);
-        fechaDefectoField.setVisible(campoSeleccionado == TipoCampo.FECHA);
-        valorDefectoCheckbox.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
-        llavePrimariaCheckbox.setEnabled(campoSeleccionado != TipoCampo.BOOLEANO);
-
-        boolean esNumerico =
-                campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;
-        valorDefectoSpinner.setVisible(esNumerico);
-        if (esNumerico) {
-            valorDefectoSpinner.setModel(
-                    campoSeleccionado == TipoCampo.ENTERO
-                            ? enteroModeloSpinner
-                            : decimalModeloSpinner);
-        }
-    }
-
-    private void resetFormCampoNuevo() {
-        nombreCampoInput.setText("");
-        tipoCampoCombo.setSelectedIndex(0);
-        obligatorioCheckbox.setSelected(false);
-        valorDefectoToggle.setSelected(false);
-        valorDefectoField.setText("");
-        fechaDefectoField.setText("");
-        valorDefectoSpinner.setValue(0);
-        valorDefectoCheckbox.setSelected(false);
-        llavePrimariaCheckbox.setSelected(false);
-        valorDefectoCamposPanel.setVisible(false);
-        longitudCampoSpinner.setValue(1);
-        alternarComponentesPorTipoCampo();
     }
 
     private void nuevoArchivo() {
@@ -1195,9 +749,9 @@ public class VentanaPrincipal extends JFrame {
             panelOperaciones.setVisible(true);
             actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
             actualizarTablaCampos();
-            info("Archivo creado exitosamente");
+            MensajesUI.info(this, "Archivo creado exitosamente");
         } catch (IOException | IllegalStateException | IllegalArgumentException ex) {
-            error("Error al crear el archivo: " + ex.getMessage());
+            MensajesUI.error(this, "Error al crear el archivo: " + ex.getMessage());
         }
     }
 
@@ -1214,19 +768,15 @@ public class VentanaPrincipal extends JFrame {
                 panelOperaciones.setVisible(true);
                 actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
                 actualizarTablaCampos();
-                info("Archivo abierto exitosamente");
+                MensajesUI.info(this, "Archivo abierto exitosamente");
             } catch (IOException | ArchivoInvalidoException ex) {
-                error("Error al abrir el archivo: " + ex.getMessage());
+                MensajesUI.error(this, "Error al abrir el archivo: " + ex.getMessage());
             }
         }
     }
 
-    private void info(String mensaje) {
-        JOptionPane.showMessageDialog(this, mensaje, "Info", JOptionPane.INFORMATION_MESSAGE);
-    }
-
-    private void error(String mensaje) {
-        JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
+    public ControladorApp obtenerControlador() {
+        return controlador;
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -1240,53 +790,22 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JMenuItem abrirArchivoMItem;
     private javax.swing.JButton abrirArchivoPortadaBtn;
     private javax.swing.JButton agregarCampoBtn;
-    private javax.swing.JButton agregarCampoNuevoBtn;
     private javax.swing.JButton borrarCampoBtn;
-    private javax.swing.JPanel botonesCampoNuevoContenedor;
-    private javax.swing.JPanel botonesCampoPanel;
-    private javax.swing.JLabel campoNuevoNombreLbl;
     private javax.swing.JPanel camposPanel;
-    private javax.swing.JButton cancelarCampoNuevoBtn;
     private javax.swing.JMenuItem cerrarArchivoMItem;
-    private javax.swing.JPanel chkCampoPanel;
     private javax.swing.JMenuItem crearArchivoMItem;
-    private javax.swing.JDialog crearCampoDialogo;
     private javax.swing.JPanel ctaPanel;
-    private javax.swing.JPanel dialogPanelPadre;
-    private javax.swing.JFormattedTextField fechaDefectoField;
     private javax.swing.Box.Filler filler1;
-    private javax.swing.Box.Filler filler10;
-    private javax.swing.Box.Filler filler14;
-    private javax.swing.Box.Filler filler15;
-    private javax.swing.Box.Filler filler16;
-    private javax.swing.Box.Filler filler17;
-    private javax.swing.Box.Filler filler18;
-    private javax.swing.Box.Filler filler19;
-    private javax.swing.Box.Filler filler2;
-    private javax.swing.Box.Filler filler20;
-    private javax.swing.Box.Filler filler3;
-    private javax.swing.Box.Filler filler4;
     private javax.swing.Box.Filler filler5;
-    private javax.swing.Box.Filler filler6;
-    private javax.swing.Box.Filler filler7;
-    private javax.swing.Box.Filler filler8;
-    private javax.swing.Box.Filler filler9;
-    private javax.swing.JPanel formCampoNuevoPanel;
     private javax.swing.JMenuItem guardarArchivoMItem;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JTable jTable1;
-    private javax.swing.JCheckBox llavePrimariaCheckbox;
-    private javax.swing.JSpinner longitudCampoSpinner;
-    private javax.swing.JLabel longitudCampoTextoLbl;
     private javax.swing.JMenu menuArchivo;
     private javax.swing.JMenuBar menubar;
     private javax.swing.JButton modificarCampoBtn;
-    private javax.swing.JTextField nombreCampoInput;
-    private javax.swing.JPanel nombreCampoPanel;
     private javax.swing.JButton nuevoArchivoPortadaBtn;
-    private javax.swing.JCheckBox obligatorioCheckbox;
     private javax.swing.JPanel operacionesCampoPanel;
     private javax.swing.JPanel panelOperaciones;
     private javax.swing.JPanel panelPadre;
@@ -1303,16 +822,5 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JTabbedPane tabsPane;
     private javax.swing.JLabel textoBienvenidaLbl;
     private javax.swing.JLabel textoBienvenidaLbl1;
-    private javax.swing.JComboBox<String> tipoCampoCombo;
-    private javax.swing.JLabel tipoCampoNuevoLbl;
-    private javax.swing.JPanel tipoCampoPanel;
-    private javax.swing.JPanel tituloCampoNuevoDialogPanel;
-    private javax.swing.JLabel tituloCampoNuevoLbl;
-    private javax.swing.JPanel valorDefectoCamposPanel;
-    private javax.swing.JCheckBox valorDefectoCheckbox;
-    private javax.swing.JTextField valorDefectoField;
-    private javax.swing.JLabel valorDefectoLbl;
-    private javax.swing.JSpinner valorDefectoSpinner;
-    private javax.swing.JCheckBox valorDefectoToggle;
     // End of variables declaration//GEN-END:variables
 }
