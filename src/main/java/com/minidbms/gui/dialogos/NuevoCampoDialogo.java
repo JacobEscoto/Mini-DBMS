@@ -411,7 +411,7 @@ public class NuevoCampoDialogo extends JDialog {
             dispose();
             resetearFormulario();
             ventanaPadre.actualizarTablaCampos();
-            ventanaPadre.actualizarTituloApp("");
+            ventanaPadre.actualizarTituloApp();
         } catch (ArchivoInvalidoException | IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(ventanaPadre, "Error al crear el campo: " + ex.getMessage());
         }

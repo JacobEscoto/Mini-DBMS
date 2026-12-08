@@ -60,7 +60,7 @@ public class VentanaPrincipal extends JFrame {
                 new WindowAdapter() {
                     @Override
                     public void windowClosing(WindowEvent e) {
-                        if (confirmarModificaciones()) {
+                        if (guardarModificaciones()) {
                             controlador.salir();
                         }
                     }
@@ -489,7 +489,7 @@ public class VentanaPrincipal extends JFrame {
     private void agregarCampoBtnActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_agregarCampoBtnActionPerformed
         NuevoCampoDialogo dialogo = new NuevoCampoDialogo(this, true);
-        dialogo.setLocationRelativeTo(null);
+        dialogo.setLocationRelativeTo(this);
         dialogo.setVisible(true);
     } // GEN-LAST:event_agregarCampoBtnActionPerformed
 
@@ -619,7 +619,7 @@ public class VentanaPrincipal extends JFrame {
 
     private void salirMItemActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_salirMItemActionPerformed
-        if (!confirmarModificaciones()) {
+        if (!guardarModificaciones()) {
             return;
         }
         controlador.salir();
@@ -630,7 +630,7 @@ public class VentanaPrincipal extends JFrame {
         if (!controlador.hayArchivoAbierto()) {
             return;
         }
-        if (!confirmarModificaciones()) {
+        if (!guardarModificaciones()) {
             return;
         }
         controlador.cerrar();
@@ -640,8 +640,6 @@ public class VentanaPrincipal extends JFrame {
         actualizarTituloApp("");
     } // GEN-LAST:event_cerrarArchivoMItemActionPerformed
 
-    // GEN-LAST:event_cerrarArchivoMItemActionPerformed
-
     private void guardarArchivoMItemActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_guardarArchivoMItemActionPerformed
         if (!controlador.hayArchivoAbierto()) {
@@ -650,14 +648,11 @@ public class VentanaPrincipal extends JFrame {
         try {
             controlador.guardar();
             MensajesUI.info(this, "Archivo guardado correctamente");
+            actualizarTituloApp();
         } catch (IOException | IllegalStateException ex) {
             MensajesUI.error(this, "Error al guardar: " + ex.getMessage());
         }
-    }
-
-    // GEN-FIRST:event_tipoCampoComboItemStateChanged
-    // GEN-LAST:event_tipoCampoComboItemStateChanged
-    // GEN-LAST:event_guardarArchivoMItemActionPerformed
+    } // GEN-LAST:event_guardarArchivoMItemActionPerformed
 
     private void tabsPaneStateChanged(
             javax.swing.event.ChangeEvent evt) { // GEN-FIRST:event_tabsPaneStateChanged
@@ -700,6 +695,14 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
+    public void actualizarTituloApp() {
+        if (!controlador.hayArchivoAbierto()) {
+            this.setTitle(NOMBRE_APLICACION);
+            return;
+        }
+        actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
+    }
+
     public void actualizarTituloApp(String titulo) {
         if (titulo == null || titulo.trim().isEmpty()) {
             this.setTitle(NOMBRE_APLICACION);
@@ -709,18 +712,13 @@ public class VentanaPrincipal extends JFrame {
         this.setTitle(NOMBRE_APLICACION + " | " + titulo + simboloSinGuardar);
     }
 
-    private boolean confirmarModificaciones() {
+    private boolean guardarModificaciones() {
         if (!controlador.hayModificaciones()) {
             return true;
         }
-        int opcion =
-                JOptionPane.showConfirmDialog(
-                        this,
-                        "Hay cambios sin guardar. ¿Desea guardarlos?",
-                        "Cambios sin guardar",
-                        JOptionPane.YES_NO_CANCEL_OPTION,
-                        JOptionPane.WARNING_MESSAGE);
+        int opcion = MensajesUI.confirmarModificaciones(this);
         if (opcion == JOptionPane.YES_OPTION) {
+
             try {
                 controlador.guardar();
                 MensajesUI.info(this, "Archivo guardado correctamente");
@@ -729,13 +727,12 @@ public class VentanaPrincipal extends JFrame {
                 MensajesUI.error(this, "No se pudo guardar: " + ex.getMessage());
                 return false;
             }
-        } else {
-            return opcion == JOptionPane.NO_OPTION;
         }
+        return opcion == JOptionPane.NO_OPTION;
     }
 
     private void nuevoArchivo() {
-        if (!confirmarModificaciones()) {
+        if (!guardarModificaciones()) {
             return;
         }
         String nombre = JOptionPane.showInputDialog(this, "Ingrese el nombre del archivo a crear:");
@@ -756,7 +753,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void abrirArchivo() {
-        if (!confirmarModificaciones()) {
+        if (!guardarModificaciones()) {
             return;
         }
         JFileChooser selector = new JFileChooser();

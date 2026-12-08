@@ -14,4 +14,13 @@ public final class MensajesUI {
     public static void error(JFrame padre, String mensaje) {
         JOptionPane.showMessageDialog(padre, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }
+
+    public static int confirmarModificaciones(JFrame padre) {
+        return JOptionPane.showConfirmDialog(
+                padre,
+                "Hay cambios sin guardar. ¿Desea guardarlos?",
+                "Cambios sin guardar",
+                JOptionPane.YES_NO_CANCEL_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+    }
 }
