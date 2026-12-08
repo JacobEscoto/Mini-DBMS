@@ -393,6 +393,22 @@ public class Metadata {
         return campos.size();
     }
 
+    public int obtenerPosicionCampo(int id) {
+        for (int i = 0; i < campos.size(); i++) {
+            if (campos.get(i).obtenerId() == id) {
+                return i;
+            }
+        }
+        throw new CampoInexistenteException(nombreArchivo, id);
+    }
+
+    public int obtenerPosicionLlavePrimaria() {
+        if (llavePrimariaId == -1) {
+            throw new IllegalStateException("El archivo no tiene llave primaria definida");
+        }
+        return obtenerPosicionCampo(llavePrimariaId);
+    }
+
     private static String[] obtenerInformacion(String linea, String regex, int cantidad) {
         String[] info = linea.split(regex);
         if (info.length < cantidad) {
