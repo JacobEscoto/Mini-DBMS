@@ -9,7 +9,7 @@ public record Hueco(long offset, int tamanio, long anterior, long siguiente) {
 
     public Hueco {
         if (offset < 0) {
-            throw new IllegalArgumentException("El offset del hueco no puede ser negativeo");
+            throw new IllegalArgumentException("El offset del hueco no puede ser negativo");
         }
         if (anterior < NULO || siguiente < NULO) {
             throw new IllegalArgumentException("Puntero de hueco inválido");
