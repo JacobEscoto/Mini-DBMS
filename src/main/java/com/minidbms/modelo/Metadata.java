@@ -18,7 +18,7 @@ public class Metadata {
 
     public static final int VERSION_FORMATO = 1;
     public static final String FIRMA_FORMATO = "DBMS-AFJ";
-    public static final int TAMANIO_MINIMO_HUECO_DEFAULT = 21;
+    public static final int TAMANIO_MINIMO_HUECO_DEFECTO = 25;
 
     private static final int CANTIDAD_INFO_ARCHIVO = 2;
     private static final int CANTIDAD_MIN_CAMPO_TEXTO = 5;
@@ -37,7 +37,7 @@ public class Metadata {
     // Avail List y política de reutilización
     private long inicioAvailList = -1L;
     private PoliticaReutilizacion politicaReutilizacion = PoliticaReutilizacion.FIRST_FIT;
-    private int tamanioMinimoHueco = TAMANIO_MINIMO_HUECO_DEFAULT;
+    private int tamanioMinimoHueco = TAMANIO_MINIMO_HUECO_DEFECTO;
 
     // Contadores
     private int registrosActivos;
@@ -169,6 +169,10 @@ public class Metadata {
             throw new IllegalStateException(
                     "El campo no se puede eliminar porque es llave primaria.");
         }
+        if (esLlaveForanea(id)) {
+            throw new IllegalStateException(
+                    "El campo no se puede eliminar porque está definido como llave fóranea");
+        }
         indices.removeIf(idx -> idx.campoId() == id);
         campos.remove(campo);
     }
@@ -189,7 +193,16 @@ public class Metadata {
         if (llavePrimariaId != -1 && llavePrimariaId != id) {
             throw new IllegalStateException("Ya existe una llave primaria definida");
         }
+
+        DefinicionIndice indiceExistente = buscarIndicePorCampo(id);
+        if (indiceExistente != null && !indiceExistente.unico()) {
+            throw new IllegalStateException("El índice de la llave primaria debe ser único");
+        }
         llavePrimariaId = id;
+        if (indiceExistente == null) {
+            String nombreIdx = nombreArchivo + "-pk_" + campo.obtenerNombre() + ".idx";
+            indices.add(new DefinicionIndice(id, DefinicionIndice.ORDEN_DEFAULT, true, nombreIdx));
+        }
     }
 
     public void agregarIndice(DefinicionIndice indice) {
@@ -198,6 +211,10 @@ public class Metadata {
         }
         if (buscarCampoPorId(indice.campoId()) == null) {
             throw new CampoInexistenteException(nombreArchivo, indice.campoId());
+        }
+        if (buscarIndicePorCampo(indice.campoId()) != null) {
+            throw new IllegalStateException(
+                    "Ya existe un índice definido para el campo con ID: " + indice.campoId());
         }
         indices.add(indice);
     }
@@ -209,11 +226,34 @@ public class Metadata {
         indices.removeIf(idx -> idx.campoId() == campoId);
     }
 
+    public DefinicionIndice buscarIndicePorCampo(int campoId) {
+        return indices.stream().filter(idx -> idx.campoId() == campoId).findFirst().orElse(null);
+    }
+
     public void agregarLlaveForanea(LlaveForanea fk) {
         if (fk == null) {
             throw new IllegalArgumentException("La llave foránea es nula");
         }
+        if (buscarCampoPorId(fk.campoId()) == null) {
+            throw new CampoInexistenteException(nombreArchivo, fk.campoId());
+        }
+        boolean existente = llavesForaneas.stream().anyMatch(f -> f.campoId() == fk.campoId());
+        if (existente) {
+            throw new IllegalStateException(
+                    "El campo con ID " + fk.campoId() + " ya tiene una llave fóranea asociada");
+        }
         llavesForaneas.add(fk);
+    }
+
+    public void eliminarLlaveForanea(int campoId) {
+        llavesForaneas.removeIf(fk -> fk.campoId() == campoId);
+    }
+
+    public LlaveForanea buscarLlaveForaneaPorCampo(int campoId) {
+        return llavesForaneas.stream()
+                .filter(fk -> fk.campoId() == campoId)
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean esLlavePrimaria(int id) {
@@ -308,8 +348,11 @@ public class Metadata {
     }
 
     public void establecerTamanioMinimoHueco(int tamanioMinimoHueco) {
-        if (tamanioMinimoHueco <= 0) {
-            throw new IllegalArgumentException("El tamaño mínimo del hueco debe ser mayor a 0");
+        if (tamanioMinimoHueco < TAMANIO_MINIMO_HUECO_DEFECTO) {
+            throw new IllegalArgumentException(
+                    "El tamaño mínimo del hueco debe ser al menos "
+                            + TAMANIO_MINIMO_HUECO_DEFECTO
+                            + " bytes");
         }
         this.tamanioMinimoHueco = tamanioMinimoHueco;
     }
@@ -402,7 +445,7 @@ public class Metadata {
 
         long inicioAvailList = -1L;
         PoliticaReutilizacion politica = PoliticaReutilizacion.FIRST_FIT;
-        int tamanioMinHueco = TAMANIO_MINIMO_HUECO_DEFAULT;
+        int tamanioMinHueco = TAMANIO_MINIMO_HUECO_DEFECTO;
 
         int registrosActivos = 0;
         int registrosEliminados = 0;
@@ -432,6 +475,11 @@ public class Metadata {
                 if (linea.startsWith("[") && linea.endsWith("]")) {
                     seccion = linea.substring(1, linea.length() - 1).trim().toUpperCase();
                     continue;
+                }
+
+                if (seccion.isEmpty()) {
+                    throw new ArchivoInvalidoException(
+                            "Contenido inesperado antes de la primera sección: " + linea);
                 }
 
                 switch (seccion) {
@@ -584,30 +632,84 @@ public class Metadata {
             return metadata;
         } catch (ArchivoInvalidoException ex) {
             throw ex;
-        } catch (IOException | IllegalStateException | NumberFormatException ex) {
+        } catch (IOException | IllegalStateException | IllegalArgumentException ex) {
             throw new ArchivoInvalidoException(
                     "Error al leer el archivo de metadata: " + ex.getMessage());
         }
     }
 
-    public void guardar(File file) throws IOException {
+    public void guardar(File archivo) throws IOException {
+        if (archivo == null) {
+            throw new IllegalArgumentException("El archivo destino no puede ser nulo");
+        }
         if (!campos.isEmpty() && llavePrimariaId == -1) {
             throw new IllegalStateException("Se debe definir una llave primaria antes de guardar");
         }
 
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(file))) {
-            bw.write(FIRMA_FORMATO + "\n");
-            bw.write("[ARCHIVO]\n");
-            bw.write("Nombre=" + nombreArchivo + "\n");
-            bw.write("Version=" + versionFormato + "\n");
-            bw.write("CampoSiguienteId=" + siguienteCampoId + "\n");
-            bw.write("[LLAVE_PRIMARIA]\n");
-            bw.write("Campo=" + llavePrimariaId + "\n");
-            bw.write("[CAMPOS]\n");
+        try (BufferedWriter bw =
+                new BufferedWriter(new FileWriter(archivo, StandardCharsets.UTF_8))) {
+            bw.write(FIRMA_FORMATO);
+            bw.newLine();
+
+            bw.write("[ARCHIVO]");
+            bw.newLine();
+            bw.write("Nombre=" + nombreArchivo);
+            bw.newLine();
+            bw.write("Version=" + versionFormato);
+            bw.newLine();
+            bw.write("CampoSiguienteId=" + siguienteCampoId);
+            bw.newLine();
+
+            bw.write("[LLAVE_PRIMARIA]");
+            bw.newLine();
+            bw.write("Campo=" + llavePrimariaId);
+            bw.newLine();
+
+            bw.write("[CAMPOS]");
+            bw.newLine();
             for (Campo campo : campos) {
                 bw.write(campo.toString());
                 bw.newLine();
             }
+
+            bw.write("[INDICES]");
+            bw.newLine();
+            for (DefinicionIndice idx : indices) {
+                bw.write(
+                        idx.campoId()
+                                + "|"
+                                + idx.orden()
+                                + "|"
+                                + idx.unico()
+                                + "|"
+                                + idx.archivoIndice());
+                bw.newLine();
+            }
+
+            bw.write("[LLAVES_FORANEAS]");
+            bw.newLine();
+            for (LlaveForanea fk : llavesForaneas) {
+                bw.write(fk.campoId() + "|" + fk.archivoRef() + "|" + fk.campoIdRef());
+                bw.newLine();
+            }
+
+            bw.write("[AVAIL_LIST]");
+            bw.newLine();
+            bw.write("Inicio=" + inicioAvailList);
+            bw.newLine();
+            bw.write("Politica=" + politicaReutilizacion.name());
+            bw.newLine();
+            bw.write("TamanioMinimoHueco=" + tamanioMinimoHueco);
+            bw.newLine();
+
+            bw.write("[CONTADORES]");
+            bw.newLine();
+            bw.write("RegistrosActivos=" + registrosActivos);
+            bw.newLine();
+            bw.write("RegistrosEliminados=" + registrosEliminados);
+            bw.newLine();
+            bw.write("BytesLibres=" + bytesLibres);
+            bw.newLine();
         }
     }
 
