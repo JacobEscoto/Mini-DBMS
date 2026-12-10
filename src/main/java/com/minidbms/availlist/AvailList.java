@@ -1,6 +1,5 @@
 package com.minidbms.availlist;
 
-import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.modelo.PoliticaReutilizacion;
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -11,16 +10,24 @@ import java.util.List;
 public class AvailList {
 
     private static final int POS_INICIO_AVAIL_LIST = 12;
-    private static final int TAMANIO_ENCABEZADO_HUECO = 21;
-    public static final int TAMANIO_MIN_HUECO = 25;
+    private static final int TAMANIO_ENCABEZADO_HUECO = Hueco.POS_SIGUIENTE + Long.BYTES;
 
     private final RandomAccessFile raf;
     private final long inicioDatos;
+    private int tamanioMinimoHueco;
+
+    private long bytesLibres;
+    private int cantidadHuecos;
 
     /** Datos inmutables luego de reservar espacio. Guarda el offset y el tamaño total del bloque */
     public record Reserva(long offset, int tamanioBloque) {}
 
-    public AvailList(RandomAccessFile raf, long inicioDatos) {
+    public AvailList(RandomAccessFile raf, long inicioDatos) throws IOException {
+        this(raf, inicioDatos, Hueco.TAMANIO_MIN_ESTRUCTURA);
+    }
+
+    public AvailList(RandomAccessFile raf, long inicioDatos, int tamanioMinimoHueco)
+            throws IOException {
         if (raf == null) {
             throw new IllegalArgumentException("El archivo no puede ser nulo");
         }
@@ -29,6 +36,45 @@ public class AvailList {
         }
         this.raf = raf;
         this.inicioDatos = inicioDatos;
+        establecerTamanioMinimoHueco(tamanioMinimoHueco);
+        calcularHuecosYBytesLibres();
+    }
+
+    public final void establecerTamanioMinimoHueco(int tamanioMinimoHueco) {
+        if (tamanioMinimoHueco < Hueco.TAMANIO_MIN_ESTRUCTURA) {
+            throw new IllegalArgumentException(
+                    "El tamaño mínimo del hueco debe ser "
+                            + Hueco.TAMANIO_MIN_ESTRUCTURA
+                            + " bytes");
+        }
+        this.tamanioMinimoHueco = tamanioMinimoHueco;
+    }
+
+    public int obtenerTamanioMinimoHueco() {
+        return tamanioMinimoHueco;
+    }
+
+    public long obtenerBytesLibres() {
+        return bytesLibres;
+    }
+
+    public int obtenerCantidadHuecos() {
+        return cantidadHuecos;
+    }
+
+    public final void calcularHuecosYBytesLibres() throws IOException {
+        if (raf.length() < POS_INICIO_AVAIL_LIST + Long.BYTES) {
+            this.bytesLibres = 0L;
+            this.cantidadHuecos = 0;
+            return;
+        }
+        List<Hueco> huecos = listarHuecos();
+        long totalBytes = 0L;
+        for (Hueco hueco : huecos) {
+            totalBytes += hueco.tamanio();
+        }
+        this.bytesLibres = totalBytes;
+        this.cantidadHuecos = huecos.size();
     }
 
     public long leerInicio() throws IOException {
@@ -56,24 +102,27 @@ public class AvailList {
     // Libera un bloque y fusiona los huecos vecinos (anterior y posterior) e
     // inserta el bloque al inicio de la Avail List.
     public void liberarBloque(long offset, int tamanioBloque) throws IOException {
-        if (tamanioBloque < TAMANIO_MIN_HUECO) {
+        if (tamanioBloque < Hueco.TAMANIO_MIN_ESTRUCTURA) {
             throw new IllegalArgumentException(
                     "El bloque a liberar mide " + tamanioBloque + " bytes");
         }
-        if (offset < inicioDatos) {
-            throw new IllegalArgumentException("El offset está dentro del encabezado");
+        if (offset < inicioDatos || offset + tamanioBloque > raf.length()) {
+            throw new IllegalArgumentException(
+                    "El offset está fuera del rango de datos: " + offset);
         }
 
         long offsetFinal = offset;
         int tamanioFinal = tamanioBloque;
+        int fusionados = 0;
 
         if (offsetFinal > inicioDatos) {
-            raf.seek(offsetFinal - 4);
+            raf.seek(offsetFinal - Integer.BYTES);
             int etiquetaAnterior = raf.readInt();
             if (etiquetaAnterior < 0) {
                 int tamanioAnterior = -etiquetaAnterior;
                 long offsetAnterior = offsetFinal - tamanioAnterior;
-                if (tamanioAnterior < TAMANIO_MIN_HUECO || offsetAnterior < inicioDatos) {
+                if (tamanioAnterior < Hueco.TAMANIO_MIN_ESTRUCTURA
+                        || offsetAnterior < inicioDatos) {
                     throw new IllegalStateException(
                             "Etiqueta de cierre corrupta antes del offset " + offsetFinal);
                 }
@@ -82,19 +131,21 @@ public class AvailList {
 
                 offsetFinal = offsetAnterior;
                 tamanioFinal += tamanioAnterior;
+                fusionados++;
             }
         }
 
         long offsetPost = offsetFinal + tamanioFinal;
-        if (offsetPost + CodificadorRegistro.BYTES_FIJOS_BLOQUE <= raf.length()) {
+        if (offsetPost + Hueco.BYTES_CABECERA <= raf.length()) {
             raf.seek(offsetPost);
             int tamanioPost = raf.readInt();
             byte estadoPost = raf.readByte();
-            if (estadoPost == CodificadorRegistro.ESTADO_HUECO) {
+            if (estadoPost == Hueco.ESTADO_HUECO) {
                 Hueco huecoPost = leerHueco(offsetPost);
                 desenlazarHueco(huecoPost);
 
                 tamanioFinal += tamanioPost;
+                fusionados++;
             }
         }
 
@@ -104,13 +155,16 @@ public class AvailList {
             escribirAnteriorHueco(cabeza, offsetFinal);
         }
         escribirInicio(offsetFinal);
+
+        bytesLibres += tamanioBloque;
+        cantidadHuecos += (1 - fusionados);
     }
 
     public Reserva reservarBloque(int tamanioNecesario, PoliticaReutilizacion politica)
             throws IOException {
-        if (tamanioNecesario < TAMANIO_MIN_HUECO) {
+        if (tamanioNecesario < Hueco.TAMANIO_MIN_ESTRUCTURA) {
             throw new IllegalArgumentException(
-                    "El bloque debe de medir al menos " + TAMANIO_MIN_HUECO + " bytes");
+                    "El bloque debe de medir al menos " + Hueco.TAMANIO_MIN_ESTRUCTURA + " bytes");
         }
         if (politica == null) {
             throw new IllegalArgumentException("La política de reutilización no puede ser nula");
@@ -122,16 +176,19 @@ public class AvailList {
         }
 
         int sobrante = seleccionado.tamanio() - tamanioNecesario;
-        if (sobrante >= TAMANIO_MIN_HUECO) {
+        if (sobrante >= tamanioMinimoHueco) {
             escribirHueco(
                     seleccionado.offset(),
                     sobrante,
                     seleccionado.anterior(),
                     seleccionado.siguiente());
+            bytesLibres -= tamanioNecesario;
             return new Reserva(seleccionado.offset() + sobrante, tamanioNecesario);
         }
 
         desenlazarHueco(seleccionado);
+        bytesLibres -= seleccionado.tamanio();
+        cantidadHuecos--;
         return new Reserva(seleccionado.offset(), seleccionado.tamanio());
     }
 
@@ -190,7 +247,7 @@ public class AvailList {
             throws IOException {
         ByteBuffer encabezado = ByteBuffer.allocate(TAMANIO_ENCABEZADO_HUECO);
         encabezado.putInt(tamanio);
-        encabezado.put(CodificadorRegistro.ESTADO_HUECO);
+        encabezado.put(Hueco.ESTADO_HUECO);
         encabezado.putLong(anterior);
         encabezado.putLong(siguiente);
         raf.seek(offset);
@@ -201,19 +258,23 @@ public class AvailList {
     }
 
     private Hueco leerHueco(long offset) throws IOException {
+        byte[] datos = new byte[TAMANIO_ENCABEZADO_HUECO];
         raf.seek(offset);
-        int tamanio = raf.readInt();
-        byte estado = raf.readByte();
-        if (estado != CodificadorRegistro.ESTADO_HUECO) {
+        raf.readFully(datos);
+
+        ByteBuffer buffer = ByteBuffer.wrap(datos);
+        int tamanio = buffer.getInt();
+        byte estado = buffer.get();
+        if (estado != Hueco.ESTADO_HUECO) {
             throw new IllegalStateException(
                     "Se esperaba un hueco en offset " + offset + ". Leído: " + estado);
         }
-        if (tamanio < TAMANIO_MIN_HUECO) {
+        if (tamanio < Hueco.TAMANIO_MIN_ESTRUCTURA) {
             throw new IllegalStateException(
                     "Tamaño del hueco corrupto en offset " + offset + ": " + tamanio);
         }
-        long anterior = raf.readLong();
-        long siguiente = raf.readLong();
+        long anterior = buffer.getLong();
+        long siguiente = buffer.getLong();
         return new Hueco(offset, tamanio, anterior, siguiente);
     }
 }

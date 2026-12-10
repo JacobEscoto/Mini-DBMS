@@ -1,5 +1,6 @@
 package com.minidbms.almacen;
 
+import com.minidbms.availlist.Hueco;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Registro;
@@ -11,10 +12,10 @@ import java.util.List;
 
 public class CodificadorRegistro {
 
-    public static final byte ESTADO_HUECO = 0;
-    public static final byte ESTADO_ACTIVO = 1;
-
-    public static final int BYTES_FIJOS_BLOQUE = 11;
+    public static final byte ESTADO_HUECO = Hueco.ESTADO_HUECO;
+    public static final byte ESTADO_ACTIVO = Hueco.ESTADO_ACTIVO;
+    public static final int BYTES_FIJOS_BLOQUE =
+            Hueco.BYTES_CABECERA + Short.BYTES + Hueco.BYTES_ETIQUETA_CIERRE;
 
     private CodificadorRegistro() {}
 
@@ -43,6 +44,9 @@ public class CodificadorRegistro {
     public static byte[] codificar(Registro registro, List<Campo> campos, int tamanioBloqueFinal)
             throws RegistroInvalidoException {
         validarCantidadCampos(registro, campos);
+        if (!registro.esActivo()) {
+            throw new IllegalArgumentException("No se puede codiificar un registro inactivo");
+        }
         int tamanioMinimo = calcularTamanioMinimo(registro, campos);
 
         if (tamanioBloqueFinal < tamanioMinimo) {
@@ -85,6 +89,9 @@ public class CodificadorRegistro {
 
     // Reconstrucción de Registro a partir de bytes leidos en el archivo .dat
     public static Registro decodificar(long offset, byte[] bloque, List<Campo> campos) {
+        if (campos == null) {
+            throw new IllegalArgumentException("La lista de campos no puede ser nula");
+        }
         if (bloque == null || bloque.length < BYTES_FIJOS_BLOQUE) {
             throw new IllegalArgumentException(
                     "El bloque presente está corrupto en offset " + offset);
@@ -94,6 +101,11 @@ public class CodificadorRegistro {
 
         int tamanioBloque = buffer.getInt();
         byte estado = buffer.get();
+        if (estado != ESTADO_ACTIVO && estado != ESTADO_HUECO) {
+            throw new IllegalStateException(
+                    "Estado del bloque inválido en offset " + offset + ": " + estado);
+        }
+
         short numCampos = buffer.getShort();
 
         if (tamanioBloque != bloque.length) {
@@ -114,6 +126,10 @@ public class CodificadorRegistro {
             }
 
             for (int i = 0; i < campos.size(); i++) {
+                if (buffer.remaining() < Integer.BYTES + Hueco.BYTES_ETIQUETA_CIERRE) {
+                    throw new IllegalStateException(
+                            "Bloque truncado en offset " + offset + " al leer campo " + i);
+                }
                 int longitudBytes = buffer.getInt();
                 if (longitudBytes == -1) {
                     valores[i] = null;
@@ -160,21 +176,28 @@ public class CodificadorRegistro {
     }
 
     public static Object convertirDesdeTexto(TipoCampo tipo, String texto) {
-        if (texto == null || texto.isBlank()) {
+        if (texto == null) {
             return null;
         }
+        if (tipo == TipoCampo.TEXTO) {
+            return texto;
+        }
+        if (texto.isBlank()) {
+            return null;
+        }
+
         String textoSinEspacios = texto.trim();
         switch (tipo) {
-            case TipoCampo.ENTERO -> {
+            case ENTERO -> {
                 return Integer.valueOf(textoSinEspacios);
             }
-            case TipoCampo.DECIMAL -> {
+            case DECIMAL -> {
                 return Double.valueOf(textoSinEspacios);
             }
-            case TipoCampo.TEXTO -> {
+            case TEXTO -> {
                 return texto;
             }
-            case TipoCampo.FECHA -> {
+            case FECHA -> {
                 return LocalDate.parse(textoSinEspacios);
             }
             case TipoCampo.BOOLEANO -> {
