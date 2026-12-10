@@ -692,7 +692,7 @@ public class VentanaPrincipal extends JFrame {
                         campo.obtenerLongitudMaxima(),
                         campo.esObligatorio() ? "🗹" : "☐",
                         campo.obtenerValorPredeterminado(),
-                        "---"
+                        controlador.obtenerLlaveForaneaCampo(campo.obtenerId())
                     });
         }
     }

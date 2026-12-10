@@ -72,7 +72,8 @@ public class Metadata {
             TipoCampo tipo,
             int longitudMaxima,
             boolean obligatorio,
-            String valorPredeterminado) {
+            String valorPredeterminado,
+            boolean llavePrimaria) {
         if (!esNombreUnico(nombre)) {
             throw new CampoDuplicadoException(nombreArchivo, nombre);
         }
@@ -88,8 +89,11 @@ public class Metadata {
                                 valorPredeterminado)
                         : new Campo(
                                 siguienteCampoId, nombre, tipo, obligatorio, valorPredeterminado);
-        siguienteCampoId++;
         campos.add(campoNuevo);
+        if (llavePrimaria) {
+            establecerLlavePrimaria(siguienteCampoId);
+        }
+        siguienteCampoId++;
         return campoNuevo;
     }
 
@@ -254,6 +258,14 @@ public class Metadata {
                 .filter(fk -> fk.campoId() == campoId)
                 .findFirst()
                 .orElse(null);
+    }
+
+    public String obtenerTextoLlaveForanea(int campoId) {
+        LlaveForanea fk = buscarLlaveForaneaPorCampo(campoId);
+        if (fk == null) {
+            return "---";
+        }
+        return fk.archivoRef() + " (ID: " + fk.campoIdRef() + ")";
     }
 
     private boolean esLlavePrimaria(int id) {

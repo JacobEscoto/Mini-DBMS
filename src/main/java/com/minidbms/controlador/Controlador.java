@@ -63,22 +63,13 @@ public class Controlador {
             String valorPredeterminado,
             boolean llavePrimaria) {
         exigirArchivoAbierto();
-        if (llavePrimaria && metadata.obtenerLlavePrimariaId() != -1) {
-            throw new IllegalStateException(
-                    "Ya existe un campo con llave primaria. Intenta agregar el campo sin llave primaria");
-        }
-        Campo campoCreado =
-                metadata.agregarCampo(nombre, tipo, longitudMax, obligatorio, valorPredeterminado);
-        if (llavePrimaria) {
-            metadata.establecerLlavePrimaria(campoCreado.obtenerId());
-        }
-        this.modificado = true;
+        metadata.agregarCampo(
+                nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
+        modificado = true;
     }
 
     public void borrarCampo(int id) throws ArchivoInvalidoException {
-        if (!hayArchivoAbierto()) {
-            throw new ArchivoInvalidoException("No hay un archivo abierto");
-        }
+        exigirArchivoAbierto();
         metadata.borrarCampo(id);
         this.modificado = true;
     }
@@ -98,6 +89,11 @@ public class Controlador {
         }
         metadata.cambiarTipoCampo(id, nuevoTipo, nuevaLongitud);
         this.modificado = true;
+    }
+
+    public String obtenerLlaveForaneaCampo(int campoId) {
+        exigirArchivoAbierto();
+        return metadata.obtenerTextoLlaveForanea(campoId);
     }
 
     public boolean hayArchivoAbierto() {
