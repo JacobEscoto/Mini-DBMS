@@ -1,8 +1,8 @@
 package com.minidbms.gui;
 
+import com.minidbms.controlador.Controlador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
-import com.minidbms.gui.acciones.ControladorApp;
 import com.minidbms.gui.dialogos.NuevoCampoDialogo;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
@@ -22,12 +22,12 @@ import javax.swing.table.DefaultTableModel;
 
 public class VentanaPrincipal extends JFrame {
 
-    private final ControladorApp controlador;
+    private final Controlador controlador;
     private static PaletaColores paletaColores;
 
     private static final String NOMBRE_APLICACION = "Mini DBMS";
 
-    public VentanaPrincipal(ControladorApp controlador) {
+    public VentanaPrincipal(Controlador controlador) {
         this.controlador = controlador;
         super(NOMBRE_APLICACION);
 
@@ -51,7 +51,13 @@ public class VentanaPrincipal extends JFrame {
         modeloTablaCampo.setRowCount(0);
         modeloTablaCampo.setColumnIdentifiers(
                 new String[] {
-                    "PK", "Nombre", "Tipo", "Longitud Máxima", "Obligatorio", "Valor por defecto"
+                    "PK",
+                    "Nombre",
+                    "Tipo",
+                    "Longitud Máxima",
+                    "Obligatorio",
+                    "Valor por defecto",
+                    "Llave Fóranea"
                 });
 
         tablaCampos.getTableHeader().setReorderingAllowed(false);
@@ -60,9 +66,7 @@ public class VentanaPrincipal extends JFrame {
                 new WindowAdapter() {
                     @Override
                     public void windowClosing(WindowEvent e) {
-                        if (guardarModificaciones()) {
-                            controlador.salir();
-                        }
+                        salir();
                     }
                 });
     }
@@ -469,11 +473,11 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
         try {
-            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre);
-            controlador.borrarCampo(campo.obtenerId());
+            int id = controlador.obtenerMetadata().buscarCampoPorNombre(nombre).obtenerId();
+            controlador.borrarCampo(id);
             actualizarTablaCampos();
             MensajesUI.info(this, "Campo borrado correctamente");
-        } catch (CampoInexistenteException | ArchivoInvalidoException ex) {
+        } catch (IllegalArgumentException | ArchivoInvalidoException ex) {
             MensajesUI.error(this, ex.getMessage());
         } catch (IllegalStateException ex) {
             MensajesUI.error(this, "No se puede borrar: " + ex.getMessage());
@@ -619,10 +623,7 @@ public class VentanaPrincipal extends JFrame {
 
     private void salirMItemActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_salirMItemActionPerformed
-        if (!guardarModificaciones()) {
-            return;
-        }
-        controlador.salir();
+        salir();
     } // GEN-LAST:event_salirMItemActionPerformed
 
     private void cerrarArchivoMItemActionPerformed(
@@ -630,7 +631,7 @@ public class VentanaPrincipal extends JFrame {
         if (!controlador.hayArchivoAbierto()) {
             return;
         }
-        if (!guardarModificaciones()) {
+        if (!confirmarModificaciones()) {
             return;
         }
         controlador.cerrar();
@@ -685,12 +686,13 @@ public class VentanaPrincipal extends JFrame {
                     new Object[] {
                         (campo.obtenerId() == controlador.obtenerMetadata().obtenerLlavePrimariaId()
                                 ? "🗹"
-                                : ""),
+                                : "☐"),
                         campo.obtenerNombre(),
                         campo.obtenerTipo(),
                         campo.obtenerLongitudMaxima(),
                         campo.esObligatorio() ? "🗹" : "☐",
-                        campo.obtenerValorPredeterminado()
+                        campo.obtenerValorPredeterminado(),
+                        "---"
                     });
         }
     }
@@ -712,7 +714,7 @@ public class VentanaPrincipal extends JFrame {
         this.setTitle(NOMBRE_APLICACION + " | " + titulo + simboloSinGuardar);
     }
 
-    private boolean guardarModificaciones() {
+    private boolean confirmarModificaciones() {
         if (!controlador.hayModificaciones()) {
             return true;
         }
@@ -732,7 +734,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void nuevoArchivo() {
-        if (!guardarModificaciones()) {
+        if (!confirmarModificaciones()) {
             return;
         }
         String nombre = JOptionPane.showInputDialog(this, "Ingrese el nombre del archivo a crear:");
@@ -753,7 +755,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void abrirArchivo() {
-        if (!guardarModificaciones()) {
+        if (!confirmarModificaciones()) {
             return;
         }
         JFileChooser selector = new JFileChooser();
@@ -766,14 +768,22 @@ public class VentanaPrincipal extends JFrame {
                 actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
                 actualizarTablaCampos();
                 MensajesUI.info(this, "Archivo abierto exitosamente");
-            } catch (IOException | ArchivoInvalidoException ex) {
+            } catch (IOException | ArchivoInvalidoException | CampoInexistenteException ex) {
                 MensajesUI.error(this, "Error al abrir el archivo: " + ex.getMessage());
             }
         }
     }
 
-    public ControladorApp obtenerControlador() {
+    public Controlador obtenerControlador() {
         return controlador;
+    }
+
+    private void salir() {
+        if (!confirmarModificaciones()) {
+            return;
+        }
+        controlador.cerrar();
+        System.exit(0);
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

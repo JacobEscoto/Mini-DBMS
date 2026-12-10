@@ -1,15 +1,15 @@
 package com.minidbms;
 
 import com.formdev.flatlaf.FlatDarculaLaf;
+import com.minidbms.controlador.Controlador;
 import com.minidbms.gui.VentanaPrincipal;
-import com.minidbms.gui.acciones.ControladorApp;
 import javax.swing.SwingUtilities;
 
 public class App {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(
                 () -> {
-                    ControladorApp controlador = new ControladorApp();
+                    Controlador controlador = new Controlador();
                     FlatDarculaLaf.setup();
                     new VentanaPrincipal(controlador).setVisible(true);
                 });

@@ -1,6 +1,5 @@
 package com.minidbms.gui.dialogos;
 
-import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.gui.VentanaPrincipal;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
@@ -406,13 +405,13 @@ public class NuevoCampoDialogo extends JDialog {
                             longitud,
                             obligatorio,
                             valorPredeterminado,
-                            llavePrimariaCheckbox.isSelected());
+                            false);
             MensajesUI.info(ventanaPadre, "Campo creado exitosamente");
             dispose();
             resetearFormulario();
             ventanaPadre.actualizarTablaCampos();
             ventanaPadre.actualizarTituloApp();
-        } catch (ArchivoInvalidoException | IllegalArgumentException | IllegalStateException ex) {
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(ventanaPadre, "Error al crear el campo: " + ex.getMessage());
         }
     } // GEN-LAST:event_agregarCampoNuevoBtnActionPerformed

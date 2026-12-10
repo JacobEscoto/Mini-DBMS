@@ -1,25 +1,20 @@
-package com.minidbms.gui.acciones;
+package com.minidbms.controlador;
 
 import com.minidbms.excepcion.ArchivoInvalidoException;
-import com.minidbms.excepcion.CampoDuplicadoException;
-import com.minidbms.excepcion.CampoInexistenteException;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.TipoCampo;
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 import java.util.List;
 
-public class ControladorApp implements AccionesApp {
+public class Controlador {
 
     private String ruta;
     private Metadata metadata;
     private boolean modificado;
 
-    public void crearArchivo(String nombre)
-            throws IOException, IllegalStateException, IllegalArgumentException {
+    public void crearArchivo(String nombre) throws IOException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
@@ -39,13 +34,11 @@ public class ControladorApp implements AccionesApp {
         this.modificado = false;
     }
 
-    public void abrirArchivo(File file) throws IOException, ArchivoInvalidoException {
-        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-            Metadata metadataTemp = Metadata.leer(br);
-            this.ruta = file.getAbsolutePath();
-            this.metadata = metadataTemp;
-            this.modificado = false;
-        }
+    public void abrirArchivo(File archivo) throws IOException, ArchivoInvalidoException {
+        Metadata metadataTemp = Metadata.leer(archivo);
+        this.ruta = archivo.getAbsolutePath();
+        this.metadata = metadataTemp;
+        this.modificado = false;
     }
 
     public void guardar() throws IOException {
@@ -56,17 +49,20 @@ public class ControladorApp implements AccionesApp {
         modificado = false;
     }
 
+    public void cerrar() {
+        this.ruta = null;
+        this.metadata = null;
+        this.modificado = false;
+    }
+
     public void crearCampo(
             String nombre,
             TipoCampo tipo,
             int longitudMax,
             boolean obligatorio,
             String valorPredeterminado,
-            boolean llavePrimaria)
-            throws ArchivoInvalidoException, CampoInexistenteException, CampoDuplicadoException {
-        if (!hayArchivoAbierto()) {
-            throw new ArchivoInvalidoException("No hay un archivo abierto.");
-        }
+            boolean llavePrimaria) {
+        exigirArchivoAbierto();
         if (llavePrimaria && metadata.obtenerLlavePrimariaId() != -1) {
             throw new IllegalStateException(
                     "Ya existe un campo con llave primaria. Intenta agregar el campo sin llave primaria");
@@ -104,12 +100,6 @@ public class ControladorApp implements AccionesApp {
         this.modificado = true;
     }
 
-    public void cerrar() {
-        this.ruta = null;
-        this.metadata = null;
-        this.modificado = false;
-    }
-
     public boolean hayArchivoAbierto() {
         return metadata != null;
     }
@@ -123,6 +113,7 @@ public class ControladorApp implements AccionesApp {
     }
 
     public List<Campo> listarCampos() {
+        exigirArchivoAbierto();
         return metadata.obtenerCampos();
     }
 
@@ -130,8 +121,9 @@ public class ControladorApp implements AccionesApp {
         return modificado;
     }
 
-    @Override
-    public void salir() {
-        System.exit(0);
+    private void exigirArchivoAbierto() {
+        if (!hayArchivoAbierto()) {
+            throw new IllegalStateException("No hay un archivo abierto");
+        }
     }
 }
