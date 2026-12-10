@@ -77,7 +77,8 @@ public class ArchivoDatos {
         }
         int version = raf.readInt();
         if (version != VERSION_FORMATO) {
-            throw new ArchivoInvalidoException("La versión del archivo no es soportado: " + version);
+            throw new ArchivoInvalidoException(
+                    "La versión del archivo no es soportado: " + version);
         }
     }
 
@@ -88,7 +89,7 @@ public class ArchivoDatos {
         if (metadata == null) {
             throw new IllegalArgumentException("La metadata no puede ser nula");
         }
-        
+
         availList.establecerTamanioMinimoHueco(metadata.obtenerTamanioMinimoHueco());
         registro.establecerActivo(true);
 
@@ -113,7 +114,7 @@ public class ArchivoDatos {
         raf.seek(offsetDest);
         raf.write(bloqueBytes);
         registro.establecerOffset(offsetDest);
-        
+
         metadata.incrementarRegistrosActivos();
         sincronizarMetadata(metadata);
         return offsetDest;
@@ -151,31 +152,32 @@ public class ArchivoDatos {
     // Devuelve el registro, aunque sea un hueco
     public Registro leerEnOffset(long offset, List<Campo> campos) throws IOException {
         verificarAbierto();
-        if (offset < TAMANIO_ENCABEZADO || offset + CodificadorRegistro.BYTES_FIJOS_BLOQUE > raf.length()) {
+        if (offset < TAMANIO_ENCABEZADO
+                || offset + CodificadorRegistro.BYTES_FIJOS_BLOQUE > raf.length()) {
             throw new IllegalArgumentException("Offset fuera de rango");
         }
-        
+
         raf.seek(offset);
         int tamanioBloque = raf.readInt();
-        if (tamanioBloque < CodificadorRegistro.BYTES_FIJOS_BLOQUE || offset + tamanioBloque > raf.length()) {
+        if (tamanioBloque < CodificadorRegistro.BYTES_FIJOS_BLOQUE
+                || offset + tamanioBloque > raf.length()) {
             throw new IllegalStateException("Tamaño del bloque inválido en offset " + offset);
         }
-        
+
         byte[] bloque = new byte[tamanioBloque];
         raf.seek(offset);
         raf.readFully(bloque);
         return CodificadorRegistro.decodificar(offset, bloque, campos);
     }
-    
+
     /**
-     * Sincroniza la metadata con los valores recientes de
-     * cabeza de la avail list y bytes libres.
-    */
+     * Sincroniza la metadata con los valores recientes de cabeza de la avail list y bytes libres.
+     */
     private void sincronizarMetadata(Metadata metadata) throws IOException {
         metadata.establecerInicioAvailList(availList.leerInicio());
         metadata.establecerBytesLibres(availList.obtenerBytesLibres());
     }
-    
+
     public void cerrar() throws IOException {
         try {
             if (raf != null) {

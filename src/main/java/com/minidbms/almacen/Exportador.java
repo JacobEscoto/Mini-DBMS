@@ -10,7 +10,7 @@ public final class Exportador {
         XML
     }
 
-    private Exportador(){}
+    private Exportador() {}
 
     public static void convertir(TipoExportacion tipo, File destino) throws Exception {
         if (tipo == null) {
@@ -36,5 +36,4 @@ public final class Exportador {
     private static void aXml(File destino) throws IOException {
         // TODO
     }
-
 }
