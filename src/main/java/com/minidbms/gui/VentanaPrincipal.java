@@ -453,18 +453,15 @@ public class VentanaPrincipal extends JFrame {
 
     private void borrarCampoBtnActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_borrarCampoBtnActionPerformed
-        int fila = tablaCampos.getSelectedRow();
-        if (fila == -1) {
-            MensajesUI.error(this, "Seleccionar un campo en la tabla para borrar");
+        Campo campo = obtenerCampoSeleccionado("borrar");
+        if (campo == null) {
             return;
         }
-        String nombre = (String) tablaCampos.getValueAt(fila, 1);
-
         int borrarOk =
                 JOptionPane.showConfirmDialog(
                         this,
                         "Se borrará el campo \""
-                                + nombre
+                                + campo.obtenerNombre()
                                 + "\". Esta acción no se puede deshacer. ¿Confirma?",
                         "Confirmación de eliminación",
                         JOptionPane.YES_NO_OPTION,
@@ -473,14 +470,12 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
         try {
-            int id = controlador.obtenerMetadata().buscarCampoPorNombre(nombre).obtenerId();
-            controlador.borrarCampo(id);
+            controlador.borrarCampo(campo.obtenerId());
             actualizarTablaCampos();
+            actualizarTituloApp();
             MensajesUI.info(this, "Campo borrado correctamente");
-        } catch (IllegalArgumentException | ArchivoInvalidoException ex) {
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(this, ex.getMessage());
-        } catch (IllegalStateException ex) {
-            MensajesUI.error(this, "No se puede borrar: " + ex.getMessage());
         }
     } // GEN-LAST:event_borrarCampoBtnActionPerformed
 
@@ -499,15 +494,8 @@ public class VentanaPrincipal extends JFrame {
 
     private void modificarCampoBtnActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_modificarCampoBtnActionPerformed
-        int fila = tablaCampos.getSelectedRow();
-        if (fila == -1) {
-            MensajesUI.error(this, "Debe seleccionar un campo en la tabla para modificar");
-            return;
-        }
-        String nombreSeleccionado = (String) tablaCampos.getValueAt(fila, 1);
-        Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombreSeleccionado);
+        Campo campo = obtenerCampoSeleccionado("modificar");
         if (campo == null) {
-            MensajesUI.error(this, "No se encontró el campo seleccionado");
             return;
         }
 
@@ -519,7 +507,7 @@ public class VentanaPrincipal extends JFrame {
         String opcion =
                 (String)
                         JOptionPane.showInputDialog(
-                                null,
+                                this,
                                 "Seleccione qué desea modificar:",
                                 "Modificar campo",
                                 JOptionPane.QUESTION_MESSAGE,
@@ -534,7 +522,7 @@ public class VentanaPrincipal extends JFrame {
                 case "Nombre" -> {
                     String nombre =
                             JOptionPane.showInputDialog(
-                                    null, "Ingrese el nuevo nombre:", campo.obtenerNombre());
+                                    this, "Ingrese el nuevo nombre:", campo.obtenerNombre());
                     if (nombre == null) {
                         return;
                     }
@@ -548,7 +536,7 @@ public class VentanaPrincipal extends JFrame {
                     TipoCampo tipo =
                             (TipoCampo)
                                     JOptionPane.showInputDialog(
-                                            null,
+                                            this,
                                             "Seleccione el nuevo tipo:",
                                             "Modificar tipo",
                                             JOptionPane.QUESTION_MESSAGE,
@@ -574,7 +562,7 @@ public class VentanaPrincipal extends JFrame {
                         }
                         nuevaLongitud = Integer.parseInt(tamanoStr.trim());
                     }
-                    controlador.modificarTipoOLongitudCampo(campo.obtenerId(), tipo, nuevaLongitud);
+                    controlador.cambiarTipoCampo(campo.obtenerId(), tipo, nuevaLongitud);
                 }
                 case "Longitud" -> {
                     if (campo.obtenerTipo() != TipoCampo.TEXTO) {
@@ -584,7 +572,7 @@ public class VentanaPrincipal extends JFrame {
                     }
                     String tamanoStr =
                             JOptionPane.showInputDialog(
-                                    null,
+                                    this,
                                     "Ingrese la nueva longitud máxima:",
                                     campo.obtenerLongitudMaxima());
                     if (tamanoStr == null) {
@@ -597,8 +585,7 @@ public class VentanaPrincipal extends JFrame {
                         return;
                     }
                     int nuevaLongitud = Integer.parseInt(tamanoStr.trim());
-                    controlador.modificarTipoOLongitudCampo(
-                            campo.obtenerId(), campo.obtenerTipo(), nuevaLongitud);
+                    controlador.reducirLongitudCampo(campo.obtenerId(), nuevaLongitud);
                 }
             }
             actualizarTablaCampos();
@@ -606,12 +593,10 @@ public class VentanaPrincipal extends JFrame {
             MensajesUI.info(this, "Campo modificado exitosamente");
         } catch (NumberFormatException ex) {
             MensajesUI.error(this, "Debe ingresar un número válido");
-        } catch (ArchivoInvalidoException | IllegalStateException | IllegalArgumentException ex) {
+        } catch (IllegalStateException | IllegalArgumentException ex) {
             MensajesUI.error(this, "Error al modificar el campo: " + ex.getMessage());
         }
     } // GEN-LAST:event_modificarCampoBtnActionPerformed
-
-    // GEN-LAST:event_modificarCampoBtnActionPerformed
 
     private void nuevoArchivoPortadaBtnActionPerformed(
             java.awt.event.ActionEvent
@@ -634,7 +619,11 @@ public class VentanaPrincipal extends JFrame {
         if (!confirmarModificaciones()) {
             return;
         }
-        controlador.cerrar();
+        try {
+            controlador.cerrar();
+        } catch (IOException ex) {
+            MensajesUI.error(this, "Error al cerrar archivo: " + ex.getMessage());
+        }
         portadaPanel.setVisible(true);
         panelOperaciones.setVisible(false);
         actualizarTablaCampos();
@@ -778,12 +767,30 @@ public class VentanaPrincipal extends JFrame {
         return controlador;
     }
 
+    private Campo obtenerCampoSeleccionado(String accion) {
+        int fila = tablaCampos.getSelectedRow();
+        if (fila == -1) {
+            MensajesUI.error(this, "Seleccione un campo en la tabla para " + accion);
+            return null;
+        }
+        String nombre = (String) tablaCampos.getValueAt(fila, 1);
+        Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre);
+        if (campo == null) {
+            MensajesUI.error(this, "No se encontró el campo '" + nombre + "'");
+        }
+        return campo;
+    }
+
     private void salir() {
         if (!confirmarModificaciones()) {
             return;
         }
-        controlador.cerrar();
-        System.exit(0);
+        try {
+            controlador.cerrar();
+            System.exit(0);
+        } catch (IOException ex) {
+            MensajesUI.error(this, "Error al cerrar la aplicación: " + ex.getMessage());
+        }
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

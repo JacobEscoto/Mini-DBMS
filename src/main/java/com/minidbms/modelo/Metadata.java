@@ -74,6 +74,12 @@ public class Metadata {
             boolean obligatorio,
             String valorPredeterminado,
             boolean llavePrimaria) {
+        if (llavePrimaria) {
+            if (llavePrimariaId != -1) {
+                throw new IllegalStateException("El archivo ya tiene una llave primaria definida");
+            }
+            validarLlaveCandidata(tipo, obligatorio);
+        }
         if (!esNombreUnico(nombre)) {
             throw new CampoDuplicadoException(nombreArchivo, nombre);
         }
@@ -139,10 +145,8 @@ public class Metadata {
         }
 
         nuevoNombre = nuevoNombre.trim();
-        if (campo.obtenerNombre().equalsIgnoreCase(nuevoNombre)) {
-            return;
-        }
-        if (!esNombreUnico(nuevoNombre)) {
+        Campo existente = buscarCampoPorNombre(nuevoNombre);
+        if (existente != null && existente.obtenerId() != id) {
             throw new CampoDuplicadoException(nombreArchivo, nuevoNombre);
         }
         campo.renombrar(nuevoNombre);
@@ -161,6 +165,9 @@ public class Metadata {
         if (campo == null) {
             throw new CampoInexistenteException(nombreArchivo, id);
         }
+        if (esLlavePrimaria(id)) {
+            validarLlaveCandidata(nuevoTipo, campo.esObligatorio());
+        }
         campo.cambiarTipo(nuevoTipo, nuevaLongitud);
     }
 
@@ -175,7 +182,7 @@ public class Metadata {
         }
         if (esLlaveForanea(id)) {
             throw new IllegalStateException(
-                    "El campo no se puede eliminar porque está definido como llave fóranea");
+                    "El campo no se puede eliminar porque está definido como llave foránea");
         }
         indices.removeIf(idx -> idx.campoId() == id);
         campos.remove(campo);
@@ -186,14 +193,7 @@ public class Metadata {
         if (campo == null) {
             throw new CampoInexistenteException(nombreArchivo, id);
         }
-        if (!campo.esObligatorio()) {
-            throw new IllegalStateException(
-                    "El campo debe ser obligatorio para establecerse como llave primaria");
-        }
-        if (campo.obtenerTipo() == TipoCampo.BOOLEANO) {
-            throw new IllegalStateException(
-                    "Campos con tipo 'BOOLEANO' no pueden definirse como llave primaria");
-        }
+        validarLlaveCandidata(campo.obtenerTipo(), campo.esObligatorio());
         if (llavePrimariaId != -1 && llavePrimariaId != id) {
             throw new IllegalStateException("Ya existe una llave primaria definida");
         }
@@ -244,7 +244,7 @@ public class Metadata {
         boolean existente = llavesForaneas.stream().anyMatch(f -> f.campoId() == fk.campoId());
         if (existente) {
             throw new IllegalStateException(
-                    "El campo con ID " + fk.campoId() + " ya tiene una llave fóranea asociada");
+                    "El campo con ID " + fk.campoId() + " ya tiene una llave foránea asociada");
         }
         llavesForaneas.add(fk);
     }
@@ -468,8 +468,10 @@ public class Metadata {
         List<LlaveForanea> fksLeidas = new ArrayList<>();
 
         boolean esPrimeraLinea = true;
+        int numeroLinea = 0;
         try {
             while ((linea = br.readLine()) != null) {
+                numeroLinea++;
                 linea = linea.trim();
                 if (linea.isEmpty()) {
                     continue;
@@ -644,9 +646,14 @@ public class Metadata {
             return metadata;
         } catch (ArchivoInvalidoException ex) {
             throw ex;
-        } catch (IOException | IllegalStateException | IllegalArgumentException ex) {
-            throw new ArchivoInvalidoException(
-                    "Error al leer el archivo de metadata: " + ex.getMessage());
+        } catch (IOException ex) {
+            throw new ArchivoInvalidoException("No se pudo leer el archivo: " + ex.getMessage());
+        } catch (NumberFormatException ex) {
+            String ubicacion = (numeroLinea > 0) ? "Linea " + numeroLinea + ": " : "";
+            throw new ArchivoInvalidoException(ubicacion + "se encontro un valor que no es número");
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            String ubicacion = (numeroLinea > 0) ? "Linea " + numeroLinea + ": " : "";
+            throw new ArchivoInvalidoException(ubicacion + ex.getMessage());
         }
     }
 
@@ -745,5 +752,14 @@ public class Metadata {
             return false;
         }
         throw new IllegalStateException("Valor booleano no válido: " + valor);
+    }
+
+    private void validarLlaveCandidata(TipoCampo tipo, boolean obligatorio) {
+        if (!obligatorio) {
+            throw new IllegalStateException("La llave primaria debe ser un campo obligatorio");
+        }
+        if (tipo == TipoCampo.BOOLEANO) {
+            throw new IllegalStateException("Un campo BOOLEANO no puede ser llave primaria");
+        }
     }
 }

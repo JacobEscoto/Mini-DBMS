@@ -405,7 +405,7 @@ public class NuevoCampoDialogo extends JDialog {
                             longitud,
                             obligatorio,
                             valorPredeterminado,
-                            false);
+                            llavePrimariaCheckbox.isSelected());
             MensajesUI.info(ventanaPadre, "Campo creado exitosamente");
             dispose();
             resetearFormulario();

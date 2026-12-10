@@ -1,5 +1,6 @@
 package com.minidbms.controlador;
 
+import com.minidbms.almacen.ArchivoDatos;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
@@ -12,47 +13,59 @@ public class Controlador {
 
     private String ruta;
     private Metadata metadata;
+    private final ArchivoDatos archivoDatos = new ArchivoDatos();
     private boolean modificado;
 
     public void crearArchivo(String nombre) throws IOException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
-        nombre = nombre.trim();
+        String nombreBase = nombre.trim();
         if (nombre.toLowerCase().endsWith(".txt")) {
-            nombre = nombre.substring(0, nombre.length() - ".txt".length()).trim();
+            nombreBase = nombre.substring(0, nombre.length() - ".txt".length()).trim();
+            if (nombreBase.isEmpty()) {
+                throw new IllegalStateException(
+                        "El nombre del archivo no puede ser solo la extensión");
+            }
         }
+        Metadata metadataTemp = new Metadata(nombreBase, 1);
 
-        File archivo = new File(nombre);
-        if (!archivo.createNewFile()) {
-            throw new IllegalStateException("El archivo ya existe");
+        File destino = new File(nombre.endsWith(".txt") ? nombre : nombre + ".txt");
+        if (!destino.createNewFile()) {
+            throw new IllegalStateException("El archivo" + nombre + " ya existe en esta carpeta");
         }
-        Metadata metadataTemp = new Metadata(nombre, 1);
-        metadataTemp.guardar(archivo);
-        this.ruta = archivo.getAbsolutePath();
+        try {
+            metadataTemp.guardar(destino);
+        } catch (IOException | RuntimeException ex) {
+            destino.delete();
+            throw ex;
+        }
+        this.ruta = destino.getAbsolutePath();
         this.metadata = metadataTemp;
         this.modificado = false;
     }
 
     public void abrirArchivo(File archivo) throws IOException, ArchivoInvalidoException {
         Metadata metadataTemp = Metadata.leer(archivo);
+        File archivoDat =
+                new File(archivo.getParentFile(), metadataTemp.obtenerNombreArchivo() + ".dat");
+        archivoDatos.abrir(archivoDat, metadataTemp);
         this.ruta = archivo.getAbsolutePath();
         this.metadata = metadataTemp;
         this.modificado = false;
     }
 
     public void guardar() throws IOException {
-        if (!hayArchivoAbierto()) {
-            return;
-        }
+        exigirArchivoAbierto();
         metadata.guardar(new File(ruta));
         modificado = false;
     }
 
-    public void cerrar() {
+    public void cerrar() throws IOException {
         this.ruta = null;
         this.metadata = null;
         this.modificado = false;
+        archivoDatos.cerrar();
     }
 
     public void crearCampo(
@@ -68,27 +81,28 @@ public class Controlador {
         modificado = true;
     }
 
-    public void borrarCampo(int id) throws ArchivoInvalidoException {
+    public void borrarCampo(int id) {
         exigirArchivoAbierto();
         metadata.borrarCampo(id);
-        this.modificado = true;
+        modificado = true;
     }
 
-    public void renombrarCampo(int id, String nuevoNombre) throws ArchivoInvalidoException {
-        if (!hayArchivoAbierto()) {
-            throw new ArchivoInvalidoException("No hay un archivo abierto");
-        }
+    public void renombrarCampo(int id, String nuevoNombre) {
+        exigirArchivoAbierto();
         metadata.renombrarCampo(id, nuevoNombre);
-        this.modificado = true;
+        modificado = true;
     }
 
-    public void modificarTipoOLongitudCampo(int id, TipoCampo nuevoTipo, int nuevaLongitud)
-            throws ArchivoInvalidoException {
-        if (!hayArchivoAbierto()) {
-            throw new ArchivoInvalidoException("No hay un archivo abierto");
-        }
+    public void cambiarTipoCampo(int id, TipoCampo nuevoTipo, int nuevaLongitud) {
+        exigirArchivoAbierto();
         metadata.cambiarTipoCampo(id, nuevoTipo, nuevaLongitud);
-        this.modificado = true;
+        modificado = true;
+    }
+
+    public void reducirLongitudCampo(int id, int nuevaLongitud) {
+        exigirArchivoAbierto();
+        metadata.reducirLongitudCampo(id, nuevaLongitud);
+        modificado = true;
     }
 
     public String obtenerLlaveForaneaCampo(int campoId) {
