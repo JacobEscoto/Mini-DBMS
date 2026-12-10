@@ -61,7 +61,7 @@ public class Campo {
         this.nombre = nombre.trim();
         this.longitudMaxima = longitudMaxima;
         this.obligatorio = obligatorio;
-        this.valorPredeterminado = valorPredeterminado;
+        this.valorPredeterminado = (valorPredeterminado == null) ? "" : valorPredeterminado;
     }
 
     public int obtenerId() {
@@ -192,6 +192,7 @@ public class Campo {
                 + "|"
                 + (tipo == TipoCampo.TEXTO ? longitudMaxima + "|" : "")
                 + (obligatorio ? "true" : "false")
-                + (!valorPredeterminado.isEmpty() ? "|" + valorPredeterminado : "");
+                + "|"
+                + valorPredeterminado;
     }
 }

@@ -7,30 +7,42 @@ import com.minidbms.utilidad.ValidadorTexto;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Metadata {
 
+    public static final int VERSION_FORMATO = 1;
+    public static final String FIRMA_FORMATO = "DBMS-AFJ";
+    public static final int TAMANIO_MINIMO_HUECO_DEFAULT = 21;
+
+    private static final int CANTIDAD_INFO_ARCHIVO = 2;
+    private static final int CANTIDAD_MIN_CAMPO_TEXTO = 5;
+    private static final int CANTIDAD_MIN_CAMPO_NON_TEXTO = 4;
+
     private String nombreArchivo;
     private int versionFormato;
 
-    private ArrayList<Campo> campos = new ArrayList<>();
-    private ArrayList<LlaveForanea> llavesForaneas = new ArrayList<>();
-    private ArrayList<DefinicionIndice> indices = new ArrayList<>();
+    private List<Campo> campos;
+    private List<LlaveForanea> llavesForaneas;
+    private List<DefinicionIndice> indices;
 
     private int siguienteCampoId;
     private int llavePrimariaId;
 
+    // Avail List y política de reutilización
     private long inicioAvailList = -1L;
-    private PoliticaReutilizacion politicaReutilizacion;
+    private PoliticaReutilizacion politicaReutilizacion = PoliticaReutilizacion.FIRST_FIT;
+    private int tamanioMinimoHueco = TAMANIO_MINIMO_HUECO_DEFAULT;
 
     // Contadores
     private int registrosActivos;
     private int registrosEliminados;
-    private int bytesLibres;
+    private long bytesLibres;
 
     public Metadata(String nombreArchivo, int siguienteCampoId) {
         if (nombreArchivo == null) {
@@ -48,7 +60,11 @@ public class Metadata {
         this.llavePrimariaId = -1;
         this.registrosActivos = 0;
         this.registrosEliminados = 0;
-        this.bytesLibres = 0;
+        this.bytesLibres = 0L;
+
+        this.campos = new ArrayList<>();
+        this.indices = new ArrayList<>();
+        this.llavesForaneas = new ArrayList<>();
     }
 
     public Campo agregarCampo(
@@ -81,16 +97,16 @@ public class Metadata {
         if (campo == null) {
             throw new IllegalArgumentException("El campo no debe ser nulo");
         }
-        Campo campoBuscado = buscarCampoPorId(campo.obtenerId());
-        if (campoBuscado != null) {
-            throw new CampoDuplicadoException(nombreArchivo, campoBuscado.obtenerNombre());
+        if (buscarCampoPorId(campo.obtenerId()) != null) {
+            throw new CampoDuplicadoException(nombreArchivo, campo.obtenerNombre());
         }
         if (!esNombreUnico(campo.obtenerNombre())) {
             throw new CampoDuplicadoException(nombreArchivo, campo.obtenerNombre());
         }
         campos.add(campo);
-        siguienteCampoId =
-                siguienteCampoId < campo.obtenerId() + 1 ? campo.obtenerId() + 1 : siguienteCampoId;
+        if (siguienteCampoId <= campo.obtenerId()) {
+            siguienteCampoId = campo.obtenerId() + 1;
+        }
     }
 
     public Campo buscarCampoPorId(int id) {
@@ -111,7 +127,7 @@ public class Metadata {
 
     public void renombrarCampo(int id, String nuevoNombre) {
         if (nuevoNombre == null || nuevoNombre.isBlank()) {
-            throw new IllegalArgumentException("El nuevo nombre esta vacío.");
+            throw new IllegalArgumentException("El nuevo nombre está vacío");
         }
         Campo campo = buscarCampoPorId(id);
         if (campo == null) {
@@ -153,6 +169,7 @@ public class Metadata {
             throw new IllegalStateException(
                     "El campo no se puede eliminar porque es llave primaria.");
         }
+        indices.removeIf(idx -> idx.campoId() == id);
         campos.remove(campo);
     }
 
@@ -175,12 +192,21 @@ public class Metadata {
         llavePrimariaId = id;
     }
 
-    public void establecerFormatoArchivo(int nuevaVersionFormato) {
-        if (nuevaVersionFormato <= 0) {
-            throw new IllegalArgumentException(
-                    "La versión del formato del archivo debe ser mayor que cero");
+    public void agregarIndice(DefinicionIndice indice) {
+        if (indice == null) {
+            throw new IllegalArgumentException("La definición de índice no puede ser nula");
         }
-        this.versionFormato = nuevaVersionFormato;
+        if (buscarCampoPorId(indice.campoId()) == null) {
+            throw new CampoInexistenteException(nombreArchivo, indice.campoId());
+        }
+        indices.add(indice);
+    }
+
+    public void eliminarIndice(int campoId) {
+        if (esLlavePrimaria(campoId)) {
+            throw new IllegalStateException("No se puede eliminar el índice de la llave primaria");
+        }
+        indices.removeIf(idx -> idx.campoId() == campoId);
     }
 
     public void agregarLlaveForanea(LlaveForanea fk) {
@@ -194,6 +220,10 @@ public class Metadata {
         return llavePrimariaId != -1 && llavePrimariaId == id;
     }
 
+    private boolean esLlaveForanea(int id) {
+        return llavesForaneas.stream().anyMatch(fk -> fk.campoId() == id);
+    }
+
     private boolean esNombreUnico(String nombre) {
         return buscarCampoPorNombre(nombre) == null;
     }
@@ -202,130 +232,261 @@ public class Metadata {
         return nombreArchivo;
     }
 
+    public int obtenerVersionFormato() {
+        return versionFormato;
+    }
+
+    public void establecerFormatoArchivo(int nuevaVersionFormato) {
+        if (nuevaVersionFormato <= 0) {
+            throw new IllegalArgumentException(
+                    "La versión del formato del archivo debe ser mayor que cero");
+        }
+        this.versionFormato = nuevaVersionFormato;
+    }
+
     public List<Campo> obtenerCampos() {
         return List.copyOf(campos);
     }
 
-    public long obtenerInicioAvailList() {
-        return inicioAvailList;
+    public List<DefinicionIndice> obtenerIndices() {
+        return List.copyOf(indices);
     }
 
-    public PoliticaReutilizacion obtenerPoliticaReutilizacion() {
-        return politicaReutilizacion;
-    }
-
-    public int obtenerVersionFormato() {
-        return versionFormato;
+    public List<LlaveForanea> obtenerLlavesForaneas() {
+        return List.copyOf(llavesForaneas);
     }
 
     public int obtenerLlavePrimariaId() {
         return llavePrimariaId;
     }
 
+    public int obtenerCantidadCampos() {
+        return campos.size();
+    }
+
+    public int obtenerPosicionCampo(int id) {
+        for (int i = 0; i < campos.size(); i++) {
+            if (campos.get(i).obtenerId() == id) {
+                return i;
+            }
+        }
+        throw new CampoInexistenteException(nombreArchivo, id);
+    }
+
+    public int obtenerPosicionLlavePrimaria() {
+        if (llavePrimariaId == -1) {
+            throw new IllegalStateException("El archivo no tiene llave primaria definida");
+        }
+        return obtenerPosicionCampo(llavePrimariaId);
+    }
+
+    public long obtenerInicioAvailList() {
+        return inicioAvailList;
+    }
+
+    public void establecerInicioAvailList(long inicioAvailList) {
+        if (inicioAvailList < -1L) {
+            throw new IllegalArgumentException(
+                    "El inicio de la avail list no puede ser menor que -1");
+        }
+        this.inicioAvailList = inicioAvailList;
+    }
+
+    public PoliticaReutilizacion obtenerPoliticaReutilizacion() {
+        return politicaReutilizacion;
+    }
+
+    public void establecerPoliticaReutilizacion(PoliticaReutilizacion politica) {
+        if (politica == null) {
+            throw new IllegalArgumentException("La política de reutilización no puede ser nula");
+        }
+        this.politicaReutilizacion = politica;
+    }
+
+    public int obtenerTamanioMinimoHueco() {
+        return tamanioMinimoHueco;
+    }
+
+    public void establecerTamanioMinimoHueco(int tamanioMinimoHueco) {
+        if (tamanioMinimoHueco <= 0) {
+            throw new IllegalArgumentException("El tamaño mínimo del hueco debe ser mayor a 0");
+        }
+        this.tamanioMinimoHueco = tamanioMinimoHueco;
+    }
+
     public int obtenerRegistrosActivos() {
         return registrosActivos;
+    }
+
+    public void establecerRegistrosActivos(int registrosActivos) {
+        if (registrosActivos < 0) {
+            throw new IllegalArgumentException("Los registros activos no pueden ser negativos");
+        }
+        this.registrosActivos = registrosActivos;
+    }
+
+    public void incrementarRegistrosActivos() {
+        this.registrosActivos++;
+    }
+
+    public void reducirRegistrosActivos() {
+        if (this.registrosActivos > 0) {
+            this.registrosActivos--;
+        }
     }
 
     public int obtenerRegistrosEliminados() {
         return registrosEliminados;
     }
 
-    public int obtenerBytesLibres() {
+    public void establecerRegistrosEliminados(int registrosEliminados) {
+        if (registrosEliminados < 0) {
+            throw new IllegalArgumentException("Los registros eliminados no pueden ser negativos");
+        }
+        this.registrosEliminados = registrosEliminados;
+    }
+
+    public void incrementarRegistrosEliminados() {
+        this.registrosEliminados++;
+    }
+
+    public void reducirRegistrosEliminados() {
+        if (this.registrosEliminados > 0) {
+            this.registrosEliminados--;
+        }
+    }
+
+    public long obtenerBytesLibres() {
         return bytesLibres;
+    }
+
+    public void establecerBytesLibres(long bytesLibres) {
+        if (bytesLibres < 0L) {
+            throw new IllegalArgumentException("Los bytes libres no pueden ser negativos");
+        }
+        this.bytesLibres = bytesLibres;
+    }
+
+    public void sumarBytesLibres(long bytes) {
+        this.bytesLibres = Math.max(0L, this.bytesLibres + bytes);
+    }
+
+    public void restarBytesLibres(long bytes) {
+        this.bytesLibres = Math.max(0L, this.bytesLibres - bytes);
+    }
+
+    public static Metadata leer(File archivo) throws ArchivoInvalidoException {
+        if (archivo == null || !archivo.exists() || !archivo.isFile()) {
+            throw new ArchivoInvalidoException("El archivo de metadata no existe o no es válido");
+        }
+        try (BufferedReader br =
+                new BufferedReader(new FileReader(archivo, StandardCharsets.UTF_8))) {
+            return leer(br);
+        } catch (IOException ex) {
+            throw new ArchivoInvalidoException(
+                    "No se pudo abrir el archivo de metadata: " + ex.getMessage());
+        }
     }
 
     public static Metadata leer(BufferedReader br) throws ArchivoInvalidoException {
         if (br == null) {
             throw new IllegalArgumentException("El buffer de lectura es nulo");
         }
-        String linea, seccion = "";
+        String linea;
+        String seccion = "";
 
         String nombreArchivo = "";
         int versionFormato = VERSION_FORMATO;
         int siguienteCampoId = 1;
         int llavePrimariaId = -1;
-        Metadata metadata;
-        List<Campo> campos = new ArrayList<>();
+
+        long inicioAvailList = -1L;
+        PoliticaReutilizacion politica = PoliticaReutilizacion.FIRST_FIT;
+        int tamanioMinHueco = TAMANIO_MINIMO_HUECO_DEFAULT;
+
+        int registrosActivos = 0;
+        int registrosEliminados = 0;
+        long bytesLibres = 0L;
+
+        List<Campo> camposLeidos = new ArrayList<>();
+        List<DefinicionIndice> indicesLeidos = new ArrayList<>();
+        List<LlaveForanea> fksLeidas = new ArrayList<>();
 
         boolean esPrimeraLinea = true;
         try {
             while ((linea = br.readLine()) != null) {
                 linea = linea.trim();
-
                 if (linea.isEmpty()) {
                     continue;
                 }
 
-                if (esPrimeraLinea && !linea.equals(FIRMA_FORMATO)) {
-                    throw new ArchivoInvalidoException(
-                            "La firma del archivo no coincide: " + linea);
+                if (esPrimeraLinea) {
+                    if (!linea.equals(FIRMA_FORMATO)) {
+                        throw new ArchivoInvalidoException(
+                                "La firma del archivo no coincide: " + linea);
+                    }
+                    esPrimeraLinea = false;
+                    continue;
                 }
-                esPrimeraLinea = false;
 
-                String lineaUpper = linea.toUpperCase().replace("[", "").replace("]", "");
-                if (lineaUpper.equals("ARCHIVO")
-                        || lineaUpper.equals("LLAVE_PRIMARIA")
-                        || lineaUpper.equals("CAMPOS")) {
-                    seccion = lineaUpper;
+                if (linea.startsWith("[") && linea.endsWith("]")) {
+                    seccion = linea.substring(1, linea.length() - 1).trim().toUpperCase();
                     continue;
                 }
 
                 switch (seccion) {
                     case "ARCHIVO" -> {
-                        String[] informacion =
-                                obtenerInformacion(linea, "=", CANTIDAD_INFO_ARCHIVO);
-                        String clave = informacion[0].trim();
-                        String valor = informacion[1].trim();
+                        String[] info = obtenerInformacion(linea, "=", CANTIDAD_INFO_ARCHIVO);
+                        String clave = info[0].trim();
+                        String valor = info[1].trim();
 
                         if (clave.equalsIgnoreCase("Nombre")) {
-                            nombreArchivo = valor.trim();
+                            nombreArchivo = valor;
                         } else if (clave.equalsIgnoreCase("Version")) {
                             versionFormato = Integer.parseInt(valor);
                             if (versionFormato > VERSION_FORMATO || versionFormato < 1) {
                                 throw new ArchivoInvalidoException(
-                                        "La versión del formato del archivo es inválida");
+                                        "La versión del formato del archivo es inválida: "
+                                                + versionFormato);
                             }
                         } else if (clave.equalsIgnoreCase("CampoSiguienteId")) {
                             siguienteCampoId = Integer.parseInt(valor);
                         }
                     }
+                    case "LLAVE_PRIMARIA" -> {
+                        String[] info = obtenerInformacion(linea, "=", 2);
+                        if (info[0].trim().equalsIgnoreCase("Campo")) {
+                            llavePrimariaId = Integer.parseInt(info[1].trim());
+                        }
+                    }
                     case "CAMPOS" -> {
-                        String[] informacion =
-                                obtenerInformacion(linea, "\\|", CANTIDAD_MIN_CAMPO_NON_TEXTO);
+                        String[] info = linea.split("\\|", -1);
+                        if (info.length < CANTIDAD_MIN_CAMPO_NON_TEXTO) {
+                            throw new IllegalStateException("Línea de campo incompleta: " + linea);
+                        }
 
-                        int id = Integer.parseInt(informacion[0].trim());
-                        String nombre = informacion[1].trim();
-                        TipoCampo tipo = TipoCampo.valueOf(informacion[2].trim().toUpperCase());
+                        int id = Integer.parseInt(info[0].trim());
+                        String nombre = info[1].trim();
+                        TipoCampo tipo = TipoCampo.valueOf(info[2].trim().toUpperCase());
 
                         int tamanio = 0;
                         boolean obligatorio;
                         String valorPredeterminado;
 
                         if (tipo == TipoCampo.TEXTO) {
-                            if (informacion.length < CANTIDAD_MIN_CAMPO_TEXTO) {
+                            if (info.length < CANTIDAD_MIN_CAMPO_TEXTO) {
                                 throw new IllegalStateException(
                                         "El campo de texto no tiene la cantidad de datos esperado: "
                                                 + linea);
                             }
-                            tamanio = Integer.parseInt(informacion[3].trim());
-                            String valorBoolean = informacion[4].trim();
-                            if (valorBoolean.equalsIgnoreCase("true")
-                                    || valorBoolean.equalsIgnoreCase("false")) {
-                                obligatorio = Boolean.parseBoolean(valorBoolean);
-                            } else {
-                                throw new IllegalStateException(
-                                        "Valor boolean incorrecto: " + valorBoolean);
-                            }
+                            tamanio = Integer.parseInt(info[3].trim());
+                            obligatorio = parsearBooleano(info[4].trim());
                             valorPredeterminado =
-                                    informacion.length > CANTIDAD_MIN_CAMPO_TEXTO
-                                            ? informacion[5].trim()
-                                            : "";
+                                    info.length > CANTIDAD_MIN_CAMPO_TEXTO ? info[5] : "";
                         } else {
-                            obligatorio = Boolean.parseBoolean(informacion[3].trim());
+                            obligatorio = parsearBooleano(info[3].trim());
                             valorPredeterminado =
-                                    informacion.length > CANTIDAD_MIN_CAMPO_NON_TEXTO
-                                            ? informacion[4].trim()
-                                            : "";
+                                    info.length > CANTIDAD_MIN_CAMPO_NON_TEXTO ? info[4] : "";
                         }
 
                         Campo campo =
@@ -339,33 +500,94 @@ public class Metadata {
                                                 valorPredeterminado)
                                         : new Campo(
                                                 id, nombre, tipo, obligatorio, valorPredeterminado);
-                        campos.add(campo);
+                        camposLeidos.add(campo);
                     }
-                    case "LLAVE_PRIMARIA" -> {
-                        String[] informacion = obtenerInformacion(linea, "=", 2);
-                        String clave = informacion[0].trim();
-                        String valor = informacion[1].trim();
-                        if (clave.equalsIgnoreCase("Campo")) {
-                            llavePrimariaId = Integer.parseInt(valor);
+                    case "INDICES" -> {
+                        String[] info = obtenerInformacion(linea, "\\|", 4);
+                        int campoId = Integer.parseInt(info[0].trim());
+                        int orden = Integer.parseInt(info[1].trim());
+                        boolean unico = parsearBooleano(info[2].trim());
+                        String archivoIndice = info[3].trim();
+                        indicesLeidos.add(
+                                new DefinicionIndice(campoId, orden, unico, archivoIndice));
+                    }
+                    case "LLAVES_FORANEAS" -> {
+                        String[] info = obtenerInformacion(linea, "\\|", 3);
+                        int campoId = Integer.parseInt(info[0].trim());
+                        String archivoRef = info[1].trim();
+                        int campoIdRef = Integer.parseInt(info[2].trim());
+                        fksLeidas.add(new LlaveForanea(campoId, archivoRef, campoIdRef));
+                    }
+                    case "AVAIL_LIST" -> {
+                        String[] info = obtenerInformacion(linea, "=", 2);
+                        String clave = info[0].trim();
+                        String valor = info[1].trim();
+
+                        if (clave.equalsIgnoreCase("Inicio")) {
+                            inicioAvailList = Long.parseLong(valor);
+                        } else if (clave.equalsIgnoreCase("Politica")) {
+                            politica = PoliticaReutilizacion.valueOf(valor.toUpperCase());
+                        } else if (clave.equalsIgnoreCase("TamanioMinimoHueco")) {
+                            tamanioMinHueco = Integer.parseInt(valor);
+                        }
+                    }
+                    case "CONTADORES" -> {
+                        String[] info = obtenerInformacion(linea, "=", 2);
+                        String clave = info[0].trim();
+                        String valor = info[1].trim();
+
+                        if (clave.equalsIgnoreCase("RegistrosActivos")) {
+                            registrosActivos = Integer.parseInt(valor);
+                        } else if (clave.equalsIgnoreCase("RegistrosEliminados")) {
+                            registrosEliminados = Integer.parseInt(valor);
+                        } else if (clave.equalsIgnoreCase("BytesLibres")) {
+                            bytesLibres = Long.parseLong(valor);
+                        }
+                    }
+                    default -> {
+                        if (!seccion.isEmpty()) {
+                            throw new ArchivoInvalidoException(
+                                    "Sección desconocida en la metadata: [" + seccion + "]");
                         }
                     }
                 }
             }
-            metadata = new Metadata(nombreArchivo, siguienteCampoId);
-            for (Campo campo : campos) {
+            if (esPrimeraLinea) {
+                throw new ArchivoInvalidoException("El archivo de metadata está vacío");
+            }
+            Metadata metadata = new Metadata(nombreArchivo, siguienteCampoId);
+            metadata.establecerFormatoArchivo(versionFormato);
+
+            for (Campo campo : camposLeidos) {
                 metadata.agregarCampo(campo);
             }
+
+            for (DefinicionIndice idx : indicesLeidos) {
+                metadata.agregarIndice(idx);
+            }
+
             if (llavePrimariaId != -1) {
                 metadata.establecerLlavePrimaria(llavePrimariaId);
             }
-            metadata.establecerFormatoArchivo(versionFormato);
-        } catch (IOException
-                | IllegalStateException
-                | IllegalArgumentException
-                | ArrayIndexOutOfBoundsException ex) {
-            throw new ArchivoInvalidoException("Error al leer el archivo: " + ex.getMessage());
+
+            for (LlaveForanea fk : fksLeidas) {
+                metadata.agregarLlaveForanea(fk);
+            }
+
+            metadata.establecerInicioAvailList(inicioAvailList);
+            metadata.establecerPoliticaReutilizacion(politica);
+            metadata.establecerTamanioMinimoHueco(tamanioMinHueco);
+            metadata.establecerRegistrosActivos(registrosActivos);
+            metadata.establecerRegistrosEliminados(registrosEliminados);
+            metadata.establecerBytesLibres(bytesLibres);
+
+            return metadata;
+        } catch (ArchivoInvalidoException ex) {
+            throw ex;
+        } catch (IOException | IllegalStateException | NumberFormatException ex) {
+            throw new ArchivoInvalidoException(
+                    "Error al leer el archivo de metadata: " + ex.getMessage());
         }
-        return metadata;
     }
 
     public void guardar(File file) throws IOException {
@@ -389,28 +611,11 @@ public class Metadata {
         }
     }
 
-    public int obtenerCantidadCampos() {
-        return campos.size();
-    }
-
-    public int obtenerPosicionCampo(int id) {
-        for (int i = 0; i < campos.size(); i++) {
-            if (campos.get(i).obtenerId() == id) {
-                return i;
-            }
-        }
-        throw new CampoInexistenteException(nombreArchivo, id);
-    }
-
-    public int obtenerPosicionLlavePrimaria() {
-        if (llavePrimariaId == -1) {
-            throw new IllegalStateException("El archivo no tiene llave primaria definida");
-        }
-        return obtenerPosicionCampo(llavePrimariaId);
-    }
-
     private static String[] obtenerInformacion(String linea, String regex, int cantidad) {
-        String[] info = linea.split(regex);
+        String[] info = linea.split(regex, 2);
+        if (regex.equals("\\|")) {
+            info = linea.split(regex, -1);
+        }
         if (info.length < cantidad) {
             throw new IllegalStateException(
                     "La cantidad deseada de información no coincide con la información obtenida");
@@ -418,14 +623,13 @@ public class Metadata {
         return info;
     }
 
-    // Versión del formato actual de la metadata
-    public static final int VERSION_FORMATO = 1;
-
-    // Valores predeterminados
-    private static final int CANTIDAD_INFO_ARCHIVO = 2;
-    private static final int CANTIDAD_MIN_CAMPO_TEXTO = 5;
-    private static final int CANTIDAD_MIN_CAMPO_NON_TEXTO = 4;
-
-    // Firma única del formato propio de archivo
-    public static final String FIRMA_FORMATO = "DBMS-AFJ";
+    private static boolean parsearBooleano(String valor) {
+        if (valor.equalsIgnoreCase("true")) {
+            return true;
+        }
+        if (valor.equalsIgnoreCase("false")) {
+            return false;
+        }
+        throw new IllegalStateException("Valor booleano no válido: " + valor);
+    }
 }
