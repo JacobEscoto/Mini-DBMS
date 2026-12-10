@@ -6,6 +6,7 @@ import com.minidbms.availlist.Hueco;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.PoliticaReutilizacion;
 import com.minidbms.modelo.Registro;
 import java.io.File;
@@ -14,30 +15,45 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 public class ArchivoDatos {
 
-    public static final int TAMANIO_ENCABEZADO = 20;
-    public static final int VERSION_FORMATO = 1;
+    public static final int VERSION_FORMATO = Metadata.VERSION_FORMATO;
     private static final byte[] FIRMA = "AFJDATA\0".getBytes(StandardCharsets.US_ASCII);
+    private static final int TAMANIO_FIRMA = FIRMA.length;
+    public static final int TAMANIO_ENCABEZADO = TAMANIO_FIRMA + Integer.BYTES + Long.BYTES;
 
-    private File archivo;
     private RandomAccessFile raf;
     private AvailList availList;
 
-    public void abrir(File archivo) throws IOException, ArchivoInvalidoException {
-        this.archivo = Objects.requireNonNull(archivo, "El archivo .dat no puede ser nulo");
+    public void abrir(File archivo, Metadata metadata)
+            throws IOException, ArchivoInvalidoException {
+        if (archivo == null) {
+            throw new IllegalArgumentException("El archivo .dat no puede ser nulo");
+        }
+        if (metadata == null) {
+            throw new IllegalArgumentException("La metadata no puede ser nula");
+        }
+        if (estaAbierto()) {
+            cerrar();
+        }
 
         boolean esNuevo = !archivo.exists() || archivo.length() == 0;
         this.raf = new RandomAccessFile(archivo, "rw"); // rw: r - read; w - write
-        this.availList = new AvailList(raf, TAMANIO_ENCABEZADO);
 
         if (esNuevo) {
             escribirEncabezadoInicial();
         } else {
-            validarEncabezado();
+            try {
+                validarEncabezado();
+            } catch (ArchivoInvalidoException ex) {
+                cerrar();
+                throw ex;
+            }
         }
+
+        this.availList =
+                new AvailList(raf, TAMANIO_ENCABEZADO, metadata.obtenerTamanioMinimoHueco());
     }
 
     private void escribirEncabezadoInicial() throws IOException {
@@ -53,7 +69,7 @@ public class ArchivoDatos {
             throw new ArchivoInvalidoException("El archivo .dat está incompleto");
         }
         raf.seek(0);
-        byte[] firmaObtenida = new byte[8];
+        byte[] firmaObtenida = new byte[TAMANIO_FIRMA];
         raf.readFully(firmaObtenida);
         if (!Arrays.equals(FIRMA, firmaObtenida)) {
             throw new ArchivoInvalidoException(
@@ -61,23 +77,27 @@ public class ArchivoDatos {
         }
         int version = raf.readInt();
         if (version != VERSION_FORMATO) {
-            throw new ArchivoInvalidoException("La ersión del archivo no es soportado: " + version);
+            throw new ArchivoInvalidoException("La versión del archivo no es soportado: " + version);
         }
     }
 
     // Inserta registro en un hueco aplicando la política de reutilización indicada
-    public long insertar(Registro registro, List<Campo> campos, PoliticaReutilizacion politica)
+    public long insertar(Registro registro, Metadata metadata)
             throws IOException, RegistroInvalidoException {
         verificarAbierto();
+        if (metadata == null) {
+            throw new IllegalArgumentException("La metadata no puede ser nula");
+        }
+        
+        availList.establecerTamanioMinimoHueco(metadata.obtenerTamanioMinimoHueco());
         registro.establecerActivo(true);
 
-        int tamanioCalculado = CodificadorRegistro.calcularTamanioMinimo(registro, campos);
-        int tamanioNecesario = Math.max(tamanioCalculado, AvailList.TAMANIO_MIN_HUECO);
+        List<Campo> campos = metadata.obtenerCampos();
+        int tamanioRegistro = CodificadorRegistro.calcularTamanioMinimo(registro, campos);
+        int tamanioBloqueAsignar = Math.max(tamanioRegistro, Hueco.TAMANIO_MIN_ESTRUCTURA);
 
-        PoliticaReutilizacion politicaFinal =
-                (politica != null) ? politica : PoliticaReutilizacion.FIRST_FIT;
-
-        Reserva reserva = availList.reservarBloque(tamanioNecesario, politicaFinal);
+        PoliticaReutilizacion politica = metadata.obtenerPoliticaReutilizacion();
+        Reserva reserva = availList.reservarBloque(tamanioBloqueAsignar, politica);
 
         long offsetDest;
         byte[] bloqueBytes;
@@ -87,19 +107,24 @@ public class ArchivoDatos {
             bloqueBytes = CodificadorRegistro.codificar(registro, campos, reserva.tamanioBloque());
         } else {
             offsetDest = raf.length();
-            bloqueBytes = CodificadorRegistro.codificar(registro, campos, tamanioNecesario);
+            bloqueBytes = CodificadorRegistro.codificar(registro, campos, tamanioBloqueAsignar);
         }
 
         raf.seek(offsetDest);
         raf.write(bloqueBytes);
-
         registro.establecerOffset(offsetDest);
+        
+        metadata.incrementarRegistrosActivos();
+        sincronizarMetadata(metadata);
         return offsetDest;
     }
 
     // Elimina registro y fusiona los bloques en la Avail List
-    public void eliminar(long offset) throws IOException {
+    public void eliminar(long offset, Metadata metadata) throws IOException {
         verificarAbierto();
+        if (metadata == null) {
+            throw new IllegalArgumentException("La metadata no puede ser nula");
+        }
         if (offset < TAMANIO_ENCABEZADO
                 || offset + CodificadorRegistro.BYTES_FIJOS_BLOQUE > raf.length()) {
             throw new IllegalArgumentException("Offset no válido para eliminar " + offset);
@@ -109,19 +134,61 @@ public class ArchivoDatos {
         int tamanioBloque = raf.readInt();
         byte estado = raf.readByte();
 
+        if (tamanioBloque < Hueco.TAMANIO_MIN_ESTRUCTURA || offset + tamanioBloque > raf.length()) {
+            throw new IllegalStateException("Tamaño del bloque inválido en offset " + offset);
+        }
         if (estado != CodificadorRegistro.ESTADO_ACTIVO) {
             throw new IllegalStateException(
                     "El bloque en offset " + offset + " ya estaba elimiando");
         }
 
         availList.liberarBloque(offset, tamanioBloque);
+        metadata.reducirRegistrosActivos();
+        metadata.incrementarRegistrosEliminados();
+        sincronizarMetadata(metadata);
     }
 
-    public Registro leerEnOffset(long offset) {
-        return null;
+    // Devuelve el registro, aunque sea un hueco
+    public Registro leerEnOffset(long offset, List<Campo> campos) throws IOException {
+        verificarAbierto();
+        if (offset < TAMANIO_ENCABEZADO || offset + CodificadorRegistro.BYTES_FIJOS_BLOQUE > raf.length()) {
+            throw new IllegalArgumentException("Offset fuera de rango");
+        }
+        
+        raf.seek(offset);
+        int tamanioBloque = raf.readInt();
+        if (tamanioBloque < CodificadorRegistro.BYTES_FIJOS_BLOQUE || offset + tamanioBloque > raf.length()) {
+            throw new IllegalStateException("Tamaño del bloque inválido en offset " + offset);
+        }
+        
+        byte[] bloque = new byte[tamanioBloque];
+        raf.seek(offset);
+        raf.readFully(bloque);
+        return CodificadorRegistro.decodificar(offset, bloque, campos);
+    }
+    
+    /**
+     * Sincroniza la metadata con los valores recientes de
+     * cabeza de la avail list y bytes libres.
+    */
+    private void sincronizarMetadata(Metadata metadata) throws IOException {
+        metadata.establecerInicioAvailList(availList.leerInicio());
+        metadata.establecerBytesLibres(availList.obtenerBytesLibres());
+    }
+    
+    public void cerrar() throws IOException {
+        try {
+            if (raf != null) {
+                raf.close();
+            }
+        } finally {
+            raf = null;
+            availList = null;
+        }
     }
 
     public AvailList obtenerAvailList() {
+        verificarAbierto();
         return availList;
     }
 
@@ -135,7 +202,7 @@ public class ArchivoDatos {
     }
 
     private void verificarAbierto() {
-        if (raf == null) {
+        if (!estaAbierto()) {
             throw new IllegalStateException("El archivo .dat no está abierto");
         }
     }
