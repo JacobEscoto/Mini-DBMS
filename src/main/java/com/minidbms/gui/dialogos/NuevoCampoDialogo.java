@@ -157,6 +157,7 @@ public class NuevoCampoDialogo extends JDialog {
             dispose();
             resetearFormulario();
             padre.actualizarTablaCampos();
+            padre.actualizarEstadoPestanias();
             padre.actualizarTituloApp();
         } catch (IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(padre, "Error al crear el campo: " + ex.getMessage());
@@ -198,6 +199,7 @@ public class NuevoCampoDialogo extends JDialog {
             MensajesUI.info(padre, "Campo modificado correctamente");
             dispose();
             padre.actualizarTablaCampos();
+            padre.actualizarEstadoPestanias();
             padre.actualizarTituloApp();
         } catch (IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(padre, "Error al modificar el campo: " + ex.getMessage());

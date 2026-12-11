@@ -11,6 +11,10 @@ public final class MensajesUI {
         JOptionPane.showMessageDialog(padre, mensaje, "Info", JOptionPane.INFORMATION_MESSAGE);
     }
 
+    public static void advertencia(JFrame padre, String mensaje) {
+        JOptionPane.showMessageDialog(padre, mensaje, "Advertencia", JOptionPane.WARNING_MESSAGE);
+    }
+
     public static void error(JFrame padre, String mensaje) {
         JOptionPane.showMessageDialog(padre, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }
