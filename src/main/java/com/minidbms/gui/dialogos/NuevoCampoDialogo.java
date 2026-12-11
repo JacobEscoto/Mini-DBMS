@@ -1,8 +1,10 @@
 package com.minidbms.gui.dialogos;
 
+import com.minidbms.controlador.Controlador;
 import com.minidbms.gui.VentanaPrincipal;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
+import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.TipoCampo;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
@@ -13,27 +15,193 @@ import javax.swing.SpinnerNumberModel;
 public class NuevoCampoDialogo extends JDialog {
 
     private final DefaultComboBoxModel modeloTipoCampo;
-
     private final VentanaPrincipal padre;
+    private final Campo campoEditar;
 
     private SpinnerModel enteroModeloSpinner;
     private SpinnerModel decimalModeloSpinner;
 
     public NuevoCampoDialogo(VentanaPrincipal padre, boolean modal) {
+        this(padre, modal, null);
+    }
+
+    public NuevoCampoDialogo(VentanaPrincipal padre, boolean modal, Campo campoEditar) {
         super(padre, modal);
         this.padre = padre;
+        this.campoEditar = campoEditar;
         this.modeloTipoCampo = new DefaultComboBoxModel<>(TipoCampo.values());
 
         iniciarModelosNumericos();
         initComponents();
-        valorDefectoCamposPanel.setVisible(false);
-        tipoCampoCombo.setSelectedIndex(0);
-        alternarComponentesPorTipoCampo();
+
+        if (esModificacion()) {
+            configurarModificacion();
+        } else {
+            valorDefectoCamposPanel.setVisible(false);
+            tipoCampoCombo.setSelectedIndex(0);
+            alternarComponentesPorTipoCampo();
+        }
 
         getRootPane().setDefaultButton(agregarCampoNuevoBtn);
         getRootPane()
                 .setBorder(BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color(), 1));
+        pack();
         setLocationRelativeTo(padre);
+    }
+
+    private boolean esModificacion() {
+        return campoEditar != null;
+    }
+
+    private void configurarModificacion() {
+        tituloCampoNuevoLbl.setText("Modificar Campo");
+        agregarCampoNuevoBtn.setText("Guardar");
+
+        chkCampoPanel.setVisible(false);
+        valorDefectoCamposPanel.setVisible(false);
+
+        nombreCampoInput.setText(campoEditar.obtenerNombre());
+        tipoCampoCombo.setSelectedItem(campoEditar.obtenerTipo());
+        alternarComponentesPorTipoCampo();
+    }
+
+    private void resetearFormulario() {
+        nombreCampoInput.setText("");
+        tipoCampoCombo.setSelectedIndex(0);
+        obligatorioCheckbox.setSelected(false);
+        valorDefectoToggle.setSelected(false);
+        valorDefectoField.setText("");
+        fechaDefectoField.setText("");
+        valorDefectoSpinner.setValue(0);
+        valorDefectoCheckbox.setSelected(false);
+        llavePrimariaCheckbox.setSelected(false);
+        valorDefectoCamposPanel.setVisible(false);
+        longitudCampoSpinner.setValue(1);
+        alternarComponentesPorTipoCampo();
+    }
+
+    private void alternarComponentesPorTipoCampo() {
+        TipoCampo campoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
+        boolean esTexto = campoSeleccionado == TipoCampo.TEXTO;
+        filler4.setVisible(esTexto);
+        longitudCampoTextoLbl.setVisible(esTexto);
+        longitudCampoSpinner.setVisible(esTexto);
+
+        if (esTexto) {
+            if (esModificacion() && campoEditar.obtenerTipo() == TipoCampo.TEXTO) {
+                int maxActual = campoEditar.obtenerLongitudMaxima();
+                longitudCampoSpinner.setModel(new SpinnerNumberModel(maxActual, 1, maxActual, 1));
+            } else {
+                longitudCampoSpinner.setModel(new SpinnerNumberModel(1, 1, null, 1));
+            }
+        }
+
+        if (!esModificacion()) {
+            valorDefectoField.setVisible(campoSeleccionado == TipoCampo.TEXTO);
+            fechaDefectoField.setVisible(campoSeleccionado == TipoCampo.FECHA);
+            valorDefectoCheckbox.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
+            llavePrimariaCheckbox.setEnabled(campoSeleccionado != TipoCampo.BOOLEANO);
+
+            boolean esNumerico =
+                    campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;
+            valorDefectoSpinner.setVisible(esNumerico);
+            if (esNumerico) {
+                valorDefectoSpinner.setModel(
+                        campoSeleccionado == TipoCampo.ENTERO
+                                ? enteroModeloSpinner
+                                : decimalModeloSpinner);
+            }
+        }
+
+        formCampoNuevoPanel.revalidate();
+        formCampoNuevoPanel.repaint();
+        pack();
+    }
+
+    private void iniciarModelosNumericos() {
+        this.enteroModeloSpinner =
+                new SpinnerNumberModel(0, Integer.MIN_VALUE, Integer.MAX_VALUE, 1);
+
+        this.decimalModeloSpinner = new SpinnerNumberModel(0.0, -1_000_000.0, 1_000_000.0, 0.1);
+    }
+
+    private void crearCampo() {
+        String nombreCampo = nombreCampoInput.getText().trim();
+        TipoCampo tipoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
+        boolean obligatorio = obligatorioCheckbox.isSelected();
+        int longitud =
+                tipoSeleccionado == TipoCampo.TEXTO ? (int) longitudCampoSpinner.getValue() : 0;
+
+        String valorPredeterminado = "";
+        if (valorDefectoToggle.isSelected()) {
+            switch (tipoSeleccionado) {
+                case TEXTO -> valorPredeterminado = valorDefectoField.getText().trim();
+                case ENTERO, TipoCampo.DECIMAL ->
+                        valorPredeterminado = String.valueOf(valorDefectoSpinner.getValue());
+                case BOOLEANO ->
+                        valorPredeterminado = valorDefectoCheckbox.isSelected() ? "true" : "false";
+                case FECHA -> valorPredeterminado = fechaDefectoField.getText();
+                default -> valorPredeterminado = "";
+            }
+        }
+        try {
+            padre.obtenerControlador()
+                    .crearCampo(
+                            nombreCampo,
+                            tipoSeleccionado,
+                            longitud,
+                            obligatorio,
+                            valorPredeterminado,
+                            llavePrimariaCheckbox.isSelected());
+            MensajesUI.info(padre, "Campo creado exitosamente");
+            dispose();
+            resetearFormulario();
+            padre.actualizarTablaCampos();
+            padre.actualizarTituloApp();
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            MensajesUI.error(padre, "Error al crear el campo: " + ex.getMessage());
+        }
+    }
+
+    private void guardarModificacionDeCampo() {
+        String nuevoNombre = nombreCampoInput.getText().trim();
+        TipoCampo nuevoTipo = (TipoCampo) tipoCampoCombo.getSelectedItem();
+        int nuevaLongitud =
+                nuevoTipo == TipoCampo.TEXTO ? (int) longitudCampoSpinner.getValue() : 0;
+
+        boolean cambioNombre = !nuevoNombre.equals(campoEditar.obtenerNombre());
+        boolean cambioTipo = nuevoTipo != campoEditar.obtenerTipo();
+        boolean cambioLongitud =
+                !cambioTipo
+                        && nuevoTipo == TipoCampo.TEXTO
+                        && nuevaLongitud != campoEditar.obtenerLongitudMaxima();
+
+        if (!cambioNombre && !cambioTipo && !cambioLongitud) {
+            dispose();
+            return;
+        }
+
+        try {
+            Controlador controlador = padre.obtenerControlador();
+            int idCampo = campoEditar.obtenerId();
+
+            if (cambioTipo) {
+                controlador.cambiarTipoCampo(idCampo, nuevoTipo, nuevaLongitud);
+            } else if (cambioLongitud) {
+                controlador.reducirLongitudCampo(idCampo, nuevaLongitud);
+            }
+
+            if (cambioNombre) {
+                controlador.renombrarCampo(idCampo, nuevoNombre);
+            }
+
+            MensajesUI.info(padre, "Campo modificado correctamente");
+            dispose();
+            padre.actualizarTablaCampos();
+            padre.actualizarTituloApp();
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            MensajesUI.error(padre, "Error al modificar el campo: " + ex.getMessage());
+        }
     }
 
     /**
@@ -73,13 +241,13 @@ public class NuevoCampoDialogo extends JDialog {
                         new java.awt.Dimension(0, 12));
         chkCampoPanel = new javax.swing.JPanel();
         llavePrimariaCheckbox = new javax.swing.JCheckBox();
-        filler17 =
+        filler5 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0));
         obligatorioCheckbox = new javax.swing.JCheckBox();
-        filler20 =
+        filler6 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0),
@@ -205,14 +373,14 @@ public class NuevoCampoDialogo extends JDialog {
         llavePrimariaCheckbox.setFocusPainted(false);
         llavePrimariaCheckbox.addChangeListener(this::llavePrimariaCheckboxStateChanged);
         chkCampoPanel.add(llavePrimariaCheckbox);
-        chkCampoPanel.add(filler17);
+        chkCampoPanel.add(filler5);
 
         obligatorioCheckbox.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         obligatorioCheckbox.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         obligatorioCheckbox.setText("Obligatorio");
         obligatorioCheckbox.setFocusPainted(false);
         chkCampoPanel.add(obligatorioCheckbox);
-        chkCampoPanel.add(filler20);
+        chkCampoPanel.add(filler6);
 
         valorDefectoToggle.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         valorDefectoToggle.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
@@ -356,40 +524,10 @@ public class NuevoCampoDialogo extends JDialog {
 
     private void agregarCampoNuevoBtnActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_agregarCampoNuevoBtnActionPerformed
-        String nombreCampo = nombreCampoInput.getText().trim();
-        TipoCampo tipoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
-        boolean obligatorio = obligatorioCheckbox.isSelected();
-        int longitud =
-                tipoSeleccionado == TipoCampo.TEXTO ? (int) longitudCampoSpinner.getValue() : 0;
-
-        String valorPredeterminado = "";
-        if (valorDefectoToggle.isSelected()) {
-            switch (tipoSeleccionado) {
-                case TipoCampo.TEXTO -> valorPredeterminado = valorDefectoField.getText().trim();
-                case TipoCampo.ENTERO, TipoCampo.DECIMAL ->
-                        valorPredeterminado = String.valueOf(valorDefectoSpinner.getValue());
-                case TipoCampo.BOOLEANO ->
-                        valorPredeterminado = valorDefectoCheckbox.isSelected() ? "true" : "false";
-                case TipoCampo.FECHA -> valorPredeterminado = fechaDefectoField.getText();
-                default -> valorPredeterminado = "";
-            }
-        }
-        try {
-            padre.obtenerControlador()
-                    .crearCampo(
-                            nombreCampo,
-                            tipoSeleccionado,
-                            longitud,
-                            obligatorio,
-                            valorPredeterminado,
-                            llavePrimariaCheckbox.isSelected());
-            MensajesUI.info(padre, "Campo creado exitosamente");
-            dispose();
-            resetearFormulario();
-            padre.actualizarTablaCampos();
-            padre.actualizarTituloApp();
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            MensajesUI.error(padre, "Error al crear el campo: " + ex.getMessage());
+        if (esModificacion()) {
+            guardarModificacionDeCampo();
+        } else {
+            crearCampo();
         }
     } // GEN-LAST:event_agregarCampoNuevoBtnActionPerformed
 
@@ -400,54 +538,6 @@ public class NuevoCampoDialogo extends JDialog {
         dispose();
     } // GEN-LAST:event_cancelarCampoNuevoBtnActionPerformed
 
-    private void resetearFormulario() {
-        nombreCampoInput.setText("");
-        tipoCampoCombo.setSelectedIndex(0);
-        obligatorioCheckbox.setSelected(false);
-        valorDefectoToggle.setSelected(false);
-        valorDefectoField.setText("");
-        fechaDefectoField.setText("");
-        valorDefectoSpinner.setValue(0);
-        valorDefectoCheckbox.setSelected(false);
-        llavePrimariaCheckbox.setSelected(false);
-        valorDefectoCamposPanel.setVisible(false);
-        longitudCampoSpinner.setValue(1);
-        alternarComponentesPorTipoCampo();
-    }
-
-    private void alternarComponentesPorTipoCampo() {
-        TipoCampo campoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
-        boolean esTexto = campoSeleccionado == TipoCampo.TEXTO;
-        filler4.setVisible(esTexto);
-        longitudCampoTextoLbl.setVisible(esTexto);
-        longitudCampoSpinner.setVisible(esTexto);
-
-        valorDefectoField.setVisible(campoSeleccionado == TipoCampo.TEXTO);
-        fechaDefectoField.setVisible(campoSeleccionado == TipoCampo.FECHA);
-        valorDefectoCheckbox.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
-        llavePrimariaCheckbox.setEnabled(campoSeleccionado != TipoCampo.BOOLEANO);
-
-        boolean esNumerico =
-                campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;
-        valorDefectoSpinner.setVisible(esNumerico);
-        if (esNumerico) {
-            valorDefectoSpinner.setModel(
-                    campoSeleccionado == TipoCampo.ENTERO
-                            ? enteroModeloSpinner
-                            : decimalModeloSpinner);
-        }
-        formCampoNuevoPanel.revalidate();
-        formCampoNuevoPanel.repaint();
-        pack();
-    }
-
-    private void iniciarModelosNumericos() {
-        this.enteroModeloSpinner =
-                new SpinnerNumberModel(0, Integer.MIN_VALUE, Integer.MAX_VALUE, 1);
-
-        this.decimalModeloSpinner = new SpinnerNumberModel(0.0, -1_000_000.0, 1_000_000.0, 0.1);
-    }
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton agregarCampoNuevoBtn;
     private javax.swing.JPanel botonesCampoPanel;
@@ -457,11 +547,11 @@ public class NuevoCampoDialogo extends JDialog {
     private javax.swing.JPanel dialogPanelPadre;
     private javax.swing.JFormattedTextField fechaDefectoField;
     private javax.swing.Box.Filler filler1;
-    private javax.swing.Box.Filler filler17;
     private javax.swing.Box.Filler filler2;
-    private javax.swing.Box.Filler filler20;
     private javax.swing.Box.Filler filler3;
     private javax.swing.Box.Filler filler4;
+    private javax.swing.Box.Filler filler5;
+    private javax.swing.Box.Filler filler6;
     private javax.swing.JPanel formCampoNuevoPanel;
     private javax.swing.JCheckBox llavePrimariaCheckbox;
     private javax.swing.JSpinner longitudCampoSpinner;

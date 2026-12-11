@@ -334,7 +334,7 @@
                     <EventHandler event="stateChanged" listener="javax.swing.event.ChangeListener" parameters="javax.swing.event.ChangeEvent" handler="llavePrimariaCheckboxStateChanged"/>
                   </Events>
                 </Component>
-                <Component class="javax.swing.Box$Filler" name="filler17">
+                <Component class="javax.swing.Box$Filler" name="filler5">
                   <Properties>
                     <Property name="maximumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
                       <Dimension value="[16, 0]"/>
@@ -362,7 +362,7 @@
                     <Property name="focusPainted" type="boolean" value="false"/>
                   </Properties>
                 </Component>
-                <Component class="javax.swing.Box$Filler" name="filler20">
+                <Component class="javax.swing.Box$Filler" name="filler6">
                   <Properties>
                     <Property name="maximumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
                       <Dimension value="[16, 0]"/>
