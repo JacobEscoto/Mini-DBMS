@@ -483,7 +483,7 @@ public class Metadata {
                 metadata.agregarIndice(new DefinicionIndice(campoId, orden, unico, archivoIndice));
             }
 
-            if (cantidadCampos > 0 && llavePrimariaId != -1) {
+            if (cantidadCampos > 0 && llavePrimariaId == -1) {
                 throw new ArchivoInvalidoException(
                         "El archivo de metadata tiene campos definidos pero no llave primaria");
             }
