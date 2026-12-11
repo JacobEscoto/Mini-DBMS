@@ -13,6 +13,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -168,6 +169,30 @@ public class ArchivoDatos {
         raf.seek(offset);
         raf.readFully(bloque);
         return CodificadorRegistro.decodificar(offset, bloque, campos);
+    }
+
+    public List<Registro> leerPagina(int numPagina, int tamanioPagina, List<Campo> campos)
+            throws IOException {
+        verificarAbierto();
+        if (numPagina < 1 || tamanioPagina < 1) {
+            throw new IllegalArgumentException("La página y su tamaño deben ser mayores que cero");
+        }
+        List<Registro> pagina = new ArrayList<>();
+        int salto = (numPagina - 1) * tamanioPagina;
+        int vistos = 0;
+        long offsetActual = TAMANIO_ENCABEZADO;
+
+        while (offsetActual < raf.length() && pagina.size() < tamanioPagina) {
+            Registro registro = leerEnOffset(offsetActual, campos);
+            if (registro.esActivo()) {
+                if (vistos >= salto) {
+                    pagina.add(registro);
+                }
+                vistos++;
+            }
+            offsetActual += registro.obtenerLongitudTotal();
+        }
+        return pagina;
     }
 
     /**

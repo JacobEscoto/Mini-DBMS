@@ -1,9 +1,12 @@
 package com.minidbms.controlador;
 
 import com.minidbms.almacen.ArchivoDatos;
+import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.excepcion.ArchivoInvalidoException;
+import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
+import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import java.io.File;
 import java.io.IOException;
@@ -16,40 +19,52 @@ public class Controlador {
     private final ArchivoDatos archivoDatos = new ArchivoDatos();
     private boolean modificado;
 
-    public void crearArchivo(String nombre) throws IOException {
+    public void crearArchivo(String nombre)
+            throws IOException, RuntimeException, ArchivoInvalidoException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
-        String nombreBase = nombre.trim();
-        if (nombre.toLowerCase().endsWith(".txt")) {
-            nombreBase = nombre.substring(0, nombre.length() - ".txt".length()).trim();
-            if (nombreBase.isEmpty()) {
-                throw new IllegalStateException(
-                        "El nombre del archivo no puede ser solo la extensión");
-            }
+        String nombreBase =
+                (nombre.toLowerCase().endsWith(".txt"))
+                        ? nombre.substring(0, nombre.length() - ".txt".length()).trim()
+                        : nombre.trim();
+        if (nombreBase.isEmpty()) {
+            throw new IllegalStateException("El nombre del archivo no puede ser solo la extensión");
         }
+        if (hayArchivoAbierto()) {
+            cerrar();
+        }
+        File archivoTxt = new File(nombreBase + ".txt");
         Metadata metadataTemp = new Metadata(nombreBase, 1);
 
-        File destino = new File(nombre.endsWith(".txt") ? nombre : nombre + ".txt");
-        if (!destino.createNewFile()) {
-            throw new IllegalStateException("El archivo" + nombre + " ya existe en esta carpeta");
+        if (!archivoTxt.createNewFile()) {
+            throw new IllegalStateException(
+                    "El archivo" + archivoTxt.getName() + " ya existe en esta carpeta");
         }
+
+        File archivoDat = obtenerArchivoDat(archivoTxt, metadataTemp);
         try {
-            metadataTemp.guardar(destino);
-        } catch (IOException | RuntimeException ex) {
-            destino.delete();
+            metadataTemp.guardar(archivoTxt);
+            archivoDatos.abrir(archivoDat, metadataTemp);
+        } catch (IOException | ArchivoInvalidoException | RuntimeException ex) {
+            archivoDatos.cerrar();
+            archivoTxt.delete();
+            archivoDat.delete();
             throw ex;
         }
-        this.ruta = destino.getAbsolutePath();
+        this.ruta = archivoTxt.getAbsolutePath();
         this.metadata = metadataTemp;
         this.modificado = false;
     }
 
     public void abrirArchivo(File archivo) throws IOException, ArchivoInvalidoException {
+        if (hayArchivoAbierto()) {
+            cerrar();
+        }
         Metadata metadataTemp = Metadata.leer(archivo);
-        File archivoDat =
-                new File(archivo.getParentFile(), metadataTemp.obtenerNombreArchivo() + ".dat");
+        File archivoDat = obtenerArchivoDat(archivo, metadataTemp);
         archivoDatos.abrir(archivoDat, metadataTemp);
+
         this.ruta = archivo.getAbsolutePath();
         this.metadata = metadataTemp;
         this.modificado = false;
@@ -67,6 +82,12 @@ public class Controlador {
         this.modificado = false;
         archivoDatos.cerrar();
     }
+
+    private File obtenerArchivoDat(File archivoMetadata, Metadata metadata) {
+        return new File(archivoMetadata.getParentFile(), metadata.obtenerNombreArchivo() + ".dat");
+    }
+
+    // Operaciones de Campo
 
     public void crearCampo(
             String nombre,
@@ -110,6 +131,95 @@ public class Controlador {
         return metadata.obtenerTextoLlaveForanea(campoId);
     }
 
+    public List<Campo> listarCampos() {
+        exigirArchivoAbierto();
+        return metadata.obtenerCampos();
+    }
+
+    // Operaciones de Registro
+
+    public List<Registro> obtenerPaginaRegistros(int numPagina, int tamanioPagina)
+            throws IOException {
+        exigirArchivoAbierto();
+        return archivoDatos.leerPagina(numPagina, tamanioPagina, metadata.obtenerCampos());
+    }
+
+    public Registro insertarRegistro(List<String> entradasTexto)
+            throws IOException, RegistroInvalidoException {
+        exigirArchivoAbierto();
+        Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        archivoDatos.insertar(registro, metadata);
+        guardar();
+        return registro;
+    }
+
+    public Registro modificarRegistro(long offsetActual, List<String> entradasTexto)
+            throws IOException, RegistroInvalidoException {
+        exigirArchivoAbierto();
+        Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        guardar();
+        return registro;
+    }
+
+    public void eliminarRegistro(long offset) throws IOException {
+        exigirArchivoAbierto();
+        archivoDatos.eliminar(offset, metadata);
+        guardar();
+    }
+
+    private Registro construirRegistroDesdeTexto(List<String> entradasTexto)
+            throws RegistroInvalidoException {
+        List<Campo> campos = metadata.obtenerCampos();
+        if (campos.isEmpty()) {
+            throw new RegistroInvalidoException(
+                    "Se debe definir al menos un campo antes de agregar registros");
+        }
+        if (entradasTexto == null || entradasTexto.size() != campos.size()) {
+            throw new RegistroInvalidoException(
+                    "La cantidad de valores no coincide con los campos definidos");
+        }
+
+        Registro registro = new Registro(campos.size());
+        for (int i = 0; i < campos.size(); i++) {
+            Campo campo = campos.get(i);
+            String entrada = entradasTexto.get(i);
+
+            if (entrada == null || entrada.isBlank()) {
+                entrada = campo.obtenerValorPredeterminado();
+            }
+            if (entrada == null || entrada.isBlank()) {
+                if (campo.esObligatorio()) {
+                    throw new RegistroInvalidoException(
+                            "El campo '" + campo.obtenerNombre() + "' es obligatorio");
+                }
+                registro.establecerValor(i, null);
+                continue;
+            }
+
+            if (campo.obtenerTipo() == TipoCampo.TEXTO
+                    && entrada.length() > campo.obtenerLongitudMaxima()) {
+                throw new RegistroInvalidoException(
+                        "El campo '"
+                                + campo.obtenerNombre()
+                                + "' excede la longitud máxima definida de "
+                                + campo.obtenerLongitudMaxima());
+            }
+
+            try {
+                Object valorContenido =
+                        CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), entrada);
+                registro.establecerValor(i, valorContenido);
+            } catch (RuntimeException ex) {
+                throw new RegistroInvalidoException(
+                        "Valor no válido para '"
+                                + campo.obtenerNombre()
+                                + "' de tipo "
+                                + campo.obtenerTipo());
+            }
+        }
+        return registro;
+    }
+
     public boolean hayArchivoAbierto() {
         return metadata != null;
     }
@@ -120,11 +230,6 @@ public class Controlador {
 
     public Metadata obtenerMetadata() {
         return metadata;
-    }
-
-    public List<Campo> listarCampos() {
-        exigirArchivoAbierto();
-        return metadata.obtenerCampos();
     }
 
     public boolean hayModificaciones() {
