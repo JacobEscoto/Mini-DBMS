@@ -40,4 +40,6 @@ Thumbs.db
 # Archivos de prueba y desarrollo
 *.txt
 *.json
+*.dat
+*.mdbd
 *.zip
