@@ -7,17 +7,23 @@ import com.minidbms.gui.dialogos.NuevoCampoDialogo;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.Metadata;
+import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import com.minidbms.utilidad.ValidadorTexto;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 public class VentanaPrincipal extends JFrame {
@@ -27,29 +33,42 @@ public class VentanaPrincipal extends JFrame {
 
     private static final String NOMBRE_APLICACION = "Mini DBMS";
 
+    private final DefaultTableModel modeloCampos =
+            new DefaultTableModel() {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+    private final DefaultTableModel modeloRegistros =
+            new DefaultTableModel() {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+    private List<Registro> registrosPagina = new ArrayList<>();
+
     public VentanaPrincipal(Controlador controlador) {
         this.controlador = controlador;
         super(NOMBRE_APLICACION);
 
         initComponents();
+        configurarSeleccionDeTabla(tablaCampos, btnModificarCampo, btnBorrarCampo);
+        configurarSeleccionDeTabla(tablaRegistros, btnModificarRegistro, btnBorrarRegistro);
+
         setLocationRelativeTo(null);
 
         panelOperaciones.setVisible(false);
         portadaPanel.setVisible(true);
 
         // Establecer identificadores para cada columna de la tabla `Campos`
-        DefaultTableModel modeloTablaCampo =
-                new DefaultTableModel() {
-                    @Override
-                    public boolean isCellEditable(int row, int column) {
-                        return false;
-                    }
-                };
-
-        tablaCampos.setModel(modeloTablaCampo);
-        modeloTablaCampo.setColumnCount(0);
-        modeloTablaCampo.setRowCount(0);
-        modeloTablaCampo.setColumnIdentifiers(
+        tablaCampos.setModel(modeloCampos);
+        modeloCampos.setColumnCount(0);
+        modeloCampos.setRowCount(0);
+        modeloCampos.setColumnIdentifiers(
                 new String[] {
                     "PK",
                     "Nombre",
@@ -57,10 +76,15 @@ public class VentanaPrincipal extends JFrame {
                     "Longitud Máxima",
                     "Obligatorio",
                     "Valor por defecto",
-                    "Llave Fóranea"
+                    "Llave Foránea"
                 });
 
+        tablaRegistros.setModel(modeloRegistros);
+        modeloRegistros.setColumnCount(0);
+        modeloRegistros.setRowCount(0);
+
         tablaCampos.getTableHeader().setReorderingAllowed(false);
+        tablaRegistros.getTableHeader().setReorderingAllowed(false);
 
         addWindowListener(
                 new WindowAdapter() {
@@ -102,25 +126,115 @@ public class VentanaPrincipal extends JFrame {
         panelOperaciones = new javax.swing.JPanel();
         tabsPane = new javax.swing.JTabbedPane();
         camposPanel = new javax.swing.JPanel();
-        operacionesCampoPanel = new javax.swing.JPanel();
+        accionesCampoPanel = new javax.swing.JPanel();
+        mainBtnsCamposWrapper = new javax.swing.JPanel();
+        filler11 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(15, 0),
+                        new java.awt.Dimension(32767, 0));
+        filler8 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        filler9 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        addYModBtnWrapper = new javax.swing.JPanel();
         agregarCampoBtn = new javax.swing.JButton();
-        modificarCampoBtn = new javax.swing.JButton();
-        borrarCampoBtn = new javax.swing.JButton();
-        tablaCamposPanel = new javax.swing.JPanel();
+        filler10 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 32767));
+        btnModificarCampo = new javax.swing.JButton();
+        borrarBtnWrapper = new javax.swing.JPanel();
+        btnBorrarCampo = new javax.swing.JButton();
+        filler3 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        filler4 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        filler6 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(40, 0),
+                        new java.awt.Dimension(32767, 0));
+        filler7 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(40, 0),
+                        new java.awt.Dimension(32767, 0));
         tablaCamposScrollPane = new javax.swing.JScrollPane();
         tablaCampos = new javax.swing.JTable();
         registrosPanel = new javax.swing.JPanel();
-        jPanel1 = new javax.swing.JPanel();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jTable1 = new javax.swing.JTable();
-        jPanel2 = new javax.swing.JPanel();
-        IntroducirBtn = new javax.swing.JButton();
-        BuscarBtn = new javax.swing.JButton();
-        ModificarBtn = new javax.swing.JButton();
-        BorrarBtn = new javax.swing.JButton();
-        ListarBtn = new javax.swing.JButton();
-        CargarRegistrosDePruebaBtn = new javax.swing.JButton();
-        CruzarArchivosBtn = new javax.swing.JButton();
+        registrosTablaScroll = new javax.swing.JScrollPane();
+        tablaRegistros = new javax.swing.JTable();
+        paginacionAccionesPanel = new javax.swing.JPanel();
+        paginaAnteriorBtn = new javax.swing.JButton();
+        lblPaginacion = new javax.swing.JLabel();
+        paginaSiguienteBtn = new javax.swing.JButton();
+        filler2 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(32767, 0));
+        tamanioPaginaComboBox = new javax.swing.JComboBox<>();
+        accionesRegistroPanel = new javax.swing.JPanel();
+        mainBtnsCamposWrapper1 = new javax.swing.JPanel();
+        filler12 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(15, 0),
+                        new java.awt.Dimension(32767, 0));
+        filler13 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        filler14 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        addYModBtnWrapper1 = new javax.swing.JPanel();
+        btnInsertarRegistro = new javax.swing.JButton();
+        filler15 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 32767));
+        btnModificarRegistro = new javax.swing.JButton();
+        borrarBtnWrapper1 = new javax.swing.JPanel();
+        btnBorrarRegistro = new javax.swing.JButton();
+        filler16 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        filler17 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 32767));
+        filler18 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(40, 0),
+                        new java.awt.Dimension(32767, 0));
+        filler19 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(40, 0),
+                        new java.awt.Dimension(32767, 0));
         menubar = new javax.swing.JMenuBar();
         menuArchivo = new javax.swing.JMenu();
         crearArchivoMItem = new javax.swing.JMenuItem();
@@ -129,6 +243,10 @@ public class VentanaPrincipal extends JFrame {
         cerrarArchivoMItem = new javax.swing.JMenuItem();
         sepMenuArchivos = new javax.swing.JPopupMenu.Separator();
         salirMItem = new javax.swing.JMenuItem();
+        menuHerramientas = new javax.swing.JMenu();
+        menuExportacion = new javax.swing.JMenu();
+        exportarJsonMItem = new javax.swing.JMenuItem();
+        exportarXmlMItem = new javax.swing.JMenuItem();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("Mini DBMS");
@@ -222,55 +340,74 @@ public class VentanaPrincipal extends JFrame {
         camposPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         camposPanel.setLayout(new java.awt.BorderLayout());
 
-        operacionesCampoPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        operacionesCampoPanel.setOpaque(false);
-        operacionesCampoPanel.setPreferredSize(new java.awt.Dimension(1134, 125));
-        java.awt.FlowLayout flowLayout1 =
-                new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 25, 45);
-        flowLayout1.setAlignOnBaseline(true);
-        operacionesCampoPanel.setLayout(flowLayout1);
+        accionesCampoPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        accionesCampoPanel.setOpaque(false);
+        accionesCampoPanel.setPreferredSize(new java.awt.Dimension(1134, 70));
+        accionesCampoPanel.setLayout(new java.awt.BorderLayout());
+
+        mainBtnsCamposWrapper.setOpaque(false);
+        mainBtnsCamposWrapper.setLayout(new java.awt.BorderLayout());
+        mainBtnsCamposWrapper.add(filler11, java.awt.BorderLayout.WEST);
+        mainBtnsCamposWrapper.add(filler8, java.awt.BorderLayout.PAGE_START);
+        mainBtnsCamposWrapper.add(filler9, java.awt.BorderLayout.PAGE_END);
+
+        addYModBtnWrapper.setOpaque(false);
+        addYModBtnWrapper.setLayout(
+                new javax.swing.BoxLayout(addYModBtnWrapper, javax.swing.BoxLayout.X_AXIS));
 
         agregarCampoBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        agregarCampoBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
+        agregarCampoBtn.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         agregarCampoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         agregarCampoBtn.setText("Agregar campo");
         agregarCampoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
         agregarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         agregarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        agregarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        agregarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
+        agregarCampoBtn.setMinimumSize(new java.awt.Dimension(100, 35));
+        agregarCampoBtn.setPreferredSize(new java.awt.Dimension(150, 25));
         agregarCampoBtn.addActionListener(this::agregarCampoBtnActionPerformed);
-        operacionesCampoPanel.add(agregarCampoBtn);
+        addYModBtnWrapper.add(agregarCampoBtn);
+        addYModBtnWrapper.add(filler10);
 
-        modificarCampoBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        modificarCampoBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        modificarCampoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        modificarCampoBtn.setText("Modificar");
-        modificarCampoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        modificarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        modificarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        modificarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        modificarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        modificarCampoBtn.addActionListener(this::modificarCampoBtnActionPerformed);
-        operacionesCampoPanel.add(modificarCampoBtn);
+        btnModificarCampo.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        btnModificarCampo.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnModificarCampo.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        btnModificarCampo.setText("Modificar");
+        btnModificarCampo.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        btnModificarCampo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnModificarCampo.setMaximumSize(new java.awt.Dimension(160, 35));
+        btnModificarCampo.setMinimumSize(new java.awt.Dimension(158, 35));
+        btnModificarCampo.setPreferredSize(new java.awt.Dimension(125, 25));
+        btnModificarCampo.addActionListener(this::btnModificarCampoActionPerformed);
+        addYModBtnWrapper.add(btnModificarCampo);
 
-        borrarCampoBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        borrarCampoBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        borrarCampoBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        borrarCampoBtn.setText("Borrar");
-        borrarCampoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        borrarCampoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        borrarCampoBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        borrarCampoBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        borrarCampoBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        borrarCampoBtn.addActionListener(this::borrarCampoBtnActionPerformed);
-        operacionesCampoPanel.add(borrarCampoBtn);
+        mainBtnsCamposWrapper.add(addYModBtnWrapper, java.awt.BorderLayout.CENTER);
 
-        camposPanel.add(operacionesCampoPanel, java.awt.BorderLayout.PAGE_START);
+        accionesCampoPanel.add(mainBtnsCamposWrapper, java.awt.BorderLayout.LINE_START);
 
-        tablaCamposPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        tablaCamposPanel.setOpaque(false);
-        tablaCamposPanel.setLayout(new java.awt.GridLayout(1, 0));
+        borrarBtnWrapper.setMaximumSize(new java.awt.Dimension(175, 2147483647));
+        borrarBtnWrapper.setOpaque(false);
+        borrarBtnWrapper.setPreferredSize(new java.awt.Dimension(175, 55));
+        borrarBtnWrapper.setLayout(new java.awt.BorderLayout());
+
+        btnBorrarCampo.setBackground(paletaColores.ACENTO_ROJO.color());
+        btnBorrarCampo.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnBorrarCampo.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        btnBorrarCampo.setText("Borrar");
+        btnBorrarCampo.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        btnBorrarCampo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnBorrarCampo.setMaximumSize(new java.awt.Dimension(160, 35));
+        btnBorrarCampo.setMinimumSize(new java.awt.Dimension(158, 35));
+        btnBorrarCampo.setPreferredSize(new java.awt.Dimension(160, 25));
+        btnBorrarCampo.addActionListener(this::btnBorrarCampoActionPerformed);
+        borrarBtnWrapper.add(btnBorrarCampo, java.awt.BorderLayout.CENTER);
+        borrarBtnWrapper.add(filler3, java.awt.BorderLayout.PAGE_START);
+        borrarBtnWrapper.add(filler4, java.awt.BorderLayout.PAGE_END);
+        borrarBtnWrapper.add(filler6, java.awt.BorderLayout.LINE_START);
+        borrarBtnWrapper.add(filler7, java.awt.BorderLayout.LINE_END);
+
+        accionesCampoPanel.add(borrarBtnWrapper, java.awt.BorderLayout.EAST);
+
+        camposPanel.add(accionesCampoPanel, java.awt.BorderLayout.PAGE_START);
 
         tablaCampos.setBorder(
                 javax.swing.BorderFactory.createCompoundBorder(
@@ -287,9 +424,7 @@ public class VentanaPrincipal extends JFrame {
                         new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
         tablaCamposScrollPane.setViewportView(tablaCampos);
 
-        tablaCamposPanel.add(tablaCamposScrollPane);
-
-        camposPanel.add(tablaCamposPanel, java.awt.BorderLayout.CENTER);
+        camposPanel.add(tablaCamposScrollPane, java.awt.BorderLayout.CENTER);
 
         tabsPane.addTab("Campos", camposPanel);
 
@@ -297,9 +432,7 @@ public class VentanaPrincipal extends JFrame {
         registrosPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
         registrosPanel.setLayout(new java.awt.BorderLayout());
 
-        jPanel1.setLayout(new java.awt.GridLayout(1, 0));
-
-        jTable1.setModel(
+        tablaRegistros.setModel(
                 new javax.swing.table.DefaultTableModel(
                         new Object[][] {
                             {null, null, null, null},
@@ -308,93 +441,97 @@ public class VentanaPrincipal extends JFrame {
                             {null, null, null, null}
                         },
                         new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
-        jScrollPane1.setViewportView(jTable1);
+        registrosTablaScroll.setViewportView(tablaRegistros);
 
-        jPanel1.add(jScrollPane1);
+        registrosPanel.add(registrosTablaScroll, java.awt.BorderLayout.CENTER);
 
-        registrosPanel.add(jPanel1, java.awt.BorderLayout.CENTER);
+        paginacionAccionesPanel.setOpaque(false);
+        paginacionAccionesPanel.setPreferredSize(new java.awt.Dimension(10, 40));
 
-        jPanel2.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 5, 45));
+        paginaAnteriorBtn.setText("< Anterior");
+        paginacionAccionesPanel.add(paginaAnteriorBtn);
 
-        IntroducirBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        IntroducirBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        IntroducirBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        IntroducirBtn.setText("Introducir");
-        IntroducirBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        IntroducirBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        IntroducirBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        IntroducirBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        IntroducirBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        jPanel2.add(IntroducirBtn);
+        lblPaginacion.setText("Página 1 de 1 (0 registros)");
+        paginacionAccionesPanel.add(lblPaginacion);
 
-        BuscarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        BuscarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        BuscarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        BuscarBtn.setText("Buscar");
-        BuscarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        BuscarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        BuscarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        BuscarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        BuscarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        jPanel2.add(BuscarBtn);
+        paginaSiguienteBtn.setText("Siguiente >");
+        paginacionAccionesPanel.add(paginaSiguienteBtn);
+        paginacionAccionesPanel.add(filler2);
 
-        ModificarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        ModificarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        ModificarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        ModificarBtn.setText("Modificar");
-        ModificarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        ModificarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        ModificarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        ModificarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        ModificarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        jPanel2.add(ModificarBtn);
+        tamanioPaginaComboBox.setModel(
+                new javax.swing.DefaultComboBoxModel<>(new String[] {"10", "25", "50", "100"}));
+        paginacionAccionesPanel.add(tamanioPaginaComboBox);
 
-        BorrarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        BorrarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        BorrarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        BorrarBtn.setText("Borrar");
-        BorrarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        BorrarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        BorrarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        BorrarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        BorrarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        jPanel2.add(BorrarBtn);
+        registrosPanel.add(paginacionAccionesPanel, java.awt.BorderLayout.PAGE_END);
 
-        ListarBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        ListarBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        ListarBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        ListarBtn.setText("Listar");
-        ListarBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        ListarBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        ListarBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        ListarBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        ListarBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        jPanel2.add(ListarBtn);
+        accionesRegistroPanel.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        accionesRegistroPanel.setOpaque(false);
+        accionesRegistroPanel.setPreferredSize(new java.awt.Dimension(1134, 70));
+        accionesRegistroPanel.setLayout(new java.awt.BorderLayout());
 
-        CargarRegistrosDePruebaBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        CargarRegistrosDePruebaBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        CargarRegistrosDePruebaBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        CargarRegistrosDePruebaBtn.setText("Cargar registros de prueba");
-        CargarRegistrosDePruebaBtn.setBorder(
-                javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        CargarRegistrosDePruebaBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        CargarRegistrosDePruebaBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        CargarRegistrosDePruebaBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        CargarRegistrosDePruebaBtn.setPreferredSize(new java.awt.Dimension(270, 35));
-        jPanel2.add(CargarRegistrosDePruebaBtn);
+        mainBtnsCamposWrapper1.setOpaque(false);
+        mainBtnsCamposWrapper1.setLayout(new java.awt.BorderLayout());
+        mainBtnsCamposWrapper1.add(filler12, java.awt.BorderLayout.WEST);
+        mainBtnsCamposWrapper1.add(filler13, java.awt.BorderLayout.PAGE_START);
+        mainBtnsCamposWrapper1.add(filler14, java.awt.BorderLayout.PAGE_END);
 
-        CruzarArchivosBtn.setBackground(paletaColores.ACENTO_PRIMARIO.color());
-        CruzarArchivosBtn.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        CruzarArchivosBtn.setForeground(paletaColores.TEXTO_PRIMARIO.color());
-        CruzarArchivosBtn.setText("Cruzar archivos");
-        CruzarArchivosBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
-        CruzarArchivosBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        CruzarArchivosBtn.setMaximumSize(new java.awt.Dimension(160, 35));
-        CruzarArchivosBtn.setMinimumSize(new java.awt.Dimension(158, 35));
-        CruzarArchivosBtn.setPreferredSize(new java.awt.Dimension(160, 35));
-        jPanel2.add(CruzarArchivosBtn);
+        addYModBtnWrapper1.setOpaque(false);
+        addYModBtnWrapper1.setLayout(
+                new javax.swing.BoxLayout(addYModBtnWrapper1, javax.swing.BoxLayout.X_AXIS));
 
-        registrosPanel.add(jPanel2, java.awt.BorderLayout.PAGE_START);
+        btnInsertarRegistro.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        btnInsertarRegistro.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnInsertarRegistro.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        btnInsertarRegistro.setText("Insertar registro");
+        btnInsertarRegistro.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        btnInsertarRegistro.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnInsertarRegistro.setMaximumSize(new java.awt.Dimension(160, 35));
+        btnInsertarRegistro.setMinimumSize(new java.awt.Dimension(100, 35));
+        btnInsertarRegistro.setPreferredSize(new java.awt.Dimension(150, 25));
+        btnInsertarRegistro.addActionListener(this::btnInsertarRegistroActionPerformed);
+        addYModBtnWrapper1.add(btnInsertarRegistro);
+        addYModBtnWrapper1.add(filler15);
+
+        btnModificarRegistro.setBackground(paletaColores.ACENTO_PRIMARIO.color());
+        btnModificarRegistro.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnModificarRegistro.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        btnModificarRegistro.setText("Modificar");
+        btnModificarRegistro.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        btnModificarRegistro.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnModificarRegistro.setMaximumSize(new java.awt.Dimension(160, 35));
+        btnModificarRegistro.setMinimumSize(new java.awt.Dimension(158, 35));
+        btnModificarRegistro.setPreferredSize(new java.awt.Dimension(125, 25));
+        btnModificarRegistro.addActionListener(this::btnModificarRegistroActionPerformed);
+        addYModBtnWrapper1.add(btnModificarRegistro);
+
+        mainBtnsCamposWrapper1.add(addYModBtnWrapper1, java.awt.BorderLayout.CENTER);
+
+        accionesRegistroPanel.add(mainBtnsCamposWrapper1, java.awt.BorderLayout.LINE_START);
+
+        borrarBtnWrapper1.setMaximumSize(new java.awt.Dimension(175, 2147483647));
+        borrarBtnWrapper1.setOpaque(false);
+        borrarBtnWrapper1.setPreferredSize(new java.awt.Dimension(175, 55));
+        borrarBtnWrapper1.setLayout(new java.awt.BorderLayout());
+
+        btnBorrarRegistro.setBackground(paletaColores.ACENTO_ROJO.color());
+        btnBorrarRegistro.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnBorrarRegistro.setForeground(paletaColores.TEXTO_PRIMARIO.color());
+        btnBorrarRegistro.setText("Borrar");
+        btnBorrarRegistro.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 18, 4, 18));
+        btnBorrarRegistro.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnBorrarRegistro.setMaximumSize(new java.awt.Dimension(160, 35));
+        btnBorrarRegistro.setMinimumSize(new java.awt.Dimension(158, 35));
+        btnBorrarRegistro.setPreferredSize(new java.awt.Dimension(160, 25));
+        btnBorrarRegistro.addActionListener(this::btnBorrarRegistroActionPerformed);
+        borrarBtnWrapper1.add(btnBorrarRegistro, java.awt.BorderLayout.CENTER);
+        borrarBtnWrapper1.add(filler16, java.awt.BorderLayout.PAGE_START);
+        borrarBtnWrapper1.add(filler17, java.awt.BorderLayout.PAGE_END);
+        borrarBtnWrapper1.add(filler18, java.awt.BorderLayout.LINE_START);
+        borrarBtnWrapper1.add(filler19, java.awt.BorderLayout.LINE_END);
+
+        accionesRegistroPanel.add(borrarBtnWrapper1, java.awt.BorderLayout.EAST);
+
+        registrosPanel.add(accionesRegistroPanel, java.awt.BorderLayout.PAGE_START);
 
         tabsPane.addTab("Registros", registrosPanel);
 
@@ -446,12 +583,41 @@ public class VentanaPrincipal extends JFrame {
 
         menubar.add(menuArchivo);
 
+        menuHerramientas.setText("Herramientas");
+
+        menuExportacion.setText("Exportar");
+
+        exportarJsonMItem.setText("Exportar a JSON");
+        menuExportacion.add(exportarJsonMItem);
+
+        exportarXmlMItem.setText("Exportar a XML");
+        menuExportacion.add(exportarXmlMItem);
+
+        menuHerramientas.add(menuExportacion);
+
+        menubar.add(menuHerramientas);
+
         setJMenuBar(menubar);
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void borrarCampoBtnActionPerformed(
+    private void btnInsertarRegistroActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnInsertarRegistroActionPerformed
+        // TODO add your handling code here:
+    } // GEN-LAST:event_btnInsertarRegistroActionPerformed
+
+    private void btnModificarRegistroActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnModificarRegistroActionPerformed
+        // TODO add your handling code here:
+    } // GEN-LAST:event_btnModificarRegistroActionPerformed
+
+    private void btnBorrarRegistroActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnBorrarRegistroActionPerformed
+        // TODO add your handling code here:
+    } // GEN-LAST:event_btnBorrarRegistroActionPerformed
+
+    private void btnBorrarCampoActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_borrarCampoBtnActionPerformed
         Campo campo = obtenerCampoSeleccionado("borrar");
         if (campo == null) {
@@ -492,7 +658,7 @@ public class VentanaPrincipal extends JFrame {
         dialogo.setVisible(true);
     } // GEN-LAST:event_agregarCampoBtnActionPerformed
 
-    private void modificarCampoBtnActionPerformed(
+    private void btnModificarCampoActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_modificarCampoBtnActionPerformed
         Campo campo = obtenerCampoSeleccionado("modificar");
         if (campo == null) {
@@ -703,6 +869,22 @@ public class VentanaPrincipal extends JFrame {
         this.setTitle(NOMBRE_APLICACION + " | " + titulo + simboloSinGuardar);
     }
 
+    private void configurarSeleccionDeTabla(JTable tabla, JButton btnModificar, JButton btnBorrar) {
+        btnModificar.setEnabled(false);
+        btnBorrar.setEnabled(false);
+
+        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabla.getSelectionModel()
+                .addListSelectionListener(
+                        evt -> {
+                            if (!evt.getValueIsAdjusting()) {
+                                boolean haySeleccion = tabla.getSelectedRow() != -1;
+                                btnModificar.setEnabled(haySeleccion);
+                                btnBorrar.setEnabled(haySeleccion);
+                            }
+                        });
+    }
+
     private boolean confirmarModificaciones() {
         if (!controlador.hayModificaciones()) {
             return true;
@@ -738,7 +920,10 @@ public class VentanaPrincipal extends JFrame {
             actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
             actualizarTablaCampos();
             MensajesUI.info(this, "Archivo creado exitosamente");
-        } catch (IOException | IllegalStateException | IllegalArgumentException ex) {
+        } catch (IOException
+                | IllegalStateException
+                | IllegalArgumentException
+                | ArchivoInvalidoException ex) {
             MensajesUI.error(this, "Error al crear el archivo: " + ex.getMessage());
         }
     }
@@ -765,6 +950,49 @@ public class VentanaPrincipal extends JFrame {
 
     public Controlador obtenerControlador() {
         return controlador;
+    }
+
+    public void actualizarEstructuraRegistros() {
+        modeloRegistros.setRowCount(0);
+        modeloRegistros.setColumnCount(0);
+        registrosPagina.clear();
+
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+
+        Metadata metadata = controlador.obtenerMetadata();
+        int pkId = metadata.obtenerLlavePrimariaId();
+
+        for (Campo campo : metadata.obtenerCampos()) {
+            String titulo =
+                    (campo.obtenerId() == pkId)
+                            ? campo.obtenerNombre() + " (PK)"
+                            : campo.obtenerNombre();
+            modeloRegistros.addColumn(titulo);
+        }
+
+        cargarPaginaRegistros(1);
+    }
+
+    public void cargarPaginaRegistros(int numPagina) {
+        modeloRegistros.setRowCount(0);
+        registrosPagina.clear();
+
+        try {
+            registrosPagina = controlador.obtenerPaginaRegistros(numPagina, numPagina);
+
+            for (Registro registro : registrosPagina) {
+                Object[] valores = registro.obtenerValores();
+                Object[] fila = new Object[valores.length];
+                for (int i = 0; i < valores.length; i++) {
+                    fila[i] = (valores[i] != null) ? valores[i] : "";
+                }
+                modeloRegistros.addRow(fila);
+            }
+        } catch (IOException ex) {
+            MensajesUI.error(this, "Error al leer los registros: " + ex.getMessage());
+        }
     }
 
     private Campo obtenerCampoSeleccionado(String accion) {
@@ -794,33 +1022,57 @@ public class VentanaPrincipal extends JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton BorrarBtn;
-    private javax.swing.JButton BuscarBtn;
-    private javax.swing.JButton CargarRegistrosDePruebaBtn;
-    private javax.swing.JButton CruzarArchivosBtn;
-    private javax.swing.JButton IntroducirBtn;
-    private javax.swing.JButton ListarBtn;
-    private javax.swing.JButton ModificarBtn;
     private javax.swing.JMenuItem abrirArchivoMItem;
     private javax.swing.JButton abrirArchivoPortadaBtn;
+    private javax.swing.JPanel accionesCampoPanel;
+    private javax.swing.JPanel accionesRegistroPanel;
+    private javax.swing.JPanel addYModBtnWrapper;
+    private javax.swing.JPanel addYModBtnWrapper1;
     private javax.swing.JButton agregarCampoBtn;
-    private javax.swing.JButton borrarCampoBtn;
+    private javax.swing.JPanel borrarBtnWrapper;
+    private javax.swing.JPanel borrarBtnWrapper1;
+    private javax.swing.JButton btnBorrarCampo;
+    private javax.swing.JButton btnBorrarRegistro;
+    private javax.swing.JButton btnInsertarRegistro;
+    private javax.swing.JButton btnModificarCampo;
+    private javax.swing.JButton btnModificarRegistro;
     private javax.swing.JPanel camposPanel;
     private javax.swing.JMenuItem cerrarArchivoMItem;
     private javax.swing.JMenuItem crearArchivoMItem;
     private javax.swing.JPanel ctaPanel;
+    private javax.swing.JMenuItem exportarJsonMItem;
+    private javax.swing.JMenuItem exportarXmlMItem;
     private javax.swing.Box.Filler filler1;
+    private javax.swing.Box.Filler filler10;
+    private javax.swing.Box.Filler filler11;
+    private javax.swing.Box.Filler filler12;
+    private javax.swing.Box.Filler filler13;
+    private javax.swing.Box.Filler filler14;
+    private javax.swing.Box.Filler filler15;
+    private javax.swing.Box.Filler filler16;
+    private javax.swing.Box.Filler filler17;
+    private javax.swing.Box.Filler filler18;
+    private javax.swing.Box.Filler filler19;
+    private javax.swing.Box.Filler filler2;
+    private javax.swing.Box.Filler filler3;
+    private javax.swing.Box.Filler filler4;
     private javax.swing.Box.Filler filler5;
+    private javax.swing.Box.Filler filler6;
+    private javax.swing.Box.Filler filler7;
+    private javax.swing.Box.Filler filler8;
+    private javax.swing.Box.Filler filler9;
     private javax.swing.JMenuItem guardarArchivoMItem;
-    private javax.swing.JPanel jPanel1;
-    private javax.swing.JPanel jPanel2;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JTable jTable1;
+    private javax.swing.JLabel lblPaginacion;
+    private javax.swing.JPanel mainBtnsCamposWrapper;
+    private javax.swing.JPanel mainBtnsCamposWrapper1;
     private javax.swing.JMenu menuArchivo;
+    private javax.swing.JMenu menuExportacion;
+    private javax.swing.JMenu menuHerramientas;
     private javax.swing.JMenuBar menubar;
-    private javax.swing.JButton modificarCampoBtn;
     private javax.swing.JButton nuevoArchivoPortadaBtn;
-    private javax.swing.JPanel operacionesCampoPanel;
+    private javax.swing.JButton paginaAnteriorBtn;
+    private javax.swing.JButton paginaSiguienteBtn;
+    private javax.swing.JPanel paginacionAccionesPanel;
     private javax.swing.JPanel panelOperaciones;
     private javax.swing.JPanel panelPadre;
     private javax.swing.JPanel portadaCtaPanel;
@@ -828,12 +1080,14 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JPanel portadaIconPanel;
     private javax.swing.JPanel portadaPanel;
     private javax.swing.JPanel registrosPanel;
+    private javax.swing.JScrollPane registrosTablaScroll;
     private javax.swing.JMenuItem salirMItem;
     private javax.swing.JPopupMenu.Separator sepMenuArchivos;
     private javax.swing.JTable tablaCampos;
-    private javax.swing.JPanel tablaCamposPanel;
     private javax.swing.JScrollPane tablaCamposScrollPane;
+    private javax.swing.JTable tablaRegistros;
     private javax.swing.JTabbedPane tabsPane;
+    private javax.swing.JComboBox<String> tamanioPaginaComboBox;
     private javax.swing.JLabel textoBienvenidaLbl;
     private javax.swing.JLabel textoBienvenidaLbl1;
     // End of variables declaration//GEN-END:variables
