@@ -4,25 +4,24 @@ import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoDuplicadoException;
 import com.minidbms.excepcion.CampoInexistenteException;
 import com.minidbms.utilidad.ValidadorTexto;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class Metadata {
 
     public static final int VERSION_FORMATO = 1;
-    public static final String FIRMA_FORMATO = "DBMS-AFJ";
     public static final int TAMANIO_MINIMO_HUECO_DEFECTO = 25;
-
-    private static final int CANTIDAD_INFO_ARCHIVO = 2;
-    private static final int CANTIDAD_MIN_CAMPO_TEXTO = 5;
-    private static final int CANTIDAD_MIN_CAMPO_NON_TEXTO = 4;
+    public static final byte[] FIRMA_FORMATO_BIN = "AFJMETA\0".getBytes(StandardCharsets.US_ASCII);
 
     private String nombreArchivo;
     private int versionFormato;
@@ -434,226 +433,91 @@ public class Metadata {
         if (archivo == null || !archivo.exists() || !archivo.isFile()) {
             throw new ArchivoInvalidoException("El archivo de metadata no existe o no es válido");
         }
-        try (BufferedReader br =
-                new BufferedReader(new FileReader(archivo, StandardCharsets.UTF_8))) {
-            return leer(br);
-        } catch (IOException ex) {
-            throw new ArchivoInvalidoException(
-                    "No se pudo abrir el archivo de metadata: " + ex.getMessage());
-        }
-    }
-
-    public static Metadata leer(BufferedReader br) throws ArchivoInvalidoException {
-        if (br == null) {
-            throw new IllegalArgumentException("El buffer de lectura es nulo");
-        }
-        String linea;
-        String seccion = "";
-
-        String nombreArchivo = "";
-        int versionFormato = VERSION_FORMATO;
-        int siguienteCampoId = 1;
-        int llavePrimariaId = -1;
-
-        long inicioAvailList = -1L;
-        PoliticaReutilizacion politica = PoliticaReutilizacion.FIRST_FIT;
-        int tamanioMinHueco = TAMANIO_MINIMO_HUECO_DEFECTO;
-
-        int registrosActivos = 0;
-        int registrosEliminados = 0;
-        long bytesLibres = 0L;
-
-        List<Campo> camposLeidos = new ArrayList<>();
-        List<DefinicionIndice> indicesLeidos = new ArrayList<>();
-        List<LlaveForanea> fksLeidas = new ArrayList<>();
-
-        boolean esPrimeraLinea = true;
-        int numeroLinea = 0;
-        try {
-            while ((linea = br.readLine()) != null) {
-                numeroLinea++;
-                linea = linea.trim();
-                if (linea.isEmpty()) {
-                    continue;
-                }
-
-                if (esPrimeraLinea) {
-                    if (!linea.equals(FIRMA_FORMATO)) {
-                        throw new ArchivoInvalidoException(
-                                "La firma del archivo no coincide: " + linea);
-                    }
-                    esPrimeraLinea = false;
-                    continue;
-                }
-
-                if (linea.startsWith("[") && linea.endsWith("]")) {
-                    seccion = linea.substring(1, linea.length() - 1).trim().toUpperCase();
-                    continue;
-                }
-
-                if (seccion.isEmpty()) {
-                    throw new ArchivoInvalidoException(
-                            "Contenido inesperado antes de la primera sección: " + linea);
-                }
-
-                switch (seccion) {
-                    case "ARCHIVO" -> {
-                        String[] info = obtenerInformacion(linea, "=", CANTIDAD_INFO_ARCHIVO);
-                        String clave = info[0].trim();
-                        String valor = info[1].trim();
-
-                        if (clave.equalsIgnoreCase("Nombre")) {
-                            nombreArchivo = valor;
-                        } else if (clave.equalsIgnoreCase("Version")) {
-                            versionFormato = Integer.parseInt(valor);
-                            if (versionFormato > VERSION_FORMATO || versionFormato < 1) {
-                                throw new ArchivoInvalidoException(
-                                        "La versión del formato del archivo es inválida: "
-                                                + versionFormato);
-                            }
-                        } else if (clave.equalsIgnoreCase("CampoSiguienteId")) {
-                            siguienteCampoId = Integer.parseInt(valor);
-                        }
-                    }
-                    case "LLAVE_PRIMARIA" -> {
-                        String[] info = obtenerInformacion(linea, "=", 2);
-                        if (info[0].trim().equalsIgnoreCase("Campo")) {
-                            llavePrimariaId = Integer.parseInt(info[1].trim());
-                        }
-                    }
-                    case "CAMPOS" -> {
-                        String[] info = linea.split("\\|", -1);
-                        if (info.length < CANTIDAD_MIN_CAMPO_NON_TEXTO) {
-                            throw new IllegalStateException("Línea de campo incompleta: " + linea);
-                        }
-
-                        int id = Integer.parseInt(info[0].trim());
-                        String nombre = info[1].trim();
-                        TipoCampo tipo = TipoCampo.valueOf(info[2].trim().toUpperCase());
-
-                        int tamanio = 0;
-                        boolean obligatorio;
-                        String valorPredeterminado;
-
-                        if (tipo == TipoCampo.TEXTO) {
-                            if (info.length < CANTIDAD_MIN_CAMPO_TEXTO) {
-                                throw new IllegalStateException(
-                                        "El campo de texto no tiene la cantidad de datos esperado: "
-                                                + linea);
-                            }
-                            tamanio = Integer.parseInt(info[3].trim());
-                            obligatorio = parsearBooleano(info[4].trim());
-                            valorPredeterminado =
-                                    info.length > CANTIDAD_MIN_CAMPO_TEXTO ? info[5] : "";
-                        } else {
-                            obligatorio = parsearBooleano(info[3].trim());
-                            valorPredeterminado =
-                                    info.length > CANTIDAD_MIN_CAMPO_NON_TEXTO ? info[4] : "";
-                        }
-
-                        Campo campo =
-                                tipo == TipoCampo.TEXTO
-                                        ? new Campo(
-                                                id,
-                                                nombre,
-                                                tipo,
-                                                tamanio,
-                                                obligatorio,
-                                                valorPredeterminado)
-                                        : new Campo(
-                                                id, nombre, tipo, obligatorio, valorPredeterminado);
-                        camposLeidos.add(campo);
-                    }
-                    case "INDICES" -> {
-                        String[] info = obtenerInformacion(linea, "\\|", 4);
-                        int campoId = Integer.parseInt(info[0].trim());
-                        int orden = Integer.parseInt(info[1].trim());
-                        boolean unico = parsearBooleano(info[2].trim());
-                        String archivoIndice = info[3].trim();
-                        indicesLeidos.add(
-                                new DefinicionIndice(campoId, orden, unico, archivoIndice));
-                    }
-                    case "LLAVES_FORANEAS" -> {
-                        String[] info = obtenerInformacion(linea, "\\|", 3);
-                        int campoId = Integer.parseInt(info[0].trim());
-                        String archivoRef = info[1].trim();
-                        int campoIdRef = Integer.parseInt(info[2].trim());
-                        fksLeidas.add(new LlaveForanea(campoId, archivoRef, campoIdRef));
-                    }
-                    case "AVAIL_LIST" -> {
-                        String[] info = obtenerInformacion(linea, "=", 2);
-                        String clave = info[0].trim();
-                        String valor = info[1].trim();
-
-                        if (clave.equalsIgnoreCase("Inicio")) {
-                            inicioAvailList = Long.parseLong(valor);
-                        } else if (clave.equalsIgnoreCase("Politica")) {
-                            politica = PoliticaReutilizacion.valueOf(valor.toUpperCase());
-                        } else if (clave.equalsIgnoreCase("TamanioMinimoHueco")) {
-                            tamanioMinHueco = Integer.parseInt(valor);
-                        }
-                    }
-                    case "CONTADORES" -> {
-                        String[] info = obtenerInformacion(linea, "=", 2);
-                        String clave = info[0].trim();
-                        String valor = info[1].trim();
-
-                        if (clave.equalsIgnoreCase("RegistrosActivos")) {
-                            registrosActivos = Integer.parseInt(valor);
-                        } else if (clave.equalsIgnoreCase("RegistrosEliminados")) {
-                            registrosEliminados = Integer.parseInt(valor);
-                        } else if (clave.equalsIgnoreCase("BytesLibres")) {
-                            bytesLibres = Long.parseLong(valor);
-                        }
-                    }
-                    default -> {
-                        if (!seccion.isEmpty()) {
-                            throw new ArchivoInvalidoException(
-                                    "Sección desconocida en la metadata: [" + seccion + "]");
-                        }
-                    }
-                }
+        try (DataInputStream dis =
+                new DataInputStream(new BufferedInputStream(new FileInputStream(archivo)))) {
+            byte[] firma = new byte[FIRMA_FORMATO_BIN.length];
+            dis.readFully(firma);
+            if (!Arrays.equals(FIRMA_FORMATO_BIN, firma)) {
+                throw new ArchivoInvalidoException("Firma inválida, no es un archivo *.mdbd");
             }
-            if (esPrimeraLinea) {
-                throw new ArchivoInvalidoException("El archivo de metadata está vacío");
+            int version = dis.readInt();
+            if (version < 1 || version > VERSION_FORMATO) {
+                throw new ArchivoInvalidoException("Versión no soportada: " + version);
             }
+
+            String nombreArchivo = dis.readUTF();
+            int siguienteCampoId = dis.readInt();
+            int llavePrimariaId = dis.readInt();
+
             Metadata metadata = new Metadata(nombreArchivo, siguienteCampoId);
-            metadata.establecerFormatoArchivo(versionFormato);
+            metadata.establecerFormatoArchivo(version);
 
-            for (Campo campo : camposLeidos) {
+            int cantidadCampos = dis.readInt();
+            TipoCampo[] tipos = TipoCampo.values();
+            for (int i = 0; i < cantidadCampos; i++) {
+                int id = dis.readInt();
+                String nombre = dis.readUTF();
+                int tipoOrd = dis.readByte();
+                if (tipoOrd < 0 || tipoOrd >= tipos.length) {
+                    throw new ArchivoInvalidoException("Tipo de campo no válido");
+                }
+                TipoCampo tipo = tipos[tipoOrd];
+                int longMax = dis.readInt();
+                boolean obligatorio = dis.readBoolean();
+                String valorDefecto = dis.readUTF();
+
+                Campo campo =
+                        (tipo == TipoCampo.TEXTO)
+                                ? new Campo(id, nombre, tipo, longMax, obligatorio, valorDefecto)
+                                : new Campo(id, nombre, tipo, obligatorio, valorDefecto);
+
                 metadata.agregarCampo(campo);
             }
 
-            for (DefinicionIndice idx : indicesLeidos) {
-                metadata.agregarIndice(idx);
+            int cantidadIndices = dis.readInt();
+            for (int i = 0; i < cantidadIndices; i++) {
+                int campoId = dis.readInt();
+                int orden = dis.readInt();
+                boolean unico = dis.readBoolean();
+                String archivoIndice = dis.readUTF();
+                metadata.agregarIndice(new DefinicionIndice(campoId, orden, unico, archivoIndice));
             }
 
+            if (cantidadCampos > 0 && llavePrimariaId != -1) {
+                throw new ArchivoInvalidoException(
+                        "El archivo de metadata tiene campos definidos pero no llave primaria");
+            }
             if (llavePrimariaId != -1) {
                 metadata.establecerLlavePrimaria(llavePrimariaId);
             }
 
-            for (LlaveForanea fk : fksLeidas) {
-                metadata.agregarLlaveForanea(fk);
+            int cantidadForaneas = dis.readInt();
+            for (int i = 0; i < cantidadForaneas; i++) {
+                int campoId = dis.readInt();
+                String archivoRef = dis.readUTF();
+                int campoIdRef = dis.readInt();
+                metadata.agregarLlaveForanea(new LlaveForanea(campoId, archivoRef, campoIdRef));
             }
 
-            metadata.establecerInicioAvailList(inicioAvailList);
-            metadata.establecerPoliticaReutilizacion(politica);
-            metadata.establecerTamanioMinimoHueco(tamanioMinHueco);
-            metadata.establecerRegistrosActivos(registrosActivos);
-            metadata.establecerRegistrosEliminados(registrosEliminados);
-            metadata.establecerBytesLibres(bytesLibres);
+            metadata.establecerInicioAvailList(dis.readLong());
+
+            int politicaOrd = dis.readByte();
+            PoliticaReutilizacion[] politicas = PoliticaReutilizacion.values();
+            if (politicaOrd < 0 || politicaOrd > politicas.length) {
+                throw new ArchivoInvalidoException("Política de reutilización no válida");
+            }
+            metadata.establecerPoliticaReutilizacion(politicas[politicaOrd]);
+
+            metadata.establecerTamanioMinimoHueco(dis.readInt());
+            metadata.establecerRegistrosActivos(dis.readInt());
+            metadata.establecerRegistrosEliminados(dis.readInt());
+            metadata.establecerBytesLibres(dis.readLong());
 
             return metadata;
         } catch (ArchivoInvalidoException ex) {
             throw ex;
-        } catch (IOException ex) {
-            throw new ArchivoInvalidoException("No se pudo leer el archivo: " + ex.getMessage());
-        } catch (NumberFormatException ex) {
-            String ubicacion = (numeroLinea > 0) ? "Linea " + numeroLinea + ": " : "";
-            throw new ArchivoInvalidoException(ubicacion + "se encontro un valor que no es número");
-        } catch (IllegalStateException | IllegalArgumentException ex) {
-            String ubicacion = (numeroLinea > 0) ? "Linea " + numeroLinea + ": " : "";
-            throw new ArchivoInvalidoException(ubicacion + ex.getMessage());
+        } catch (IOException | RuntimeException ex) {
+            throw new ArchivoInvalidoException("Archivo de metadata corrupto: " + ex.getMessage());
         }
     }
 
@@ -665,93 +529,50 @@ public class Metadata {
             throw new IllegalStateException("Se debe definir una llave primaria antes de guardar");
         }
 
-        try (BufferedWriter bw =
-                new BufferedWriter(new FileWriter(archivo, StandardCharsets.UTF_8))) {
-            bw.write(FIRMA_FORMATO);
-            bw.newLine();
+        try (DataOutputStream dos =
+                new DataOutputStream(new BufferedOutputStream(new FileOutputStream(archivo)))) {
+            dos.write(FIRMA_FORMATO_BIN);
+            dos.writeInt(versionFormato);
+            dos.writeUTF(nombreArchivo);
+            dos.writeInt(siguienteCampoId);
+            dos.writeInt(llavePrimariaId);
 
-            bw.write("[ARCHIVO]");
-            bw.newLine();
-            bw.write("Nombre=" + nombreArchivo);
-            bw.newLine();
-            bw.write("Version=" + versionFormato);
-            bw.newLine();
-            bw.write("CampoSiguienteId=" + siguienteCampoId);
-            bw.newLine();
-
-            bw.write("[LLAVE_PRIMARIA]");
-            bw.newLine();
-            bw.write("Campo=" + llavePrimariaId);
-            bw.newLine();
-
-            bw.write("[CAMPOS]");
-            bw.newLine();
+            // Campos
+            dos.writeInt(campos.size());
             for (Campo campo : campos) {
-                bw.write(campo.toString());
-                bw.newLine();
+                dos.writeInt(campo.obtenerId());
+                dos.writeUTF(campo.obtenerNombre());
+                dos.writeByte(campo.obtenerTipo().ordinal());
+                dos.writeInt(campo.obtenerLongitudMaxima());
+                dos.writeBoolean(campo.esObligatorio());
+                String def = campo.obtenerValorPredeterminado();
+                dos.writeUTF(def != null ? def : "");
             }
 
-            bw.write("[INDICES]");
-            bw.newLine();
+            // Indices
+            dos.writeInt(indices.size());
             for (DefinicionIndice idx : indices) {
-                bw.write(
-                        idx.campoId()
-                                + "|"
-                                + idx.orden()
-                                + "|"
-                                + idx.unico()
-                                + "|"
-                                + idx.archivoIndice());
-                bw.newLine();
+                dos.writeInt(idx.campoId());
+                dos.writeInt(idx.orden());
+                dos.writeBoolean(idx.unico());
+                dos.writeUTF(idx.archivoIndice());
             }
 
-            bw.write("[LLAVES_FORANEAS]");
-            bw.newLine();
+            // Llaves foráneas
+            dos.writeInt(llavesForaneas.size());
             for (LlaveForanea fk : llavesForaneas) {
-                bw.write(fk.campoId() + "|" + fk.archivoRef() + "|" + fk.campoIdRef());
-                bw.newLine();
+                dos.writeInt(fk.campoId());
+                dos.writeUTF(fk.archivoRef());
+                dos.writeInt(fk.campoIdRef());
             }
 
-            bw.write("[AVAIL_LIST]");
-            bw.newLine();
-            bw.write("Inicio=" + inicioAvailList);
-            bw.newLine();
-            bw.write("Politica=" + politicaReutilizacion.name());
-            bw.newLine();
-            bw.write("TamanioMinimoHueco=" + tamanioMinimoHueco);
-            bw.newLine();
-
-            bw.write("[CONTADORES]");
-            bw.newLine();
-            bw.write("RegistrosActivos=" + registrosActivos);
-            bw.newLine();
-            bw.write("RegistrosEliminados=" + registrosEliminados);
-            bw.newLine();
-            bw.write("BytesLibres=" + bytesLibres);
-            bw.newLine();
+            dos.writeLong(inicioAvailList);
+            dos.writeByte(politicaReutilizacion.ordinal());
+            dos.writeInt(tamanioMinimoHueco);
+            dos.writeInt(registrosActivos);
+            dos.writeInt(registrosEliminados);
+            dos.writeLong(bytesLibres);
         }
-    }
-
-    private static String[] obtenerInformacion(String linea, String regex, int cantidad) {
-        String[] info = linea.split(regex, 2);
-        if (regex.equals("\\|")) {
-            info = linea.split(regex, -1);
-        }
-        if (info.length < cantidad) {
-            throw new IllegalStateException(
-                    "La cantidad deseada de información no coincide con la información obtenida");
-        }
-        return info;
-    }
-
-    private static boolean parsearBooleano(String valor) {
-        if (valor.equalsIgnoreCase("true")) {
-            return true;
-        }
-        if (valor.equalsIgnoreCase("false")) {
-            return false;
-        }
-        throw new IllegalStateException("Valor booleano no válido: " + valor);
     }
 
     private void validarLlaveCandidata(TipoCampo tipo, boolean obligatorio) {

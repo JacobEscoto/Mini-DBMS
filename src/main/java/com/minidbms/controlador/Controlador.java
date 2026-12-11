@@ -19,23 +19,29 @@ public class Controlador {
     private final ArchivoDatos archivoDatos = new ArchivoDatos();
     private boolean modificado;
 
-    public void crearArchivo(String nombre)
-            throws IOException, RuntimeException, ArchivoInvalidoException {
+    private static final String EXT_METADATA = ".mdbd";
+
+    public void crearArchivo(String nombre) throws IOException, ArchivoInvalidoException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
-        String nombreBase =
-                (nombre.toLowerCase().endsWith(".mdbd"))
-                        ? nombre.substring(0, nombre.length() - ".mdbd".length()).trim()
-                        : nombre.trim();
-        if (nombreBase.isEmpty()) {
-            throw new IllegalStateException("El nombre del archivo no puede ser solo la extensión");
+        String ruta = nombre.trim();
+        if (ruta.toLowerCase().endsWith(EXT_METADATA)) {
+            ruta = ruta.substring(0, ruta.length() - EXT_METADATA.length()).trim();
+        }
+        if (ruta.isEmpty()) {
+            throw new IllegalStateException(
+                    "No se permite que el archivo solo contenga la extensión. Se requiere un nombre válido");
         }
         if (hayArchivoAbierto()) {
             cerrar();
         }
-        File archivoMeta = new File(nombreBase + ".mdbd");
-        Metadata metadataTemp = new Metadata(nombreBase, 1);
+        File archivoMeta = new File(ruta + EXT_METADATA);
+        String nombreArchivo = archivoMeta.getName();
+        String nombreTabla =
+                nombreArchivo.substring(0, nombreArchivo.length() - EXT_METADATA.length());
+
+        Metadata metadataTemp = new Metadata(nombreTabla, 1);
 
         if (!archivoMeta.createNewFile()) {
             throw new IllegalStateException(

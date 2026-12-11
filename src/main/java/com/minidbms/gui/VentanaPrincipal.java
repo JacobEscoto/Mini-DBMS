@@ -796,13 +796,33 @@ public class VentanaPrincipal extends JFrame {
         if (!confirmarModificaciones()) {
             return;
         }
-        String nombre = JOptionPane.showInputDialog(this, "Ingrese el nombre del archivo a crear:");
-        if (nombre == null || nombre.trim().isEmpty()) {
+
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Crear nuevo archivo");
+        selector.setFileFilter(
+                new FileNameExtensionFilter("Archivos de Mini DBMS (*.mdbd)", "mdbd"));
+        selector.setAcceptAllFileFilterUsed(false);
+
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
+
+        File archivo = selector.getSelectedFile();
+        String nombreArchivo = archivo.getName();
+        String nombreTabla =
+                nombreArchivo.toLowerCase().endsWith(".mdbd")
+                        ? nombreArchivo.substring(0, nombreArchivo.length() - 5).trim()
+                        : nombreArchivo.trim();
+
+        if (nombreTabla.isEmpty()) {
+            MensajesUI.error(this, "Ingrese un nombre valido para el archivo a crear");
+            return;
+        }
+
         try {
-            ValidadorTexto.validarCaracteresProhibidos(nombre);
-            controlador.crearArchivo(nombre);
+            ValidadorTexto.validarCaracteresProhibidos(nombreTabla);
+            controlador.crearArchivo(archivo.getAbsolutePath());
+
             panelPortada.setVisible(false);
             panelOperaciones.setVisible(true);
             actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
@@ -823,8 +843,10 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
         JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Abrir archivo");
         selector.setFileFilter(
                 new FileNameExtensionFilter("Archivos de Mini DBMS (*.mdbd)", "mdbd"));
+        selector.setAcceptAllFileFilterUsed(false);
         if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File archivo = selector.getSelectedFile();
             try {
