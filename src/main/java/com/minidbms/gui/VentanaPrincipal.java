@@ -25,6 +25,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.event.ChangeEvent;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 
 public class VentanaPrincipal extends JFrame {
@@ -822,6 +823,8 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
         JFileChooser selector = new JFileChooser();
+        selector.setFileFilter(
+                new FileNameExtensionFilter("Archivos de Mini DBMS (*.mdbd)", "mdbd"));
         if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File archivo = selector.getSelectedFile();
             try {

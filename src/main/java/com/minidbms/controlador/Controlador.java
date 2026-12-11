@@ -25,8 +25,8 @@ public class Controlador {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
         String nombreBase =
-                (nombre.toLowerCase().endsWith(".txt"))
-                        ? nombre.substring(0, nombre.length() - ".txt".length()).trim()
+                (nombre.toLowerCase().endsWith(".mdbd"))
+                        ? nombre.substring(0, nombre.length() - ".mdbd".length()).trim()
                         : nombre.trim();
         if (nombreBase.isEmpty()) {
             throw new IllegalStateException("El nombre del archivo no puede ser solo la extensión");
@@ -34,25 +34,25 @@ public class Controlador {
         if (hayArchivoAbierto()) {
             cerrar();
         }
-        File archivoTxt = new File(nombreBase + ".txt");
+        File archivoMeta = new File(nombreBase + ".mdbd");
         Metadata metadataTemp = new Metadata(nombreBase, 1);
 
-        if (!archivoTxt.createNewFile()) {
+        if (!archivoMeta.createNewFile()) {
             throw new IllegalStateException(
-                    "El archivo" + archivoTxt.getName() + " ya existe en esta carpeta");
+                    "El archivo" + archivoMeta.getName() + " ya existe en esta carpeta");
         }
 
-        File archivoDat = obtenerArchivoDat(archivoTxt, metadataTemp);
+        File archivoDat = obtenerArchivoDat(archivoMeta, metadataTemp);
         try {
-            metadataTemp.guardar(archivoTxt);
+            metadataTemp.guardar(archivoMeta);
             archivoDatos.abrir(archivoDat, metadataTemp);
         } catch (IOException | ArchivoInvalidoException | RuntimeException ex) {
             archivoDatos.cerrar();
-            archivoTxt.delete();
+            archivoMeta.delete();
             archivoDat.delete();
             throw ex;
         }
-        this.ruta = archivoTxt.getAbsolutePath();
+        this.ruta = archivoMeta.getAbsolutePath();
         this.metadata = metadataTemp;
         this.modificado = false;
     }
@@ -157,6 +157,7 @@ public class Controlador {
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        archivoDatos.modificar(registro, offsetActual, metadata);
         guardar();
         return registro;
     }
