@@ -10,7 +10,8 @@ public enum PaletaColores {
     TEXTO_SECUNDARIO("#A6ADC8"),
     ACENTO_PRIMARIO("#1E66F5"),
     ACENTO_SILENCIADO("#E64553"),
-    ACENTO_ROJO("#E34234");
+    ACENTO_ROJO("#E34234"),
+    BORDE_SUTIL("#313244");
 
     private final Color color;
 

@@ -4,6 +4,7 @@ import com.minidbms.gui.VentanaPrincipal;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.TipoCampo;
+import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JDialog;
 import javax.swing.SpinnerModel;
@@ -13,14 +14,14 @@ public class NuevoCampoDialogo extends JDialog {
 
     private final DefaultComboBoxModel modeloTipoCampo;
 
-    private final VentanaPrincipal ventanaPadre;
+    private final VentanaPrincipal padre;
 
     private SpinnerModel enteroModeloSpinner;
     private SpinnerModel decimalModeloSpinner;
 
-    public NuevoCampoDialogo(VentanaPrincipal ventanaPadre, boolean modal) {
-        super(ventanaPadre, modal);
-        this.ventanaPadre = ventanaPadre;
+    public NuevoCampoDialogo(VentanaPrincipal padre, boolean modal) {
+        super(padre, modal);
+        this.padre = padre;
         this.modeloTipoCampo = new DefaultComboBoxModel<>(TipoCampo.values());
 
         iniciarModelosNumericos();
@@ -30,6 +31,9 @@ public class NuevoCampoDialogo extends JDialog {
         alternarComponentesPorTipoCampo();
 
         getRootPane().setDefaultButton(agregarCampoNuevoBtn);
+        getRootPane()
+                .setBorder(BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color(), 1));
+        setLocationRelativeTo(padre);
     }
 
     /**
@@ -45,238 +49,206 @@ public class NuevoCampoDialogo extends JDialog {
         tituloCampoNuevoLbl = new javax.swing.JLabel();
         formCampoNuevoPanel = new javax.swing.JPanel();
         nombreCampoPanel = new javax.swing.JPanel();
-        filler16 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
         campoNuevoNombreLbl = new javax.swing.JLabel();
-        filler18 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(32767, 0));
         nombreCampoInput = new javax.swing.JTextField();
-        filler15 =
+        filler1 =
                 new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12));
         tipoCampoPanel = new javax.swing.JPanel();
-        filler2 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
         tipoCampoNuevoLbl = new javax.swing.JLabel();
-        filler3 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(50, 0),
-                        new java.awt.Dimension(100, 32767));
         tipoCampoCombo = new javax.swing.JComboBox<>();
         filler4 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(35, 0),
-                        new java.awt.Dimension(50, 32767));
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0));
         longitudCampoTextoLbl = new javax.swing.JLabel();
-        filler14 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(1, 0),
-                        new java.awt.Dimension(32767, 0));
         longitudCampoSpinner = new javax.swing.JSpinner();
-        filler6 =
+        filler2 =
                 new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12));
         chkCampoPanel = new javax.swing.JPanel();
-        filler7 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(32767, 0));
         llavePrimariaCheckbox = new javax.swing.JCheckBox();
         filler17 =
                 new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0));
         obligatorioCheckbox = new javax.swing.JCheckBox();
         filler20 =
                 new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0));
         valorDefectoToggle = new javax.swing.JCheckBox();
-        filler10 =
+        filler3 =
                 new javax.swing.Box.Filler(
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(0, 0),
-                        new java.awt.Dimension(32767, 0));
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12));
         valorDefectoCamposPanel = new javax.swing.JPanel();
-        filler8 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
         valorDefectoLbl = new javax.swing.JLabel();
-        filler9 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(10, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
         valorDefectoField = new javax.swing.JTextField();
         fechaDefectoField = new javax.swing.JFormattedTextField();
         valorDefectoSpinner = new javax.swing.JSpinner();
         valorDefectoCheckbox = new javax.swing.JCheckBox();
-        filler19 =
-                new javax.swing.Box.Filler(
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 0),
-                        new java.awt.Dimension(20, 32767));
         botonesCampoPanel = new javax.swing.JPanel();
-        botonesCampoNuevoContenedor = new javax.swing.JPanel();
         cancelarCampoNuevoBtn = new javax.swing.JButton();
         agregarCampoNuevoBtn = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setFont(new java.awt.Font("SansSerif", 0, 10)); // NOI18N
 
         dialogPanelPadre.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
         dialogPanelPadre.setLayout(new java.awt.BorderLayout());
 
-        tituloCampoNuevoDialogPanel.setOpaque(false);
+        tituloCampoNuevoDialogPanel.setBackground(PaletaColores.FONDO_PRIMARIO.color());
+        tituloCampoNuevoDialogPanel.setBorder(
+                javax.swing.BorderFactory.createMatteBorder(
+                        0, 0, 1, 0, PaletaColores.BORDE_SUTIL.color()));
+        tituloCampoNuevoDialogPanel.setLayout(new java.awt.BorderLayout());
 
-        tituloCampoNuevoLbl.setFont(new java.awt.Font("SansSerif", 1, 22)); // NOI18N
+        tituloCampoNuevoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
         tituloCampoNuevoLbl.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        tituloCampoNuevoLbl.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         tituloCampoNuevoLbl.setText("Campo Nuevo");
-
-        javax.swing.GroupLayout tituloCampoNuevoDialogPanelLayout =
-                new javax.swing.GroupLayout(tituloCampoNuevoDialogPanel);
-        tituloCampoNuevoDialogPanel.setLayout(tituloCampoNuevoDialogPanelLayout);
-        tituloCampoNuevoDialogPanelLayout.setHorizontalGroup(
-                tituloCampoNuevoDialogPanelLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(
-                                tituloCampoNuevoLbl,
-                                javax.swing.GroupLayout.Alignment.TRAILING,
-                                javax.swing.GroupLayout.DEFAULT_SIZE,
-                                427,
-                                Short.MAX_VALUE));
-        tituloCampoNuevoDialogPanelLayout.setVerticalGroup(
-                tituloCampoNuevoDialogPanelLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGroup(
-                                tituloCampoNuevoDialogPanelLayout
-                                        .createSequentialGroup()
-                                        .addGap(41, 41, 41)
-                                        .addComponent(tituloCampoNuevoLbl)
-                                        .addContainerGap(41, Short.MAX_VALUE)));
+        tituloCampoNuevoLbl.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 5, 2, 0));
+        tituloCampoNuevoDialogPanel.add(tituloCampoNuevoLbl, java.awt.BorderLayout.CENTER);
 
         dialogPanelPadre.add(tituloCampoNuevoDialogPanel, java.awt.BorderLayout.PAGE_START);
 
+        formCampoNuevoPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20));
         formCampoNuevoPanel.setOpaque(false);
-        formCampoNuevoPanel.setLayout(new java.awt.GridLayout(5, 1, 12, 0));
+        formCampoNuevoPanel.setLayout(
+                new javax.swing.BoxLayout(formCampoNuevoPanel, javax.swing.BoxLayout.Y_AXIS));
 
         nombreCampoPanel.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        nombreCampoPanel.setAlignmentX(0.0F);
         nombreCampoPanel.setOpaque(false);
         nombreCampoPanel.setLayout(
                 new javax.swing.BoxLayout(nombreCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
-        nombreCampoPanel.add(filler16);
 
-        campoNuevoNombreLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        campoNuevoNombreLbl.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        campoNuevoNombreLbl.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        campoNuevoNombreLbl.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         campoNuevoNombreLbl.setText("Nombre:");
+        campoNuevoNombreLbl.setMaximumSize(new java.awt.Dimension(145, 34));
+        campoNuevoNombreLbl.setMinimumSize(new java.awt.Dimension(145, 34));
+        campoNuevoNombreLbl.setPreferredSize(new java.awt.Dimension(145, 34));
         nombreCampoPanel.add(campoNuevoNombreLbl);
-        nombreCampoPanel.add(filler18);
 
-        nombreCampoInput.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        nombreCampoInput.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        nombreCampoInput.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         nombreCampoInput.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        nombreCampoInput.setMaximumSize(new java.awt.Dimension(2147483647, 25));
-        nombreCampoInput.setMinimumSize(new java.awt.Dimension(64, 35));
-        nombreCampoInput.setPreferredSize(new java.awt.Dimension(64, 35));
+        nombreCampoInput.setCaretColor(PaletaColores.TEXTO_PRIMARIO.color());
+        nombreCampoInput.setMaximumSize(new java.awt.Dimension(2147483647, 34));
+        nombreCampoInput.setMinimumSize(new java.awt.Dimension(100, 34));
+        nombreCampoInput.setPreferredSize(new java.awt.Dimension(200, 34));
         nombreCampoPanel.add(nombreCampoInput);
-        nombreCampoPanel.add(filler15);
 
         formCampoNuevoPanel.add(nombreCampoPanel);
+        formCampoNuevoPanel.add(filler1);
 
+        tipoCampoPanel.setAlignmentX(0.0F);
         tipoCampoPanel.setOpaque(false);
         tipoCampoPanel.setLayout(
                 new javax.swing.BoxLayout(tipoCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
-        tipoCampoPanel.add(filler2);
 
-        tipoCampoNuevoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        tipoCampoNuevoLbl.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        tipoCampoNuevoLbl.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        tipoCampoNuevoLbl.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         tipoCampoNuevoLbl.setText("Tipo:");
+        tipoCampoNuevoLbl.setMaximumSize(new java.awt.Dimension(145, 34));
+        tipoCampoNuevoLbl.setMinimumSize(new java.awt.Dimension(145, 34));
+        tipoCampoNuevoLbl.setPreferredSize(new java.awt.Dimension(145, 34));
         tipoCampoPanel.add(tipoCampoNuevoLbl);
-        tipoCampoPanel.add(filler3);
 
+        tipoCampoCombo.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        tipoCampoCombo.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        tipoCampoCombo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         tipoCampoCombo.setModel(modeloTipoCampo);
-        tipoCampoCombo.setMaximumSize(new java.awt.Dimension(32767, 25));
+        tipoCampoCombo.setMaximumSize(new java.awt.Dimension(32767, 34));
+        tipoCampoCombo.setMinimumSize(new java.awt.Dimension(80, 34));
+        tipoCampoCombo.setPreferredSize(new java.awt.Dimension(120, 34));
         tipoCampoCombo.addItemListener(this::tipoCampoComboItemStateChanged);
         tipoCampoPanel.add(tipoCampoCombo);
         tipoCampoPanel.add(filler4);
 
-        longitudCampoTextoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        longitudCampoTextoLbl.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        longitudCampoTextoLbl.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        longitudCampoTextoLbl.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         longitudCampoTextoLbl.setText("Longitud:");
+        longitudCampoTextoLbl.setMaximumSize(new java.awt.Dimension(80, 34));
+        longitudCampoTextoLbl.setMinimumSize(new java.awt.Dimension(80, 34));
+        longitudCampoTextoLbl.setPreferredSize(new java.awt.Dimension(80, 34));
         tipoCampoPanel.add(longitudCampoTextoLbl);
-        tipoCampoPanel.add(filler14);
 
-        longitudCampoSpinner.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        longitudCampoSpinner.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         longitudCampoSpinner.setModel(new javax.swing.SpinnerNumberModel(1, 1, null, 1));
-        longitudCampoSpinner.setMaximumSize(new java.awt.Dimension(32767, 25));
+        longitudCampoSpinner.setMaximumSize(new java.awt.Dimension(32767, 34));
+        longitudCampoSpinner.setMinimumSize(new java.awt.Dimension(80, 34));
+        longitudCampoSpinner.setOpaque(true);
+        longitudCampoSpinner.setPreferredSize(new java.awt.Dimension(120, 34));
         tipoCampoPanel.add(longitudCampoSpinner);
-        tipoCampoPanel.add(filler6);
 
         formCampoNuevoPanel.add(tipoCampoPanel);
+        formCampoNuevoPanel.add(filler2);
 
+        chkCampoPanel.setAlignmentX(0.0F);
         chkCampoPanel.setOpaque(false);
         chkCampoPanel.setLayout(
                 new javax.swing.BoxLayout(chkCampoPanel, javax.swing.BoxLayout.LINE_AXIS));
-        chkCampoPanel.add(filler7);
 
-        llavePrimariaCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        llavePrimariaCheckbox.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         llavePrimariaCheckbox.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         llavePrimariaCheckbox.setText("Llave Primaria");
+        llavePrimariaCheckbox.setFocusPainted(false);
         llavePrimariaCheckbox.addChangeListener(this::llavePrimariaCheckboxStateChanged);
         chkCampoPanel.add(llavePrimariaCheckbox);
         chkCampoPanel.add(filler17);
 
-        obligatorioCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        obligatorioCheckbox.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         obligatorioCheckbox.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         obligatorioCheckbox.setText("Obligatorio");
+        obligatorioCheckbox.setFocusPainted(false);
         chkCampoPanel.add(obligatorioCheckbox);
         chkCampoPanel.add(filler20);
 
-        valorDefectoToggle.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        valorDefectoToggle.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         valorDefectoToggle.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         valorDefectoToggle.setText("Valor por defecto");
+        valorDefectoToggle.setFocusPainted(false);
         valorDefectoToggle.addItemListener(this::valorDefectoToggleItemStateChanged);
         chkCampoPanel.add(valorDefectoToggle);
-        chkCampoPanel.add(filler10);
 
         formCampoNuevoPanel.add(chkCampoPanel);
+        formCampoNuevoPanel.add(filler3);
 
+        valorDefectoCamposPanel.setAlignmentX(0.0F);
         valorDefectoCamposPanel.setOpaque(false);
         valorDefectoCamposPanel.setLayout(
                 new javax.swing.BoxLayout(
                         valorDefectoCamposPanel, javax.swing.BoxLayout.LINE_AXIS));
-        valorDefectoCamposPanel.add(filler8);
 
-        valorDefectoLbl.setFont(new java.awt.Font("SansSerif", 1, 16)); // NOI18N
-        valorDefectoLbl.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        valorDefectoLbl.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        valorDefectoLbl.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         valorDefectoLbl.setText("Valor por defecto:");
+        valorDefectoLbl.setMaximumSize(new java.awt.Dimension(145, 34));
+        valorDefectoLbl.setMinimumSize(new java.awt.Dimension(145, 34));
+        valorDefectoLbl.setPreferredSize(new java.awt.Dimension(145, 34));
         valorDefectoCamposPanel.add(valorDefectoLbl);
-        valorDefectoCamposPanel.add(filler9);
 
-        valorDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 25));
-        valorDefectoField.setPreferredSize(new java.awt.Dimension(97, 25));
+        valorDefectoField.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        valorDefectoField.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        valorDefectoField.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        valorDefectoField.setCaretColor(PaletaColores.TEXTO_PRIMARIO.color());
+        valorDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 34));
+        valorDefectoField.setMinimumSize(new java.awt.Dimension(100, 34));
+        valorDefectoField.setPreferredSize(new java.awt.Dimension(200, 34));
         valorDefectoCamposPanel.add(valorDefectoField);
 
+        fechaDefectoField.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        fechaDefectoField.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         try {
             fechaDefectoField.setFormatterFactory(
                     new javax.swing.text.DefaultFormatterFactory(
@@ -285,7 +257,11 @@ public class NuevoCampoDialogo extends JDialog {
             ex.printStackTrace();
         }
         fechaDefectoField.setToolTipText("Formato:  YYYY-MM-DD");
-        fechaDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 25));
+        fechaDefectoField.setCaretColor(PaletaColores.TEXTO_PRIMARIO.color());
+        fechaDefectoField.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        fechaDefectoField.setMaximumSize(new java.awt.Dimension(2147483647, 34));
+        fechaDefectoField.setMinimumSize(new java.awt.Dimension(100, 34));
+        fechaDefectoField.setPreferredSize(new java.awt.Dimension(200, 34));
         fechaDefectoField.addFocusListener(
                 new java.awt.event.FocusAdapter() {
                     public void focusGained(java.awt.event.FocusEvent evt) {
@@ -294,49 +270,51 @@ public class NuevoCampoDialogo extends JDialog {
                 });
         valorDefectoCamposPanel.add(fechaDefectoField);
 
-        valorDefectoSpinner.setMaximumSize(new java.awt.Dimension(32767, 25));
-        valorDefectoSpinner.setMinimumSize(new java.awt.Dimension(64, 25));
-        valorDefectoSpinner.setPreferredSize(new java.awt.Dimension(64, 25));
+        valorDefectoSpinner.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        valorDefectoSpinner.setMaximumSize(new java.awt.Dimension(32767, 34));
+        valorDefectoSpinner.setMinimumSize(new java.awt.Dimension(80, 34));
+        valorDefectoSpinner.setPreferredSize(new java.awt.Dimension(90, 34));
         valorDefectoCamposPanel.add(valorDefectoSpinner);
 
-        valorDefectoCheckbox.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
+        valorDefectoCheckbox.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         valorDefectoCheckbox.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         valorDefectoCheckbox.setText("True");
+        valorDefectoCheckbox.setFocusPainted(false);
         valorDefectoCamposPanel.add(valorDefectoCheckbox);
-        valorDefectoCamposPanel.add(filler19);
 
         formCampoNuevoPanel.add(valorDefectoCamposPanel);
 
-        botonesCampoPanel.setOpaque(false);
-        botonesCampoPanel.setLayout(new java.awt.BorderLayout());
+        dialogPanelPadre.add(formCampoNuevoPanel, java.awt.BorderLayout.CENTER);
 
-        botonesCampoNuevoContenedor.setOpaque(false);
-        botonesCampoNuevoContenedor.setLayout(
-                new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 5, 15));
+        botonesCampoPanel.setBackground(PaletaColores.FONDO_PRIMARIO.color());
+        botonesCampoPanel.setBorder(
+                javax.swing.BorderFactory.createMatteBorder(
+                        1, 0, 0, 0, PaletaColores.BORDE_SUTIL.color()));
+        botonesCampoPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 12));
 
-        cancelarCampoNuevoBtn.setBackground(PaletaColores.ACENTO_SILENCIADO.color());
-        cancelarCampoNuevoBtn.setFont(new java.awt.Font("SansSerif", 1, 15)); // NOI18N
-        cancelarCampoNuevoBtn.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        cancelarCampoNuevoBtn.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        cancelarCampoNuevoBtn.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        cancelarCampoNuevoBtn.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         cancelarCampoNuevoBtn.setText("Cancelar");
         cancelarCampoNuevoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
         cancelarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        cancelarCampoNuevoBtn.setFocusPainted(false);
+        cancelarCampoNuevoBtn.setPreferredSize(new java.awt.Dimension(110, 34));
         cancelarCampoNuevoBtn.addActionListener(this::cancelarCampoNuevoBtnActionPerformed);
-        botonesCampoNuevoContenedor.add(cancelarCampoNuevoBtn);
+        botonesCampoPanel.add(cancelarCampoNuevoBtn);
 
         agregarCampoNuevoBtn.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
-        agregarCampoNuevoBtn.setFont(new java.awt.Font("SansSerif", 1, 15)); // NOI18N
+        agregarCampoNuevoBtn.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         agregarCampoNuevoBtn.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         agregarCampoNuevoBtn.setText("Agregar");
         agregarCampoNuevoBtn.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
         agregarCampoNuevoBtn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        agregarCampoNuevoBtn.setFocusPainted(false);
+        agregarCampoNuevoBtn.setPreferredSize(new java.awt.Dimension(110, 34));
         agregarCampoNuevoBtn.addActionListener(this::agregarCampoNuevoBtnActionPerformed);
-        botonesCampoNuevoContenedor.add(agregarCampoNuevoBtn);
+        botonesCampoPanel.add(agregarCampoNuevoBtn);
 
-        botonesCampoPanel.add(botonesCampoNuevoContenedor, java.awt.BorderLayout.LINE_END);
-
-        formCampoNuevoPanel.add(botonesCampoPanel);
-
-        dialogPanelPadre.add(formCampoNuevoPanel, java.awt.BorderLayout.CENTER);
+        dialogPanelPadre.add(botonesCampoPanel, java.awt.BorderLayout.PAGE_END);
 
         getContentPane().add(dialogPanelPadre, java.awt.BorderLayout.CENTER);
 
@@ -397,8 +375,7 @@ public class NuevoCampoDialogo extends JDialog {
             }
         }
         try {
-            ventanaPadre
-                    .obtenerControlador()
+            padre.obtenerControlador()
                     .crearCampo(
                             nombreCampo,
                             tipoSeleccionado,
@@ -406,13 +383,13 @@ public class NuevoCampoDialogo extends JDialog {
                             obligatorio,
                             valorPredeterminado,
                             llavePrimariaCheckbox.isSelected());
-            MensajesUI.info(ventanaPadre, "Campo creado exitosamente");
+            MensajesUI.info(padre, "Campo creado exitosamente");
             dispose();
             resetearFormulario();
-            ventanaPadre.actualizarTablaCampos();
-            ventanaPadre.actualizarTituloApp();
+            padre.actualizarTablaCampos();
+            padre.actualizarTituloApp();
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            MensajesUI.error(ventanaPadre, "Error al crear el campo: " + ex.getMessage());
+            MensajesUI.error(padre, "Error al crear el campo: " + ex.getMessage());
         }
     } // GEN-LAST:event_agregarCampoNuevoBtnActionPerformed
 
@@ -441,6 +418,7 @@ public class NuevoCampoDialogo extends JDialog {
     private void alternarComponentesPorTipoCampo() {
         TipoCampo campoSeleccionado = (TipoCampo) tipoCampoCombo.getSelectedItem();
         boolean esTexto = campoSeleccionado == TipoCampo.TEXTO;
+        filler4.setVisible(esTexto);
         longitudCampoTextoLbl.setVisible(esTexto);
         longitudCampoSpinner.setVisible(esTexto);
 
@@ -458,6 +436,9 @@ public class NuevoCampoDialogo extends JDialog {
                             ? enteroModeloSpinner
                             : decimalModeloSpinner);
         }
+        formCampoNuevoPanel.revalidate();
+        formCampoNuevoPanel.repaint();
+        pack();
     }
 
     private void iniciarModelosNumericos() {
@@ -469,28 +450,18 @@ public class NuevoCampoDialogo extends JDialog {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton agregarCampoNuevoBtn;
-    private javax.swing.JPanel botonesCampoNuevoContenedor;
     private javax.swing.JPanel botonesCampoPanel;
     private javax.swing.JLabel campoNuevoNombreLbl;
     private javax.swing.JButton cancelarCampoNuevoBtn;
     private javax.swing.JPanel chkCampoPanel;
     private javax.swing.JPanel dialogPanelPadre;
     private javax.swing.JFormattedTextField fechaDefectoField;
-    private javax.swing.Box.Filler filler10;
-    private javax.swing.Box.Filler filler14;
-    private javax.swing.Box.Filler filler15;
-    private javax.swing.Box.Filler filler16;
+    private javax.swing.Box.Filler filler1;
     private javax.swing.Box.Filler filler17;
-    private javax.swing.Box.Filler filler18;
-    private javax.swing.Box.Filler filler19;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler20;
     private javax.swing.Box.Filler filler3;
     private javax.swing.Box.Filler filler4;
-    private javax.swing.Box.Filler filler6;
-    private javax.swing.Box.Filler filler7;
-    private javax.swing.Box.Filler filler8;
-    private javax.swing.Box.Filler filler9;
     private javax.swing.JPanel formCampoNuevoPanel;
     private javax.swing.JCheckBox llavePrimariaCheckbox;
     private javax.swing.JSpinner longitudCampoSpinner;
