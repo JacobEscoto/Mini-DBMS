@@ -2,6 +2,7 @@ package com.minidbms.controlador;
 
 import com.minidbms.almacen.ArchivoDatos;
 import com.minidbms.almacen.CodificadorRegistro;
+import com.minidbms.almacen.Importador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
@@ -115,7 +116,6 @@ public class Controlador {
                             + " registros");
         }
 
-        List<Campo> camposAnteriores = new ArrayList(metadata.obtenerCampos());
         metadata.agregarCampo(
                 nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
 
@@ -209,6 +209,24 @@ public class Controlador {
             throws IOException {
         exigirArchivoAbierto();
         return archivoDatos.busquedaSecuencial(criterio, coincideExacto, metadata.obtenerCampos());
+    }
+
+    public int importarRegistros(File archivo) throws IOException, RegistroInvalidoException {
+        exigirArchivoAbierto();
+        if (archivo == null || !archivo.exists()) {
+            throw new IllegalArgumentException("El archivo seleccionado no existe");
+        }
+        String nombre = archivo.getName().toLowerCase();
+        int cantidadInsertados;
+
+        if (nombre.endsWith(".csv")) {
+            cantidadInsertados = Importador.cargarCsv(archivo, archivoDatos, metadata);
+        } else {
+            throw new IllegalArgumentException("Formato no aceptado. Utilizar archivos .csv");
+        }
+
+        guardar();
+        return cantidadInsertados;
     }
 
     private Registro construirRegistroDesdeTexto(List<String> entradasTexto)
