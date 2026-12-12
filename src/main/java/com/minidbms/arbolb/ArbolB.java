@@ -87,6 +87,19 @@ public class ArbolB {
         }
     }
 
+    private void recorrer(NodoB nodo) {
+        int i;
+        for (i = 0; i < nodo.obtenerCantidadLlaves(); i++) {
+            if (!nodo.esHoja()) {
+                recorrer(nodo.obtenerHijos()[i]);
+            }
+            System.out.println(nodo.obtenerLlaves()[i] + " ");
+        }
+        if (!nodo.esHoja()) {
+            recorrer(nodo.obtenerHijos()[i]);
+        }
+    }
+
     private int buscarEnNodo(NodoB nodo, int k) {
         int i = 0;
         while (i < nodo.obtenerCantidadLlaves() && k > nodo.obtenerLlaves()[i]) {
@@ -303,16 +316,14 @@ public class ArbolB {
         }
     }
 
-    private void recorrer(NodoB nodo) {
-        int i;
-        for (i = 0; i < nodo.obtenerCantidadLlaves(); i++) {
-            if (!nodo.esHoja()) {
-                recorrer(nodo.obtenerHijos()[i]);
-            }
-            System.out.println(nodo.obtenerLlaves()[i] + " ");
+    public void imprimirArbol() {
+        if (raiz == null) {
+            System.out.println("El árbol está vacío.");
+            return;
         }
-        if (!nodo.esHoja()) {
-            recorrer(nodo.obtenerHijos()[i]);
-        }
+
+        System.out.println("**************************************");
+        raiz.imprimirEstructura(0);
+        System.out.println("**************************************");
     }
 }
