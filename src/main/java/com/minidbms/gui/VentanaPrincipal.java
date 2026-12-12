@@ -3,7 +3,9 @@ package com.minidbms.gui;
 import com.minidbms.controlador.Controlador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
-import com.minidbms.gui.dialogos.NuevoCampoDialogo;
+import com.minidbms.excepcion.RegistroInvalidoException;
+import com.minidbms.gui.dialogos.CampoDialogo;
+import com.minidbms.gui.dialogos.RegistroDialogo;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
@@ -557,9 +559,13 @@ public class VentanaPrincipal extends JFrame {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void btnInsertarRegistroActionPerformed(ActionEvent evt) {
-        // TODO add your handling code here:
-    }
+    private void btnInsertarRegistroActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnInsertarRegistroActionPerformed
+        List<Campo> campos = controlador.obtenerMetadata().obtenerCampos();
+        RegistroDialogo dialogo = new RegistroDialogo(this, true);
+        dialogo.pack();
+        dialogo.setVisible(true);
+    } // GEN-LAST:event_btnInsertarRegistroActionPerformed
 
     private void btnModificarRegistroActionPerformed(ActionEvent evt) {
         // TODO add your handling code here:
@@ -627,6 +633,8 @@ public class VentanaPrincipal extends JFrame {
             MensajesUI.info(this, "Campo borrado correctamente");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(this, ex.getMessage());
+        } catch (IOException | ArchivoInvalidoException | RegistroInvalidoException ex) {
+            MensajesUI.error(this, "Error al eliminar campo: " + ex.getMessage());
         }
     }
 
@@ -635,7 +643,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void btnAgregarCampoActionPerformed(ActionEvent evt) {
-        NuevoCampoDialogo dialogo = new NuevoCampoDialogo(this, true);
+        CampoDialogo dialogo = new CampoDialogo(this, true);
         dialogo.setLocationRelativeTo(this);
         dialogo.setVisible(true);
     }
@@ -645,7 +653,7 @@ public class VentanaPrincipal extends JFrame {
         if (campo == null) {
             return;
         }
-        NuevoCampoDialogo dlg = new NuevoCampoDialogo(this, true, campo);
+        CampoDialogo dlg = new CampoDialogo(this, true, campo);
         dlg.setVisible(true);
     }
 
