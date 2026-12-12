@@ -54,6 +54,10 @@ public class Registro {
         this.activo = activo;
     }
 
+    public int obtenerCantidadCampos() {
+        return valores.length;
+    }
+
     public Object[] obtenerValores() {
         return valores.clone();
     }

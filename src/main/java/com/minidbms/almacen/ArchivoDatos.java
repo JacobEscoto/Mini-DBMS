@@ -121,6 +121,64 @@ public class ArchivoDatos {
         return offsetDest;
     }
 
+    public long modificar(Registro registro, long offsetActual, Metadata metadata)
+            throws IOException, RegistroInvalidoException {
+        verificarAbierto();
+        if (registro == null) {
+            throw new IllegalArgumentException("El registro no puede ser nulo");
+        }
+        if (metadata == null) {
+            throw new IllegalArgumentException("La metadata no puede ser nula");
+        }
+
+        List<Campo> campos = metadata.obtenerCampos();
+        Registro registroActual = leerEnOffset(offsetActual, campos);
+        if (!registroActual.esActivo()) {
+            throw new IllegalStateException("No se puede modificar un registro eliminado");
+        }
+
+        availList.establecerTamanioMinimoHueco(metadata.obtenerTamanioMinimoHueco());
+        registro.establecerActivo(true);
+        int tamanioNuevo =
+                Math.max(
+                        CodificadorRegistro.calcularTamanioMinimo(registro, campos),
+                        Hueco.TAMANIO_MIN_ESTRUCTURA);
+        int tamanioActual = registroActual.obtenerLongitudTotal();
+
+        if (tamanioNuevo <= tamanioActual) {
+            int sobrante = tamanioActual - tamanioNuevo;
+            int tamanioFinal =
+                    sobrante >= availList.obtenerTamanioMinimoHueco()
+                            ? tamanioNuevo
+                            : tamanioActual;
+            byte[] bloqueBytes = CodificadorRegistro.codificar(registro, campos, tamanioFinal);
+
+            raf.seek(offsetActual);
+            raf.write(bloqueBytes);
+            registro.establecerOffset(offsetActual);
+
+            if (tamanioFinal < tamanioActual) {
+                availList.liberarBloque(offsetActual + tamanioFinal, tamanioActual - tamanioFinal);
+            }
+            sincronizarMetadata(metadata);
+            return offsetActual;
+        }
+
+        Reserva reserva =
+                availList.reservarBloque(tamanioNuevo, metadata.obtenerPoliticaReutilizacion());
+        long nuevoOffset = reserva == null ? raf.length() : reserva.offset();
+        int tamanioFinal = reserva == null ? tamanioNuevo : reserva.tamanioBloque();
+        byte[] bloqueBytes = CodificadorRegistro.codificar(registro, campos, tamanioFinal);
+
+        raf.seek(nuevoOffset);
+        raf.write(bloqueBytes);
+        registro.establecerOffset(nuevoOffset);
+
+        availList.liberarBloque(offsetActual, tamanioActual);
+        sincronizarMetadata(metadata);
+        return nuevoOffset;
+    }
+
     // Elimina registro y fusiona los bloques en la Avail List
     public void eliminar(long offset, Metadata metadata) throws IOException {
         verificarAbierto();

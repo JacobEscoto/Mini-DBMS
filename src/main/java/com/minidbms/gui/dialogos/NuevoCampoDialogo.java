@@ -1,11 +1,14 @@
 package com.minidbms.gui.dialogos;
 
 import com.minidbms.controlador.Controlador;
+import com.minidbms.excepcion.ArchivoInvalidoException;
+import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.gui.VentanaPrincipal;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.TipoCampo;
+import java.io.IOException;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JDialog;
@@ -159,7 +162,7 @@ public class NuevoCampoDialogo extends JDialog {
             padre.actualizarTablaCampos();
             padre.actualizarEstadoPestanias();
             padre.actualizarTituloApp();
-        } catch (IllegalArgumentException | IllegalStateException ex) {
+        } catch (IOException | ArchivoInvalidoException | RegistroInvalidoException ex) {
             MensajesUI.error(padre, "Error al crear el campo: " + ex.getMessage());
         }
     }

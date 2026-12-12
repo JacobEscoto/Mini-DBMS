@@ -103,6 +103,10 @@ public class Metadata {
     }
 
     public void agregarCampo(Campo campo) {
+        agregarCampo(campo, false);
+    }
+
+    public void agregarCampo(Campo campo, boolean esLlavePrimaria) {
         if (campo == null) {
             throw new IllegalArgumentException("El campo no debe ser nulo");
         }
@@ -112,9 +116,15 @@ public class Metadata {
         if (!esNombreUnico(campo.obtenerNombre())) {
             throw new CampoDuplicadoException(nombreArchivo, campo.obtenerNombre());
         }
+        if (esLlavePrimaria && llavePrimariaId != -1 && llavePrimariaId != campo.obtenerId()) {
+            throw new IllegalStateException("Ya existe una llave primaria definida");
+        }
         campos.add(campo);
         if (siguienteCampoId <= campo.obtenerId()) {
             siguienteCampoId = campo.obtenerId() + 1;
+        }
+        if (esLlavePrimaria) {
+            establecerLlavePrimaria(campo.obtenerId());
         }
     }
 
@@ -503,7 +513,7 @@ public class Metadata {
 
             int politicaOrd = dis.readByte();
             PoliticaReutilizacion[] politicas = PoliticaReutilizacion.values();
-            if (politicaOrd < 0 || politicaOrd > politicas.length) {
+            if (politicaOrd < 0 || politicaOrd >= politicas.length) {
                 throw new ArchivoInvalidoException("Política de reutilización no válida");
             }
             metadata.establecerPoliticaReutilizacion(politicas[politicaOrd]);
