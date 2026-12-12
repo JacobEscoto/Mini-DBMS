@@ -278,7 +278,6 @@ public class CampoDialogo extends JDialog {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setFont(new java.awt.Font("SansSerif", 0, 10)); // NOI18N
-        setUndecorated(true);
 
         dialogPanelPadre.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
         dialogPanelPadre.setLayout(new java.awt.BorderLayout());

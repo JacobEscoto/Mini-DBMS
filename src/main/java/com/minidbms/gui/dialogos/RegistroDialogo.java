@@ -1,26 +1,59 @@
 package com.minidbms.gui.dialogos;
 
+import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.gui.VentanaPrincipal;
+import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
+import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.Registro;
+import com.minidbms.modelo.TipoCampo;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.event.ActionEvent;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 
 /** Dialogo para insertar y modificar Registro */
 public class RegistroDialogo extends JDialog {
 
     private final VentanaPrincipal padre;
     private final Registro registroEditar;
+    private final List<Campo> campos = new ArrayList();
+    private final List<JComponent> controles = new ArrayList();
 
-    public RegistroDialogo(VentanaPrincipal padre, boolean modal) {
-        this(padre, modal, null);
+    private boolean guardado = false;
+    private List<String> valoresGuardados = new ArrayList();
+
+    public RegistroDialogo(VentanaPrincipal padre, boolean modal, Metadata metadata) {
+        this(padre, modal, metadata, null);
     }
 
     // Constructor para editar registro
-    public RegistroDialogo(VentanaPrincipal padre, boolean modal, Registro registroEditar) {
+    public RegistroDialogo(
+            VentanaPrincipal padre, boolean modal, Metadata metadata, Registro registroEditar) {
         super(padre, modal);
         this.padre = padre;
         this.registroEditar = registroEditar;
         initComponents();
+
+        if (registroEditar != null) {
+            lblTituloDialogo.setText("Editar Registro");
+        } else {
+            lblTituloDialogo.setText("Nuevo Registro");
+        }
+
+        construirFormulario(metadata);
 
         pack();
         setLocationRelativeTo(padre);
@@ -38,10 +71,10 @@ public class RegistroDialogo extends JDialog {
         lblTituloDialogo = new javax.swing.JLabel();
         panelBotonesDialogo = new javax.swing.JPanel();
         btnCancelar = new javax.swing.JButton();
-        jButton1 = new javax.swing.JButton();
+        btnGuardar = new javax.swing.JButton();
+        scrollForm = new javax.swing.JScrollPane();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setUndecorated(true);
 
         panelTituloDialogo.setBackground(PaletaColores.FONDO_PRIMARIO.color());
         panelTituloDialogo.setBorder(
@@ -71,28 +104,185 @@ public class RegistroDialogo extends JDialog {
         btnCancelar.addActionListener(this::btnCancelarActionPerformed);
         panelBotonesDialogo.add(btnCancelar);
 
-        jButton1.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
-        jButton1.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
-        jButton1.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        jButton1.setText("Guardar");
-        jButton1.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        panelBotonesDialogo.add(jButton1);
+        btnGuardar.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
+        btnGuardar.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        btnGuardar.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnGuardar.setText("Guardar");
+        btnGuardar.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
+        btnGuardar.addActionListener(this::btnGuardarActionPerformed);
+        panelBotonesDialogo.add(btnGuardar);
 
         getContentPane().add(panelBotonesDialogo, java.awt.BorderLayout.PAGE_END);
+        getContentPane().add(scrollForm, java.awt.BorderLayout.CENTER);
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void btnCancelarActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnCancelarActionPerformed
+    private void btnCancelarActionPerformed(ActionEvent evt) {
+        guardado = false;
         dispose();
-    } // GEN-LAST:event_btnCancelarActionPerformed
+    }
+
+    private void btnGuardarActionPerformed(ActionEvent evt) {
+        List<String> valores = new ArrayList();
+
+        for (int i = 0; i < campos.size(); i++) {
+            Campo campo = campos.get(i);
+            JComponent control = controles.get(i);
+            String texto;
+
+            switch (control) {
+                case JTextField txtField -> texto = txtField.getText();
+                case JComboBox cBox -> {
+                    Object seleccionado = cBox.getSelectedItem();
+                    texto = seleccionado == null ? "" : seleccionado.toString();
+                }
+                default -> texto = "";
+            }
+
+            if (texto.isBlank()) {
+                String defecto = campo.obtenerValorPredeterminado();
+                if (defecto != null && !defecto.isBlank()) {
+                    texto = defecto;
+                }
+            }
+
+            if (texto.isBlank() && campo.esObligatorio()) {
+                MensajesUI.error(padre, "El campo " + campo.obtenerNombre() + " es obligatorio");
+                return;
+            }
+
+            if (!texto.isBlank()) {
+                if (campo.obtenerTipo() == TipoCampo.TEXTO
+                        && texto.length() > campo.obtenerLongitudMaxima()) {
+                    MensajesUI.error(
+                            padre,
+                            "El campo "
+                                    + campo.obtenerNombre()
+                                    + " excede la longitud máxima permitida de "
+                                    + campo.obtenerLongitudMaxima()
+                                    + " caracteres");
+                    return;
+                }
+
+                try {
+                    CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), texto);
+                } catch (RuntimeException ex) {
+
+                    return;
+                }
+            }
+
+            valores.add(texto);
+        }
+
+        this.valoresGuardados = valores;
+        this.guardado = true;
+        dispose();
+    }
+
+    private void construirFormulario(Metadata metadata) {
+        campos.clear();
+        controles.clear();
+
+        List<Campo> listaCampos = metadata.obtenerCampos();
+        JPanel panelCampos = new JPanel(new GridBagLayout());
+        panelCampos.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
+        panelCampos.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(6, 6, 6, 6);
+        gbc.anchor = GridBagConstraints.WEST;
+
+        for (int i = 0; i < listaCampos.size(); i++) {
+            Campo campo = listaCampos.get(i);
+            Object valorInicial = null;
+            if (registroEditar != null) {
+                valorInicial = registroEditar.obtenerValor(i);
+            } else if (campo.obtenerValorPredeterminado() != null
+                    && !campo.obtenerValorPredeterminado().isBlank()) {
+                valorInicial = campo.obtenerValorPredeterminado();
+            }
+
+            JLabel etiqueta = new JLabel();
+            etiqueta.setText(
+                    campo.obtenerNombre()
+                            + " ("
+                            + campo.obtenerTipo().name().toLowerCase()
+                            + (campo.obtenerTipo() == TipoCampo.TEXTO
+                                    ? "[" + campo.obtenerLongitudMaxima() + "]"
+                                    : "")
+                            + ")");
+            etiqueta.setFont(new Font("SansSerif", Font.BOLD, 13));
+            etiqueta.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+
+            gbc.gridx = 0;
+            gbc.gridy = i;
+            gbc.weightx = 0.0;
+            gbc.fill = GridBagConstraints.NONE;
+            panelCampos.add(etiqueta, gbc);
+
+            JComponent control = construirComponente(campo, valorInicial);
+            gbc.gridx = 1;
+            gbc.gridy = i;
+            gbc.weightx = 1.0;
+            gbc.fill = GridBagConstraints.HORIZONTAL;
+            panelCampos.add(control, gbc);
+
+            campos.add(campo);
+            controles.add(control);
+        }
+
+        scrollForm.setViewportView(panelCampos);
+        scrollForm.setBorder(null);
+        scrollForm.getViewport().setBackground(PaletaColores.FONDO_PRIMARIO.color());
+    }
+
+    private JComponent construirComponente(Campo campo, Object valorInicial) {
+        if (campo.obtenerTipo() == TipoCampo.BOOLEANO) {
+            JComboBox combo;
+            if (campo.esObligatorio()) {
+                combo = new JComboBox(new String[] {"true", "false"});
+            } else {
+                combo = new JComboBox(new String[] {"", "true", "false"});
+            }
+            combo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            combo.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+            combo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+            combo.setPreferredSize(new Dimension(220, 35));
+
+            if (valorInicial != null) {
+                combo.setSelectedItem(valorInicial.toString().toLowerCase());
+            }
+            return combo;
+        }
+
+        JTextField txtCampo = new JTextField();
+        txtCampo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        txtCampo.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        txtCampo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        txtCampo.setPreferredSize(new Dimension(220, 35));
+
+        if (valorInicial != null) {
+            txtCampo.setText(valorInicial.toString());
+        }
+        return txtCampo;
+    }
+
+    public boolean fueGuardado() {
+        return guardado;
+    }
+
+    public List<String> obtenerValoresGuardados() {
+        return valoresGuardados;
+    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCancelar;
-    private javax.swing.JButton jButton1;
+    private javax.swing.JButton btnGuardar;
     private javax.swing.JLabel lblTituloDialogo;
     private javax.swing.JPanel panelBotonesDialogo;
     private javax.swing.JPanel panelTituloDialogo;
+    private javax.swing.JScrollPane scrollForm;
     // End of variables declaration//GEN-END:variables
 }
