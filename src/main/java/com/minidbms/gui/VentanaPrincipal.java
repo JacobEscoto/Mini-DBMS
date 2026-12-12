@@ -39,6 +39,7 @@ public class VentanaPrincipal extends JFrame {
     private final Controlador controlador;
 
     private static final String NOMBRE_APLICACION = "Mini DBMS";
+    private static final int TAMANIO_PAGINA = 10;
 
     private final DefaultTableModel modeloCampos =
             new DefaultTableModel() {
@@ -149,9 +150,8 @@ public class VentanaPrincipal extends JFrame {
         btnPaginaPrev = new javax.swing.JButton();
         lblPaginacion = new javax.swing.JLabel();
         btnPaginaSig = new javax.swing.JButton();
-        panelPaginacionDer = new javax.swing.JPanel();
-        lblRegistrosPorPagina = new javax.swing.JLabel();
-        cbTamanioPagina = new javax.swing.JComboBox<>();
+        panelExtraOperacionesRegistro = new javax.swing.JPanel();
+        btncargarCsv = new javax.swing.JButton();
         menubar = new javax.swing.JMenuBar();
         menuArchivo = new javax.swing.JMenu();
         crearArchivoMItem = new javax.swing.JMenuItem();
@@ -402,6 +402,7 @@ public class VentanaPrincipal extends JFrame {
         btnBuscarRegistro.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 15, 4, 15));
         btnBuscarRegistro.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnBuscarRegistro.setPreferredSize(new java.awt.Dimension(80, 30));
+        btnBuscarRegistro.addActionListener(this::btnBuscarRegistroActionPerformed);
         panelBuscadorRegistros.add(btnBuscarRegistro);
 
         panelAccionesRegistro.add(panelBuscadorRegistros, java.awt.BorderLayout.CENTER);
@@ -473,22 +474,18 @@ public class VentanaPrincipal extends JFrame {
 
         panelPaginacionRegistros.add(panelPaginacionIzq, java.awt.BorderLayout.WEST);
 
-        panelPaginacionDer.setOpaque(false);
-        panelPaginacionDer.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 5, 0));
+        panelExtraOperacionesRegistro.setOpaque(false);
+        panelExtraOperacionesRegistro.setLayout(
+                new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
 
-        lblRegistrosPorPagina.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        lblRegistrosPorPagina.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        lblRegistrosPorPagina.setText("Registros por página:");
-        panelPaginacionDer.add(lblRegistrosPorPagina);
+        btncargarCsv.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
+        btncargarCsv.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        btncargarCsv.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btncargarCsv.setText("Cargar Archivo CSV");
+        btncargarCsv.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelExtraOperacionesRegistro.add(btncargarCsv);
 
-        cbTamanioPagina.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
-        cbTamanioPagina.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        cbTamanioPagina.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        cbTamanioPagina.setModel(
-                new javax.swing.DefaultComboBoxModel<>(new String[] {"10", "25", "50", "100"}));
-        panelPaginacionDer.add(cbTamanioPagina);
-
-        panelPaginacionRegistros.add(panelPaginacionDer, java.awt.BorderLayout.EAST);
+        panelPaginacionRegistros.add(panelExtraOperacionesRegistro, java.awt.BorderLayout.EAST);
 
         panelRegistros.add(panelPaginacionRegistros, java.awt.BorderLayout.PAGE_END);
 
@@ -561,6 +558,26 @@ public class VentanaPrincipal extends JFrame {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
+    private void btnBuscarRegistroActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnBuscarRegistroActionPerformed
+        String textoBusqueda = txtBuscadorRegistros.getText();
+        if (textoBusqueda == null || textoBusqueda.isBlank()) {
+            MensajesUI.error(this, "Debe escribir un valor a buscar en el campo de busqueda");
+            txtBuscadorRegistros.requestFocus();
+            return;
+        }
+        try {
+            List<Registro> resultadoBusqueda =
+                    controlador.buscarRegistros(textoBusqueda.trim(), false);
+            mostrarResultadosBusqueda(resultadoBusqueda);
+            if (resultadoBusqueda.isEmpty()) {
+                MensajesUI.info(this, "No se encontraron registros que coincidan con la busqueda");
+            }
+        } catch (IOException | IllegalStateException ex) {
+            MensajesUI.error(this, "Error al buscar registro: " + ex.getMessage());
+        }
+    } // GEN-LAST:event_btnBuscarRegistroActionPerformed
+
     private void btnInsertarRegistroActionPerformed(ActionEvent evt) {
         RegistroDialogo dialogo = new RegistroDialogo(this, true, controlador.obtenerMetadata());
         dialogo.setVisible(true);
@@ -626,9 +643,8 @@ public class VentanaPrincipal extends JFrame {
 
             actualizarEstadoPestanias();
 
-            int tamanioPagina = Integer.parseInt((String) cbTamanioPagina.getSelectedItem());
             int totalActivos = controlador.obtenerMetadata().obtenerRegistrosActivos();
-            int totalPaginas = Math.max(1, (int) Math.ceil((double) totalActivos / tamanioPagina));
+            int totalPaginas = Math.max(1, (int) Math.ceil((double) totalActivos / TAMANIO_PAGINA));
             int paginaDestino = Math.min(paginaActual, totalPaginas);
 
             cargarPaginaRegistros(paginaDestino);
@@ -774,6 +790,23 @@ public class VentanaPrincipal extends JFrame {
                         campo.obtenerValorPredeterminado(),
                         controlador.obtenerLlaveForaneaCampo(campo.obtenerId())
                     });
+        }
+    }
+
+    private void mostrarResultadosBusqueda(List<Registro> resultado) {
+        registrosPagina = resultado;
+        DefaultTableModel modelo = (DefaultTableModel) tablaRegistros.getModel();
+        modelo.setRowCount(0);
+
+        List<Campo> campos = controlador.listarCampos();
+        for (int i = 0; i < resultado.size(); i++) {
+            Registro registro = resultado.get(i);
+            Object[] fila = new Object[campos.size()];
+            for (int j = 0; j < campos.size(); j++) {
+                Object valor = registro.obtenerValor(j);
+                fila[j] = (valor == null) ? "" : valor.toString();
+            }
+            modelo.addRow(fila);
         }
     }
 
@@ -944,8 +977,7 @@ public class VentanaPrincipal extends JFrame {
         }
 
         try {
-            int tamanioPagina = Integer.parseInt((String) cbTamanioPagina.getSelectedItem());
-            registrosPagina = controlador.obtenerPaginaRegistros(numPagina, tamanioPagina);
+            registrosPagina = controlador.obtenerPaginaRegistros(numPagina, TAMANIO_PAGINA);
             this.paginaActual = numPagina;
 
             for (Registro registro : registrosPagina) {
@@ -958,7 +990,7 @@ public class VentanaPrincipal extends JFrame {
             }
 
             int totalActivos = controlador.obtenerMetadata().obtenerRegistrosActivos();
-            int totalPaginas = Math.max(1, (int) Math.ceil((double) totalActivos / tamanioPagina));
+            int totalPaginas = Math.max(1, (int) Math.ceil((double) totalActivos / TAMANIO_PAGINA));
             lblPaginacion.setText(
                     "Página "
                             + paginaActual
@@ -1037,7 +1069,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton btnNuevoArchivo;
     private javax.swing.JButton btnPaginaPrev;
     private javax.swing.JButton btnPaginaSig;
-    private javax.swing.JComboBox<String> cbTamanioPagina;
+    private javax.swing.JButton btncargarCsv;
     private javax.swing.JMenuItem cerrarArchivoMItem;
     private javax.swing.JMenuItem crearArchivoMItem;
     private javax.swing.JMenuItem exportarJsonMItem;
@@ -1048,7 +1080,6 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JLabel lblBuscarRegistro;
     private javax.swing.JLabel lblPaginacion;
     private javax.swing.JLabel lblPortadaIcono;
-    private javax.swing.JLabel lblRegistrosPorPagina;
     private javax.swing.JMenu menuArchivo;
     private javax.swing.JMenu menuExportacion;
     private javax.swing.JMenu menuHerramientas;
@@ -1059,10 +1090,10 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JPanel panelBotonesIzquierdaRegistros;
     private javax.swing.JPanel panelBuscadorRegistros;
     private javax.swing.JPanel panelCampos;
+    private javax.swing.JPanel panelExtraOperacionesRegistro;
     private javax.swing.JPanel panelIconoPortada;
     private javax.swing.JPanel panelOperaciones;
     private javax.swing.JPanel panelPadre;
-    private javax.swing.JPanel panelPaginacionDer;
     private javax.swing.JPanel panelPaginacionIzq;
     private javax.swing.JPanel panelPaginacionRegistros;
     private javax.swing.JTabbedPane panelPestanias;

@@ -62,19 +62,26 @@ public class AvailList {
         return cantidadHuecos;
     }
 
+    // Recorrer el Avail List en disco sin cargar todo a la memoria
     public final void calcularHuecosYBytesLibres() throws IOException {
         if (raf.length() < POS_INICIO_AVAIL_LIST + Long.BYTES) {
             this.bytesLibres = 0L;
             this.cantidadHuecos = 0;
             return;
         }
-        List<Hueco> huecos = listarHuecos();
+
         long totalBytes = 0L;
-        for (Hueco hueco : huecos) {
+        int totalHuecos = 0;
+        long actual = leerInicio();
+
+        while (actual != Hueco.NULO) {
+            Hueco hueco = leerHueco(actual);
             totalBytes += hueco.tamanio();
+            totalHuecos++;
+            actual = hueco.siguiente();
         }
         this.bytesLibres = totalBytes;
-        this.cantidadHuecos = huecos.size();
+        this.cantidadHuecos = totalHuecos;
     }
 
     public long leerInicio() throws IOException {

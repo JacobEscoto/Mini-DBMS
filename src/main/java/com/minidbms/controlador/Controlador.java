@@ -205,6 +205,12 @@ public class Controlador {
         guardar();
     }
 
+    public List<Registro> buscarRegistros(String criterio, boolean coincideExacto)
+            throws IOException {
+        exigirArchivoAbierto();
+        return archivoDatos.busquedaSecuencial(criterio, coincideExacto, metadata.obtenerCampos());
+    }
+
     private Registro construirRegistroDesdeTexto(List<String> entradasTexto)
             throws RegistroInvalidoException {
         List<Campo> campos = metadata.obtenerCampos();
