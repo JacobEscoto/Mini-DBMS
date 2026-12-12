@@ -40,7 +40,7 @@
 
       <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
       <SubComponents>
-        <Container class="javax.swing.JPanel" name="tituloCampoNuevoDialogPanel">
+        <Container class="javax.swing.JPanel" name="panelTituloDialogo">
           <Properties>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
               <Connection code="PaletaColores.FONDO_PRIMARIO.color()" type="code"/>
@@ -61,7 +61,7 @@
 
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
           <SubComponents>
-            <Component class="javax.swing.JLabel" name="tituloCampoNuevoLbl">
+            <Component class="javax.swing.JLabel" name="lblTituloDialogo">
               <Properties>
                 <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                   <Font name="SansSerif" size="16" style="1"/>
@@ -84,7 +84,7 @@
             </Component>
           </SubComponents>
         </Container>
-        <Container class="javax.swing.JPanel" name="formCampoNuevoPanel">
+        <Container class="javax.swing.JPanel" name="panelFormulario">
           <Properties>
             <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
               <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
@@ -103,7 +103,7 @@
             <Property name="axis" type="int" value="1"/>
           </Layout>
           <SubComponents>
-            <Container class="javax.swing.JPanel" name="nombreCampoPanel">
+            <Container class="javax.swing.JPanel" name="panelNombre">
               <Properties>
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                   <Connection code="PaletaColores.TEXTO_PRIMARIO.color()" type="code"/>
@@ -114,7 +114,7 @@
 
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBoxLayout"/>
               <SubComponents>
-                <Component class="javax.swing.JLabel" name="campoNuevoNombreLbl">
+                <Component class="javax.swing.JLabel" name="lblNombre">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="1"/>
@@ -134,7 +134,7 @@
                     </Property>
                   </Properties>
                 </Component>
-                <Component class="javax.swing.JTextField" name="nombreCampoInput">
+                <Component class="javax.swing.JTextField" name="txtNombre">
                   <Properties>
                     <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                       <Connection code="PaletaColores.FONDO_PESTANIAS.color()" type="code"/>
@@ -177,7 +177,7 @@
                 <AuxValue name="classDetails" type="java.lang.String" value="Box.Filler.VerticalStrut"/>
               </AuxValues>
             </Component>
-            <Container class="javax.swing.JPanel" name="tipoCampoPanel">
+            <Container class="javax.swing.JPanel" name="panelTipo">
               <Properties>
                 <Property name="alignmentX" type="float" value="0.0"/>
                 <Property name="opaque" type="boolean" value="false"/>
@@ -185,7 +185,7 @@
 
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBoxLayout"/>
               <SubComponents>
-                <Component class="javax.swing.JLabel" name="tipoCampoNuevoLbl">
+                <Component class="javax.swing.JLabel" name="lblTipo">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="1"/>
@@ -205,7 +205,7 @@
                     </Property>
                   </Properties>
                 </Component>
-                <Component class="javax.swing.JComboBox" name="tipoCampoCombo">
+                <Component class="javax.swing.JComboBox" name="comboTipo">
                   <Properties>
                     <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                       <Connection code="PaletaColores.FONDO_PESTANIAS.color()" type="code"/>
@@ -230,7 +230,7 @@
                     </Property>
                   </Properties>
                   <Events>
-                    <EventHandler event="itemStateChanged" listener="java.awt.event.ItemListener" parameters="java.awt.event.ItemEvent" handler="tipoCampoComboItemStateChanged"/>
+                    <EventHandler event="itemStateChanged" listener="java.awt.event.ItemListener" parameters="java.awt.event.ItemEvent" handler="comboTipoItemStateChanged"/>
                   </Events>
                   <AuxValues>
                     <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new javax.swing.JComboBox&lt;&gt;()"/>
@@ -253,7 +253,7 @@
                     <AuxValue name="classDetails" type="java.lang.String" value="Box.Filler.HorizontalStrut"/>
                   </AuxValues>
                 </Component>
-                <Component class="javax.swing.JLabel" name="longitudCampoTextoLbl">
+                <Component class="javax.swing.JLabel" name="lblLongitud">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="1"/>
@@ -273,7 +273,7 @@
                     </Property>
                   </Properties>
                 </Component>
-                <Component class="javax.swing.JSpinner" name="longitudCampoSpinner">
+                <Component class="javax.swing.JSpinner" name="spinnerLongitud">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="0"/>
@@ -311,7 +311,7 @@
                 <AuxValue name="classDetails" type="java.lang.String" value="Box.Filler.VerticalStrut"/>
               </AuxValues>
             </Component>
-            <Container class="javax.swing.JPanel" name="chkCampoPanel">
+            <Container class="javax.swing.JPanel" name="panelCheckboxes">
               <Properties>
                 <Property name="alignmentX" type="float" value="0.0"/>
                 <Property name="opaque" type="boolean" value="false"/>
@@ -319,7 +319,7 @@
 
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBoxLayout"/>
               <SubComponents>
-                <Component class="javax.swing.JCheckBox" name="llavePrimariaCheckbox">
+                <Component class="javax.swing.JCheckBox" name="cbPrimaria">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="0"/>
@@ -331,7 +331,7 @@
                     <Property name="focusPainted" type="boolean" value="false"/>
                   </Properties>
                   <Events>
-                    <EventHandler event="stateChanged" listener="javax.swing.event.ChangeListener" parameters="javax.swing.event.ChangeEvent" handler="llavePrimariaCheckboxStateChanged"/>
+                    <EventHandler event="stateChanged" listener="javax.swing.event.ChangeListener" parameters="javax.swing.event.ChangeEvent" handler="cbPrimariaStateChanged"/>
                   </Events>
                 </Component>
                 <Component class="javax.swing.Box$Filler" name="filler5">
@@ -350,7 +350,7 @@
                     <AuxValue name="classDetails" type="java.lang.String" value="Box.Filler.HorizontalStrut"/>
                   </AuxValues>
                 </Component>
-                <Component class="javax.swing.JCheckBox" name="obligatorioCheckbox">
+                <Component class="javax.swing.JCheckBox" name="cbObligatorio">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="0"/>
@@ -378,7 +378,7 @@
                     <AuxValue name="classDetails" type="java.lang.String" value="Box.Filler.HorizontalStrut"/>
                   </AuxValues>
                 </Component>
-                <Component class="javax.swing.JCheckBox" name="valorDefectoToggle">
+                <Component class="javax.swing.JCheckBox" name="cbValorDefecto">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="0"/>
@@ -390,7 +390,7 @@
                     <Property name="focusPainted" type="boolean" value="false"/>
                   </Properties>
                   <Events>
-                    <EventHandler event="itemStateChanged" listener="java.awt.event.ItemListener" parameters="java.awt.event.ItemEvent" handler="valorDefectoToggleItemStateChanged"/>
+                    <EventHandler event="itemStateChanged" listener="java.awt.event.ItemListener" parameters="java.awt.event.ItemEvent" handler="cbValorDefectoItemStateChanged"/>
                   </Events>
                 </Component>
               </SubComponents>
@@ -411,7 +411,7 @@
                 <AuxValue name="classDetails" type="java.lang.String" value="Box.Filler.VerticalStrut"/>
               </AuxValues>
             </Component>
-            <Container class="javax.swing.JPanel" name="valorDefectoCamposPanel">
+            <Container class="javax.swing.JPanel" name="panelValorDefault">
               <Properties>
                 <Property name="alignmentX" type="float" value="0.0"/>
                 <Property name="opaque" type="boolean" value="false"/>
@@ -419,7 +419,7 @@
 
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBoxLayout"/>
               <SubComponents>
-                <Component class="javax.swing.JLabel" name="valorDefectoLbl">
+                <Component class="javax.swing.JLabel" name="lblValorDefecto">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="1"/>
@@ -439,7 +439,7 @@
                     </Property>
                   </Properties>
                 </Component>
-                <Component class="javax.swing.JTextField" name="valorDefectoField">
+                <Component class="javax.swing.JTextField" name="txtValorDefecto">
                   <Properties>
                     <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                       <Connection code="PaletaColores.FONDO_PESTANIAS.color()" type="code"/>
@@ -464,7 +464,7 @@
                     </Property>
                   </Properties>
                 </Component>
-                <Component class="javax.swing.JFormattedTextField" name="fechaDefectoField">
+                <Component class="javax.swing.JFormattedTextField" name="fieldFechaDefecto">
                   <Properties>
                     <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                       <Connection code="PaletaColores.FONDO_PESTANIAS.color()" type="code"/>
@@ -493,10 +493,10 @@
                     </Property>
                   </Properties>
                   <Events>
-                    <EventHandler event="focusGained" listener="java.awt.event.FocusListener" parameters="java.awt.event.FocusEvent" handler="fechaDefectoFieldFocusGained"/>
+                    <EventHandler event="focusGained" listener="java.awt.event.FocusListener" parameters="java.awt.event.FocusEvent" handler="fieldFechaDefectoFocusGained"/>
                   </Events>
                 </Component>
-                <Component class="javax.swing.JSpinner" name="valorDefectoSpinner">
+                <Component class="javax.swing.JSpinner" name="spinnerValorDefecto">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="0"/>
@@ -512,7 +512,7 @@
                     </Property>
                   </Properties>
                 </Component>
-                <Component class="javax.swing.JCheckBox" name="valorDefectoCheckbox">
+                <Component class="javax.swing.JCheckBox" name="cbBooleanDefecto">
                   <Properties>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                       <Font name="SansSerif" size="13" style="0"/>
@@ -528,7 +528,7 @@
             </Container>
           </SubComponents>
         </Container>
-        <Container class="javax.swing.JPanel" name="botonesCampoPanel">
+        <Container class="javax.swing.JPanel" name="panelBotonesDialogo">
           <Properties>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
               <Connection code="PaletaColores.FONDO_PRIMARIO.color()" type="code"/>
@@ -553,7 +553,7 @@
             <Property name="verticalGap" type="int" value="12"/>
           </Layout>
           <SubComponents>
-            <Component class="javax.swing.JButton" name="cancelarCampoNuevoBtn">
+            <Component class="javax.swing.JButton" name="btnCancelar">
               <Properties>
                 <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                   <Connection code="PaletaColores.FONDO_PESTANIAS.color()" type="code"/>
@@ -579,10 +579,10 @@
                 </Property>
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="cancelarCampoNuevoBtnActionPerformed"/>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnCancelarActionPerformed"/>
               </Events>
             </Component>
-            <Component class="javax.swing.JButton" name="agregarCampoNuevoBtn">
+            <Component class="javax.swing.JButton" name="btnGuardar">
               <Properties>
                 <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                   <Connection code="PaletaColores.ACENTO_PRIMARIO.color()" type="code"/>
@@ -608,7 +608,7 @@
                 </Property>
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="agregarCampoNuevoBtnActionPerformed"/>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnGuardarActionPerformed"/>
               </Events>
             </Component>
           </SubComponents>

@@ -253,6 +253,35 @@ public class ArchivoDatos {
         return pagina;
     }
 
+    public List<Registro> busquedaSecuencial(
+            String criterio, boolean coincideExacto, List<Campo> campos) throws IOException {
+        verificarAbierto();
+
+        String filtro = criterio == null ? "" : criterio.trim().toLowerCase();
+        List<Registro> resultado = new ArrayList<>();
+        long offsetActual = TAMANIO_ENCABEZADO;
+
+        while (offsetActual < raf.length()) {
+            Registro registro = leerEnOffset(offsetActual, campos);
+            if (registro.esActivo()) {
+                for (int i = 0; i < campos.size(); i++) {
+                    Object valor = registro.obtenerValor(i);
+                    String textoValor = valor == null ? "" : valor.toString().trim().toLowerCase();
+                    boolean coincide =
+                            coincideExacto
+                                    ? textoValor.equals(filtro)
+                                    : textoValor.contains(filtro);
+                    if (coincide) {
+                        resultado.add(registro);
+                        break;
+                    }
+                }
+            }
+            offsetActual += registro.obtenerLongitudTotal();
+        }
+        return resultado;
+    }
+
     /**
      * Sincroniza la metadata con los valores recientes de cabeza de la avail list y bytes libres.
      */
