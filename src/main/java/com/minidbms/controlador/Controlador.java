@@ -10,6 +10,7 @@ import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Controlador {
@@ -21,6 +22,7 @@ public class Controlador {
 
     private static final String EXT_METADATA = ".mdbd";
 
+    // Gestión de archivos (crear, abrir, guardar y cerrar)
     public void crearArchivo(String nombre) throws IOException, ArchivoInvalidoException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
@@ -45,7 +47,7 @@ public class Controlador {
 
         if (!archivoMeta.createNewFile()) {
             throw new IllegalStateException(
-                    "El archivo" + archivoMeta.getName() + " ya existe en esta carpeta");
+                    "El archivo " + archivoMeta.getName() + " ya existe en esta carpeta");
         }
 
         File archivoDat = obtenerArchivoDat(archivoMeta, metadataTemp);
@@ -101,17 +103,40 @@ public class Controlador {
             int longitudMax,
             boolean obligatorio,
             String valorPredeterminado,
-            boolean llavePrimaria) {
+            boolean llavePrimaria)
+            throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
         exigirArchivoAbierto();
+
+        boolean sinValorDefecto = valorPredeterminado == null || valorPredeterminado.isBlank();
+        if (metadata.obtenerRegistrosActivos() > 0 && obligatorio && sinValorDefecto) {
+            throw new RegistroInvalidoException(
+                    "No se puede agregar un campo obligatorio sin valor por defecto porque ya existen "
+                            + metadata.obtenerRegistrosActivos()
+                            + " registros");
+        }
+
+        List<Campo> camposAnteriores = new ArrayList(metadata.obtenerCampos());
         metadata.agregarCampo(
                 nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
-        modificado = true;
+
+        if (metadata.obtenerRegistrosActivos() > 0) {
+            Object valorDefectoConvert =
+                    sinValorDefecto
+                            ? null
+                            : CodificadorRegistro.convertirDesdeTexto(tipo, valorPredeterminado);
+        }
+        guardar();
     }
 
-    public void borrarCampo(int id) {
+    public void borrarCampo(int id)
+            throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
         exigirArchivoAbierto();
+        List<Campo> camposAnteriores = new ArrayList(metadata.obtenerCampos());
+        int indiceEliminado = buscarIndiceCampoPorId(camposAnteriores, id);
+
         metadata.borrarCampo(id);
-        modificado = true;
+
+        if (metadata.obtenerRegistrosActivos() > 0 && indiceEliminado >= 0) {}
     }
 
     public void renombrarCampo(int id, String nuevoNombre) {
@@ -120,9 +145,15 @@ public class Controlador {
         modificado = true;
     }
 
-    public void cambiarTipoCampo(int id, TipoCampo nuevoTipo, int nuevaLongitud) {
+    public void cambiarTipoCampo(int id, TipoCampo nuevoTipo, int nuevaLongitud)
+            throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
         exigirArchivoAbierto();
+        List<Campo> camposAnteriores = new ArrayList(metadata.obtenerCampos());
+        int indiceCampo = buscarIndiceCampoPorId(camposAnteriores, id);
+
         metadata.cambiarTipoCampo(id, nuevoTipo, nuevaLongitud);
+        if (metadata.obtenerRegistrosActivos() > 0 && indiceCampo >= 0) {}
+
         modificado = true;
     }
 
@@ -225,6 +256,15 @@ public class Controlador {
             }
         }
         return registro;
+    }
+
+    private int buscarIndiceCampoPorId(List<Campo> campos, int id) {
+        for (int i = 0; i < campos.size(); i++) {
+            if (campos.get(i).obtenerId() == id) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public boolean hayArchivoAbierto() {

@@ -149,6 +149,7 @@ public class RegistroDialogo extends JDialog {
 
             if (texto.isBlank() && campo.esObligatorio()) {
                 MensajesUI.error(padre, "El campo " + campo.obtenerNombre() + " es obligatorio");
+                control.requestFocus();
                 return;
             }
 
@@ -162,13 +163,23 @@ public class RegistroDialogo extends JDialog {
                                     + " excede la longitud máxima permitida de "
                                     + campo.obtenerLongitudMaxima()
                                     + " caracteres");
+                    control.requestFocus();
                     return;
                 }
 
                 try {
                     CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), texto);
                 } catch (RuntimeException ex) {
-
+                    MensajesUI.error(
+                            padre,
+                            "Valor no válido para "
+                                    + campo.obtenerNombre()
+                                    + " de tipo "
+                                    + campo.obtenerTipo()
+                                    + (campo.obtenerTipo() == TipoCampo.FECHA
+                                            ? "(usar formato YYYY-MM-DD)"
+                                            : ""));
+                    control.requestFocus();
                     return;
                 }
             }

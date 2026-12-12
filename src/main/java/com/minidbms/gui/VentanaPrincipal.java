@@ -12,6 +12,9 @@ import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.Registro;
 import com.minidbms.utilidad.ValidadorTexto;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -19,6 +22,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -116,7 +120,7 @@ public class VentanaPrincipal extends JFrame {
         lblBienvenida = new javax.swing.JLabel();
         lblBienvenida1 = new javax.swing.JLabel();
         panelPortadaBotones = new javax.swing.JPanel();
-        btnNuevoArchivo = new javax.swing.JButton();
+        btnNuevoArchivo = new JButton();
         btnAbrirArchivo = new javax.swing.JButton();
         panelOperaciones = new javax.swing.JPanel();
         panelPestanias = new javax.swing.JTabbedPane();
@@ -220,17 +224,15 @@ public class VentanaPrincipal extends JFrame {
         panelPortadaBotones.setLayout(new java.awt.GridLayout(2, 1, 0, 15));
 
         btnNuevoArchivo.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
-        btnNuevoArchivo.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
+        btnNuevoArchivo.setFont(new Font("SansSerif", 1, 14));
         btnNuevoArchivo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         btnNuevoArchivo.setText("Nuevo Archivo");
         btnNuevoArchivo.setBorder(
-                javax.swing.BorderFactory.createCompoundBorder(
-                        javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1),
-                        javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10)));
-        btnNuevoArchivo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnNuevoArchivo.setMaximumSize(null);
-        btnNuevoArchivo.setMinimumSize(null);
-        btnNuevoArchivo.setPreferredSize(new java.awt.Dimension(240, 40));
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createEmptyBorder(1, 1, 1, 1),
+                        BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+        btnNuevoArchivo.setCursor(new Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnNuevoArchivo.setPreferredSize(new Dimension(240, 40));
         btnNuevoArchivo.addActionListener(this::btnNuevoArchivoActionPerformed);
         panelPortadaBotones.add(btnNuevoArchivo);
 
@@ -559,16 +561,45 @@ public class VentanaPrincipal extends JFrame {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void btnInsertarRegistroActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnInsertarRegistroActionPerformed
-        List<Campo> campos = controlador.obtenerMetadata().obtenerCampos();
-        RegistroDialogo dialogo = new RegistroDialogo(this, true);
-        dialogo.pack();
+    private void btnInsertarRegistroActionPerformed(ActionEvent evt) {
+        RegistroDialogo dialogo = new RegistroDialogo(this, true, controlador.obtenerMetadata());
         dialogo.setVisible(true);
-    } // GEN-LAST:event_btnInsertarRegistroActionPerformed
+        if (dialogo.fueGuardado()) {
+            try {
+                controlador.insertarRegistro(dialogo.obtenerValoresGuardados());
+                actualizarEstadoPestanias();
+                actualizarEstructuraRegistros();
+                actualizarTituloApp();
+                MensajesUI.info(this, "Registro insertado exitosamente");
+            } catch (IOException | RegistroInvalidoException ex) {
+                MensajesUI.error(this, "Error al insertar registro: " + ex.getMessage());
+            }
+        }
+    }
 
     private void btnModificarRegistroActionPerformed(ActionEvent evt) {
-        // TODO add your handling code here:
+        int fila = tablaRegistros.getSelectedRow();
+        if (fila == -1 || fila >= registrosPagina.size()) {
+            MensajesUI.error(this, "Seleccione un registro en la tabla para borrar");
+            return;
+        }
+
+        Registro seleccionado = registrosPagina.get(fila);
+        RegistroDialogo dialogo =
+                new RegistroDialogo(this, true, controlador.obtenerMetadata(), seleccionado);
+        dialogo.setVisible(true);
+        if (dialogo.fueGuardado()) {
+            try {
+                controlador.modificarRegistro(
+                        seleccionado.obtenerOffset(), dialogo.obtenerValoresGuardados());
+                cargarPaginaRegistros(paginaActual);
+                actualizarEstadoPestanias();
+                actualizarTituloApp();
+                MensajesUI.info(this, "El Registro fue modificado exitosamente");
+            } catch (IOException | RegistroInvalidoException ex) {
+                MensajesUI.info(this, "Error al modificar el registro: " + ex.getMessage());
+            }
+        }
     }
 
     private void btnBorrarRegistroActionPerformed(ActionEvent evt) {
