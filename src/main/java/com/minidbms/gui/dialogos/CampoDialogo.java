@@ -7,16 +7,20 @@ import com.minidbms.gui.VentanaPrincipal;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.LlaveForanea;
 import com.minidbms.modelo.TipoCampo;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusEvent;
 import java.awt.event.ItemEvent;
+import java.io.File;
 import java.io.IOException;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.SpinnerModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.event.ChangeEvent;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Dialogo para crear y modificar un campo. */
 public class CampoDialogo extends JDialog {
@@ -24,6 +28,8 @@ public class CampoDialogo extends JDialog {
     private final DefaultComboBoxModel modeloTipoCampo;
     private final VentanaPrincipal padre;
     private final Campo campoEditar;
+
+    private File archivoRefFk;
 
     private SpinnerModel enteroModeloSpinner;
     private SpinnerModel decimalModeloSpinner;
@@ -45,6 +51,7 @@ public class CampoDialogo extends JDialog {
             configurarModificacion();
         } else {
             panelValorDefault.setVisible(false);
+            panelForanea.setVisible(false);
             comboTipo.setSelectedIndex(0);
             alternarComponentesPorTipoCampo();
         }
@@ -58,6 +65,8 @@ public class CampoDialogo extends JDialog {
     }
 
     private void configurarModificacion() {
+        Controlador controlador = padre.obtenerControlador();
+
         lblTituloDialogo.setText("Modificar Campo");
         btnGuardar.setText("Guardar");
 
@@ -74,6 +83,21 @@ public class CampoDialogo extends JDialog {
         boolean tieneValorDefecto = valorDefecto != null && !valorDefecto.isBlank();
         cbValorDefecto.setSelected(tieneValorDefecto);
         panelValorDefault.setVisible(tieneValorDefecto);
+
+        LlaveForanea fkActual =
+                controlador.obtenerMetadata().buscarLlaveForaneaPorCampo(campoEditar.obtenerId());
+        if (fkActual != null) {
+            cbForanea.setSelected(true);
+            panelForanea.setVisible(true);
+            archivoRefFk =
+                    new File(controlador.obtenerCarpetaActual(), fkActual.archivoRef() + ".mdbd");
+            txtArchivoForanea.setText(fkActual.archivoRef() + ".mdbd");
+        } else {
+            cbForanea.setSelected(false);
+            panelForanea.setVisible(false);
+            archivoRefFk = null;
+            txtArchivoForanea.setText("");
+        }
 
         alternarComponentesPorTipoCampo();
 
@@ -105,6 +129,10 @@ public class CampoDialogo extends JDialog {
         cbPrimaria.setSelected(false);
         panelValorDefault.setVisible(false);
         spinnerLongitud.setValue(1);
+        cbForanea.setSelected(false);
+        archivoRefFk = null;
+        txtArchivoForanea.setText("");
+        panelForanea.setVisible(false);
         alternarComponentesPorTipoCampo();
     }
 
@@ -128,9 +156,16 @@ public class CampoDialogo extends JDialog {
         fieldFechaDefecto.setVisible(campoSeleccionado == TipoCampo.FECHA);
         cbBooleanDefecto.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
 
+        boolean esBool = campoSeleccionado == TipoCampo.BOOLEANO;
+
         int pkActualId = padre.obtenerControlador().obtenerMetadata().obtenerLlavePrimariaId();
         boolean esPk = esModificacion() && campoEditar.obtenerId() == pkActualId;
-        cbPrimaria.setEnabled(!esPk && campoSeleccionado != TipoCampo.BOOLEANO);
+        cbPrimaria.setEnabled(!esPk && !esBool);
+
+        cbForanea.setEnabled(!esBool);
+        if (esBool && cbForanea.isSelected()) {
+            cbForanea.setSelected(false);
+        }
 
         boolean esNumerico =
                 campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;
@@ -159,6 +194,12 @@ public class CampoDialogo extends JDialog {
         boolean obligatorio = cbObligatorio.isSelected();
         int longitud = tipoSeleccionado == TipoCampo.TEXTO ? (int) spinnerLongitud.getValue() : 0;
 
+        if (cbForanea.isSelected() && archivoRefFk == null) {
+            MensajesUI.error(
+                    padre, "Se debe seleccionar el archivo a referenciar como llave foránea");
+            return;
+        }
+
         String valorPredeterminado = "";
         if (cbValorDefecto.isSelected()) {
             switch (tipoSeleccionado) {
@@ -172,21 +213,30 @@ public class CampoDialogo extends JDialog {
             }
         }
         try {
-            padre.obtenerControlador()
-                    .crearCampo(
+            Controlador controlador = padre.obtenerControlador();
+            Campo campoCreado =
+                    controlador.crearCampo(
                             nombreCampo,
                             tipoSeleccionado,
                             longitud,
                             obligatorio,
                             valorPredeterminado,
                             cbPrimaria.isSelected());
+            if (cbForanea.isSelected()) {
+                controlador.definirLlaveForanea(campoCreado.obtenerId(), archivoRefFk);
+                controlador.guardar();
+            }
             MensajesUI.info(padre, "Campo creado exitosamente");
             dispose();
             resetearFormulario();
             padre.actualizarTablaCampos();
             padre.actualizarEstadoPestanias();
             padre.actualizarTituloApp();
-        } catch (IOException | ArchivoInvalidoException | RegistroInvalidoException ex) {
+        } catch (IOException
+                | ArchivoInvalidoException
+                | RegistroInvalidoException
+                | IllegalArgumentException
+                | IllegalStateException ex) {
             MensajesUI.error(padre, "Error al crear el campo: " + ex.getMessage());
         }
     }
@@ -214,6 +264,8 @@ public class CampoDialogo extends JDialog {
         Controlador controlador = padre.obtenerControlador();
         int idCampo = campoEditar.obtenerId();
         int pkActualId = controlador.obtenerMetadata().obtenerLlavePrimariaId();
+        LlaveForanea fkAnterior = controlador.obtenerMetadata().buscarLlaveForaneaPorCampo(idCampo);
+
         boolean cambioNombre = !nuevoNombre.equals(campoEditar.obtenerNombre());
         boolean cambioTipo = nuevoTipo != campoEditar.obtenerTipo();
         boolean cambioLongitud =
@@ -224,13 +276,20 @@ public class CampoDialogo extends JDialog {
         boolean cambioPrimaria = nuevaPrimaria && (idCampo != pkActualId);
         boolean cambioDefecto =
                 !nuevoValorPorDefecto.equals(campoEditar.obtenerValorPredeterminado());
+        boolean cambioForanea =
+                (cbForanea.isSelected() != (fkAnterior != null))
+                        || (cbForanea.isSelected()
+                                && !archivoRefFk
+                                        .getName()
+                                        .equalsIgnoreCase(fkAnterior.archivoRef() + ".mdbd"));
 
         if (!cambioNombre
                 && !cambioTipo
                 && !cambioLongitud
                 && !cambioObligatorio
                 && !cambioPrimaria
-                && !cambioDefecto) {
+                && !cambioDefecto
+                && !cambioForanea) {
             dispose();
             return;
         }
@@ -249,6 +308,11 @@ public class CampoDialogo extends JDialog {
                 }
             } else if (cambioLongitud) {
                 controlador.reducirLongitudCampo(idCampo, nuevaLongitud);
+            }
+            if (cbForanea.isSelected()) {
+                controlador.definirLlaveForanea(idCampo, archivoRefFk);
+            } else if (controlador.tieneLlaveForanea(idCampo)) {
+                controlador.eliminarLlaveForanea(idCampo);
             }
             if (cambioObligatorio) {
                 controlador.cambiarObligatoriedad(idCampo, nuevoObligatorio);
@@ -323,6 +387,12 @@ public class CampoDialogo extends JDialog {
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0));
         cbValorDefecto = new javax.swing.JCheckBox();
+        filler7 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0));
+        cbForanea = new javax.swing.JCheckBox();
         filler3 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(0, 12),
@@ -334,6 +404,20 @@ public class CampoDialogo extends JDialog {
         fieldFechaDefecto = new javax.swing.JFormattedTextField();
         spinnerValorDefecto = new javax.swing.JSpinner();
         cbBooleanDefecto = new javax.swing.JCheckBox();
+        filler8 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12));
+        panelForanea = new javax.swing.JPanel();
+        lblForanea = new javax.swing.JLabel();
+        txtArchivoForanea = new javax.swing.JTextField();
+        filler9 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 0));
+        btnSeleccionarForanea = new javax.swing.JButton();
         panelBotonesDialogo = new javax.swing.JPanel();
         btnCancelar = new javax.swing.JButton();
         btnGuardar = new javax.swing.JButton();
@@ -457,6 +541,14 @@ public class CampoDialogo extends JDialog {
         cbValorDefecto.setFocusPainted(false);
         cbValorDefecto.addItemListener(this::cbValorDefectoItemStateChanged);
         panelCheckboxes.add(cbValorDefecto);
+        panelCheckboxes.add(filler7);
+
+        cbForanea.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        cbForanea.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        cbForanea.setText("Llave Foránea");
+        cbForanea.setFocusPainted(false);
+        cbForanea.addItemListener(this::cbForaneaItemStateChanged);
+        panelCheckboxes.add(cbForanea);
 
         panelFormulario.add(panelCheckboxes);
         panelFormulario.add(filler3);
@@ -519,6 +611,42 @@ public class CampoDialogo extends JDialog {
         panelValorDefault.add(cbBooleanDefecto);
 
         panelFormulario.add(panelValorDefault);
+        panelFormulario.add(filler8);
+
+        panelForanea.setAlignmentX(0.0F);
+        panelForanea.setOpaque(false);
+        panelForanea.setLayout(
+                new javax.swing.BoxLayout(panelForanea, javax.swing.BoxLayout.LINE_AXIS));
+
+        lblForanea.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        lblForanea.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
+        lblForanea.setText("Referenciado:");
+        lblForanea.setMaximumSize(new java.awt.Dimension(145, 34));
+        lblForanea.setMinimumSize(new java.awt.Dimension(145, 34));
+        lblForanea.setPreferredSize(new java.awt.Dimension(145, 34));
+        panelForanea.add(lblForanea);
+
+        txtArchivoForanea.setEditable(false);
+        txtArchivoForanea.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        txtArchivoForanea.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        txtArchivoForanea.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        txtArchivoForanea.setMaximumSize(new java.awt.Dimension(2147483647, 34));
+        txtArchivoForanea.setPreferredSize(new java.awt.Dimension(200, 34));
+        panelForanea.add(txtArchivoForanea);
+        panelForanea.add(filler9);
+
+        btnSeleccionarForanea.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
+        btnSeleccionarForanea.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        btnSeleccionarForanea.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnSeleccionarForanea.setText("Elegir");
+        btnSeleccionarForanea.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        btnSeleccionarForanea.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnSeleccionarForanea.setMaximumSize(new java.awt.Dimension(95, 34));
+        btnSeleccionarForanea.setPreferredSize(new java.awt.Dimension(95, 34));
+        btnSeleccionarForanea.addActionListener(this::btnSeleccionarForaneaActionPerformed);
+        panelForanea.add(btnSeleccionarForanea);
+
+        panelFormulario.add(panelForanea);
 
         dialogPanelPadre.add(panelFormulario, java.awt.BorderLayout.CENTER);
 
@@ -556,6 +684,34 @@ public class CampoDialogo extends JDialog {
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
+
+    private void cbForaneaItemStateChanged(ItemEvent evt) {
+        boolean seleccionado = cbForanea.isSelected();
+        panelForanea.setVisible(seleccionado);
+        if (!seleccionado) {
+            archivoRefFk = null;
+            txtArchivoForanea.setText("");
+        }
+        panelFormulario.revalidate();
+        panelFormulario.repaint();
+        pack();
+    }
+
+    private void btnSeleccionarForaneaActionPerformed(ActionEvent evt) {
+        Controlador controlador = padre.obtenerControlador();
+        JFileChooser seletcor = new JFileChooser(controlador.obtenerCarpetaActual());
+        seletcor.setFileFilter(
+                new FileNameExtensionFilter("Archivos de MINI DBMS (*.mdbd)", "mdbd"));
+        seletcor.setAcceptAllFileFilterUsed(false);
+
+        if (seletcor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File seleccionado = seletcor.getSelectedFile();
+        archivoRefFk = seleccionado;
+        txtArchivoForanea.setText(seleccionado.getName());
+    }
 
     private void fieldFechaDefectoFocusGained(FocusEvent evt) {
         fieldFechaDefecto.setCaretPosition(0);
@@ -601,7 +757,9 @@ public class CampoDialogo extends JDialog {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCancelar;
     private javax.swing.JButton btnGuardar;
+    private javax.swing.JButton btnSeleccionarForanea;
     private javax.swing.JCheckBox cbBooleanDefecto;
+    private javax.swing.JCheckBox cbForanea;
     private javax.swing.JCheckBox cbObligatorio;
     private javax.swing.JCheckBox cbPrimaria;
     private javax.swing.JCheckBox cbValorDefecto;
@@ -614,6 +772,10 @@ public class CampoDialogo extends JDialog {
     private javax.swing.Box.Filler filler4;
     private javax.swing.Box.Filler filler5;
     private javax.swing.Box.Filler filler6;
+    private javax.swing.Box.Filler filler7;
+    private javax.swing.Box.Filler filler8;
+    private javax.swing.Box.Filler filler9;
+    private javax.swing.JLabel lblForanea;
     private javax.swing.JLabel lblLongitud;
     private javax.swing.JLabel lblNombre;
     private javax.swing.JLabel lblTipo;
@@ -621,6 +783,7 @@ public class CampoDialogo extends JDialog {
     private javax.swing.JLabel lblValorDefecto;
     private javax.swing.JPanel panelBotonesDialogo;
     private javax.swing.JPanel panelCheckboxes;
+    private javax.swing.JPanel panelForanea;
     private javax.swing.JPanel panelFormulario;
     private javax.swing.JPanel panelNombre;
     private javax.swing.JPanel panelTipo;
@@ -628,6 +791,7 @@ public class CampoDialogo extends JDialog {
     private javax.swing.JPanel panelValorDefault;
     private javax.swing.JSpinner spinnerLongitud;
     private javax.swing.JSpinner spinnerValorDefecto;
+    private javax.swing.JTextField txtArchivoForanea;
     private javax.swing.JTextField txtNombre;
     private javax.swing.JTextField txtValorDefecto;
     // End of variables declaration//GEN-END:variables

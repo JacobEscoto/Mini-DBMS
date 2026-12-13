@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -156,7 +157,7 @@ public class VentanaPrincipal extends JFrame {
         panelExtraOperacionesRegistro = new javax.swing.JPanel();
         btnMetricas = new javax.swing.JButton();
         btnCruzarArchivos = new javax.swing.JButton();
-        btnCargarCsv = new javax.swing.JButton();
+        btnImportarRegistros = new javax.swing.JButton();
         menubar = new javax.swing.JMenuBar();
         menuArchivo = new javax.swing.JMenu();
         crearArchivoMItem = new javax.swing.JMenuItem();
@@ -518,15 +519,16 @@ public class VentanaPrincipal extends JFrame {
         btnCruzarArchivos.addActionListener(this::btnCruzarArchivosActionPerformed);
         panelExtraOperacionesRegistro.add(btnCruzarArchivos);
 
-        btnCargarCsv.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
-        btnCargarCsv.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
-        btnCargarCsv.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        btnCargarCsv.setText("Cargar Archivo CSV");
-        btnCargarCsv.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        btnCargarCsv.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnCargarCsv.setPreferredSize(new java.awt.Dimension(144, 25));
-        btnCargarCsv.addActionListener(this::btnCargarCsvActionPerformed);
-        panelExtraOperacionesRegistro.add(btnCargarCsv);
+        btnImportarRegistros.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
+        btnImportarRegistros.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnImportarRegistros.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnImportarRegistros.setText("Cargar Archivo CSV / JSON");
+        btnImportarRegistros.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
+        btnImportarRegistros.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnImportarRegistros.setMaximumSize(new java.awt.Dimension(200, 27));
+        btnImportarRegistros.setPreferredSize(new java.awt.Dimension(200, 25));
+        btnImportarRegistros.addActionListener(this::btnImportarRegistrosActionPerformed);
+        panelExtraOperacionesRegistro.add(btnImportarRegistros);
 
         panelPaginacionRegistros.add(panelExtraOperacionesRegistro, java.awt.BorderLayout.EAST);
 
@@ -672,10 +674,11 @@ public class VentanaPrincipal extends JFrame {
         MensajesUI.advertencia(this, "Cruzar archivos pendiente");
     }
 
-    private void btnCargarCsvActionPerformed(ActionEvent evt) {
+    private void btnImportarRegistrosActionPerformed(ActionEvent evt) {
         JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Importar registros desde CSV");
-        selector.setFileFilter(new FileNameExtensionFilter("Archivos CSV (*.csv)", "csv"));
+        selector.setDialogTitle("Importar registros desde CSV/JSON");
+        selector.setFileFilter(
+                new FileNameExtensionFilter("Archivos CSV y JSON (*.csv, *.json)", "csv", "json"));
         selector.setAcceptAllFileFilterUsed(false);
 
         if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
@@ -688,23 +691,28 @@ public class VentanaPrincipal extends JFrame {
             actualizarEstadoPestanias();
             actualizarEstructuraRegistros();
             actualizarTituloApp();
-            if (metrica.lineaError() != -1) {
-                String detalle =
-                        "Importación detenida en la línea "
-                                + metrica.lineaError()
-                                + ": "
-                                + metrica.msgError()
-                                + ". Se procesaron: "
-                                + metrica.filasProcesadas();
-                if (metrica.filasProcesadas() > 0) {
-                    MensajesUI.advertencia(this, detalle);
-                } else {
-                    MensajesUI.error(this, detalle);
-                }
-            } else {
+            if (metrica.obtenerFilasRechazadas() == 0) {
                 MensajesUI.info(
                         this,
                         "Se importaron " + metrica.filasProcesadas() + " registros exitosamente");
+            } else {
+                String errorMsg =
+                        "Insertados: "
+                                + metrica.filasProcesadas()
+                                + " de "
+                                + metrica.filasTotales();
+                errorMsg += " | Rechazados: " + metrica.obtenerFilasRechazadas();
+                errorMsg += "\n\nErrores:\n";
+
+                for (Map.Entry<Integer, String> error : metrica.lineasError().entrySet()) {
+                    errorMsg += "- Linea " + error.getKey() + ": " + error.getValue() + "\n";
+                }
+
+                if (metrica.filasProcesadas() > 0) {
+                    MensajesUI.advertencia(this, errorMsg);
+                } else {
+                    MensajesUI.error(this, errorMsg);
+                }
             }
         } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
             MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
@@ -1218,8 +1226,8 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton btnBorrarCampo;
     private javax.swing.JButton btnBorrarRegistro;
     private javax.swing.JButton btnBuscarRegistro;
-    private javax.swing.JButton btnCargarCsv;
     private javax.swing.JButton btnCruzarArchivos;
+    private javax.swing.JButton btnImportarRegistros;
     private javax.swing.JButton btnInsertarRegistro;
     private javax.swing.JButton btnLimpiarBusqueda;
     private javax.swing.JButton btnMetricas;

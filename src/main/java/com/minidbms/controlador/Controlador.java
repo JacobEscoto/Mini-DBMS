@@ -8,6 +8,7 @@ import com.minidbms.almacen.Importador.MetricaImportador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.LlaveForanea;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
@@ -99,7 +100,7 @@ public class Controlador {
 
     // Operaciones de Campo
 
-    public void crearCampo(
+    public Campo crearCampo(
             String nombre,
             TipoCampo tipo,
             int longitudMax,
@@ -115,9 +116,11 @@ public class Controlador {
                             + registrosActivos
                             + " registros");
         }
-        metadata.agregarCampo(
-                nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
+        Campo campoNuevo =
+                metadata.agregarCampo(
+                        nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
         guardar();
+        return campoNuevo;
     }
 
     public void borrarCampo(int id) {
@@ -194,6 +197,104 @@ public class Controlador {
         return metadata.obtenerCampos();
     }
 
+    public void definirLlaveForanea(int campoId, File archivoRef) throws ArchivoInvalidoException {
+        exigirArchivoAbierto();
+        int registrosActivos = metadata.obtenerRegistrosActivos();
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede definir llaves foráneas porque ya existen "
+                            + registrosActivos
+                            + " registros");
+        }
+
+        if (archivoRef == null || !archivoRef.exists()) {
+            throw new IllegalArgumentException("El archivo no es válido");
+        }
+        if (!archivoRef.getName().endsWith(EXT_METADATA)) {
+            throw new IllegalArgumentException(
+                    "El archivo referenciado debe tener extensión .mdbd");
+        }
+
+        File archivoActual = new File(ruta).getAbsoluteFile();
+        File archivoRefAbs = archivoRef.getAbsoluteFile();
+
+        // error si el archivo a referenciar no esta en la misma carpeta que el archivo actual
+        if (!archivoActual.getParentFile().equals(archivoRefAbs.getParentFile())) {
+            throw new IllegalArgumentException(
+                    "El archivo referenciado debe estar en la misma carpeta que "
+                            + metadata.obtenerNombreArchivo()
+                            + ".mdbd");
+        }
+
+        Campo campoLocal = metadata.buscarCampoPorId(campoId);
+        if (campoLocal == null) {
+            throw new IllegalArgumentException("El campo seleccionado no existe");
+        }
+        if (campoLocal.obtenerTipo() == TipoCampo.BOOLEANO) {
+            throw new IllegalArgumentException(
+                    "Un campo BOOLEANO no es candidata a ser llave foránea");
+        }
+
+        Metadata metadataRef = Metadata.leer(archivoRefAbs);
+        int pkRefId = metadataRef.obtenerLlavePrimariaId();
+        if (pkRefId == -1) {
+            throw new IllegalStateException(
+                    "El archivo "
+                            + metadataRef.obtenerNombreArchivo()
+                            + "no tiene llave primaria definida");
+        }
+
+        Campo campoPkRef = metadataRef.buscarCampoPorId(pkRefId);
+        if (campoLocal.obtenerTipo() != campoPkRef.obtenerTipo()) {
+            throw new IllegalArgumentException(
+                    "El tipo  de campo "
+                            + campoLocal.obtenerTipo()
+                            + "tiene que coincidir con la llave primaria de "
+                            + metadataRef.obtenerNombreArchivo()
+                            + ": "
+                            + campoPkRef.obtenerTipo());
+        }
+
+        if (campoLocal.obtenerTipo() == TipoCampo.TEXTO
+                && campoLocal.obtenerLongitudMaxima() != campoPkRef.obtenerLongitudMaxima()) {
+            throw new IllegalArgumentException(
+                    "La longitud del campo es de "
+                            + campoLocal.obtenerLongitudMaxima()
+                            + ", pero no coincide con la llave primaria de "
+                            + metadataRef.obtenerNombreArchivo()
+                            + ": "
+                            + campoPkRef.obtenerLongitudMaxima());
+        }
+
+        metadata.eliminarLlaveForanea(campoId);
+        metadata.agregarLlaveForanea(
+                new LlaveForanea(campoId, metadataRef.obtenerNombreArchivo(), pkRefId));
+        modificado = true;
+    }
+
+    public void eliminarLlaveForanea(int campoId) {
+        exigirArchivoAbierto();
+        int registrosActivos = metadata.obtenerRegistrosActivos();
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede eliminar una llave foránea porque ya existen "
+                            + registrosActivos
+                            + " registros");
+        }
+        metadata.eliminarLlaveForanea(campoId);
+        modificado = true;
+    }
+
+    public boolean tieneLlaveForanea(int campoId) {
+        exigirArchivoAbierto();
+        return metadata.buscarLlaveForaneaPorCampo(campoId) != null;
+    }
+
+    public File obtenerCarpetaActual() {
+        exigirArchivoAbierto();
+        return new File(ruta).getParentFile();
+    }
+
     // Operaciones de Registro
 
     public List<Registro> obtenerPaginaRegistros(int numPagina, int tamanioPagina)
@@ -239,17 +340,20 @@ public class Controlador {
             throw new IllegalArgumentException("El archivo seleccionado no existe");
         }
         String nombre = archivo.getName().toLowerCase();
-        MetricaImportador cantidadInsertados;
+        MetricaImportador metrica;
 
         if (nombre.endsWith(".csv")) {
-            cantidadInsertados = Importador.cargarCsv(archivo, archivoDatos, metadata);
+            metrica = Importador.cargarCsv(archivo, archivoDatos, metadata);
+        } else if (nombre.endsWith(".json")) {
+            metrica = Importador.cargarJson(archivo, archivoDatos, metadata);
         } else {
-            throw new IllegalArgumentException("Formato no aceptado. Utilizar archivos .csv");
+            throw new IllegalArgumentException(
+                    "Formato no aceptado. Utilizar archivos .csv o .json");
         }
-        if (cantidadInsertados.filasProcesadas() > 0) {
+        if (metrica.filasProcesadas() > 0) {
             guardar();
         }
-        return cantidadInsertados;
+        return metrica;
     }
 
     public void exportarAJson(File archivo) throws IOException {
