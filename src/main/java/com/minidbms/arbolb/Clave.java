@@ -1,11 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.minidbms.arbolb;
 
 /**
- * @author a3281
+ * Representa la entrada del índice. Contiene el valor indexado y el offset en el archivo de datos
  */
 public class Clave {
     private Object llave;

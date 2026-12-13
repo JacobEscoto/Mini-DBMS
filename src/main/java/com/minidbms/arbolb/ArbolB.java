@@ -1,5 +1,9 @@
 package com.minidbms.arbolb;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
 public class ArbolB {
 
     private int grado;
@@ -39,6 +43,10 @@ public class ArbolB {
 
     public void establecerRaiz(NodoB raiz) {
         this.raiz = raiz;
+    }
+
+    public void wipe() {
+        this.raiz = null;
     }
 
     public void insertar(Clave k) {
@@ -81,22 +89,24 @@ public class ArbolB {
         }
     }
 
-    public void recorrer() {
+    public List<Clave> obtenerTodasLasClaves() {
+        List<Clave> lista = new ArrayList();
         if (raiz != null) {
-            recorrer(raiz);
+            recorrerEnOrden(raiz, lista);
         }
+        return lista;
     }
 
-    private void recorrer(NodoB nodo) {
+    private void recorrerEnOrden(NodoB nodo, List<Clave> lista) {
         int i;
         for (i = 0; i < nodo.obtenerCantidadLlaves(); i++) {
             if (!nodo.esHoja()) {
-                recorrer(nodo.obtenerHijos()[i]);
+                recorrerEnOrden(nodo.obtenerHijos()[i], lista);
             }
-            System.out.println(nodo.obtenerLlaves()[i] + " ");
+            lista.add(nodo.obtenerLlaves()[i]);
         }
         if (!nodo.esHoja()) {
-            recorrer(nodo.obtenerHijos()[i]);
+            recorrerEnOrden(nodo.obtenerHijos()[i], lista);
         }
     }
 
@@ -137,6 +147,8 @@ public class ArbolB {
             }
         }
 
+        Clave llaveMedia = y.obtenerLlaves()[medio];
+        y.obtenerLlaves()[medio] = null;
         y.establecerCantidadLlaves(medio);
 
         for (int j = nodo.obtenerCantidadLlaves(); j >= i + 1; j--) {
@@ -147,7 +159,7 @@ public class ArbolB {
         for (int j = nodo.obtenerCantidadLlaves() - 1; j >= i; j--) {
             nodo.obtenerLlaves()[j + 1] = nodo.obtenerLlaves()[j];
         }
-        nodo.obtenerLlaves()[i] = y.obtenerLlaves()[medio];
+        nodo.obtenerLlaves()[i] = llaveMedia;
         nodo.establecerCantidadLlaves(nodo.obtenerCantidadLlaves() + 1);
     }
 
@@ -329,26 +341,29 @@ public class ArbolB {
     }
 
     private int comparar(Clave a, Clave b) {
-
-        Object llaveA = a.getLlave();
-        Object llaveB = b.getLlave();
-
-        int resultado;
-
-        if (llaveA instanceof Integer && llaveB instanceof Integer) {
-            resultado = Integer.compare((Integer) llaveA, (Integer) llaveB);
-
-        } else if (llaveA instanceof String && llaveB instanceof String) {
-            resultado = ((String) llaveA).compareTo((String) llaveB);
-
-        } else {
-            throw new IllegalArgumentException("Tipo no compatible");
-        }
-
+        int resultado = compararLlaves(a.getLlave(), b.getLlave());
         if (resultado == 0) {
             return Long.compare(a.getOffset(), b.getOffset());
         }
-
         return resultado;
+    }
+
+    public static int compararLlaves(Object llaveA, Object llaveB) {
+        if (llaveA instanceof Integer a && llaveB instanceof Integer b) {
+            return Integer.compare(a, b);
+        }
+        if (llaveA instanceof Double a && llaveB instanceof Double b) {
+            return Double.compare(a, b);
+        }
+        if (llaveA instanceof String a && llaveB instanceof String b) {
+            return a.compareTo(b);
+        }
+        if (llaveA instanceof LocalDate a && llaveB instanceof LocalDate b) {
+            return a.compareTo(b);
+        }
+        if (llaveA instanceof Boolean a && llaveB instanceof Boolean b) {
+            return Boolean.compare(a, b);
+        }
+        throw new IllegalArgumentException("Tipo de llave no compatible");
     }
 }
