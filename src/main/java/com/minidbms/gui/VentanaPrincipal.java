@@ -469,6 +469,7 @@ public class VentanaPrincipal extends JFrame {
         btnPaginaPrev.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPaginaPrev.setMargin(new java.awt.Insets(4, 10, 4, 10));
         btnPaginaPrev.setPreferredSize(new java.awt.Dimension(90, 25));
+        btnPaginaPrev.addActionListener(this::btnPaginaPrevActionPerformed);
         panelPaginacionIzq.add(btnPaginaPrev);
 
         lblPaginacion.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
@@ -486,6 +487,7 @@ public class VentanaPrincipal extends JFrame {
         btnPaginaSig.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPaginaSig.setMargin(new java.awt.Insets(4, 10, 4, 10));
         btnPaginaSig.setPreferredSize(new java.awt.Dimension(90, 25));
+        btnPaginaSig.addActionListener(this::btnPaginaSigActionPerformed);
         panelPaginacionIzq.add(btnPaginaSig);
 
         panelPaginacionRegistros.add(panelPaginacionIzq, java.awt.BorderLayout.WEST);
@@ -586,6 +588,22 @@ public class VentanaPrincipal extends JFrame {
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
+
+    private void btnPaginaSigActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnPaginaSigActionPerformed
+        int totalActivos = controlador.obtenerMetadata().obtenerRegistrosActivos();
+        int totalPaginas = Math.max(1, (int) Math.ceil((double) totalActivos / TAMANIO_PAGINA));
+        if (paginaActual < totalPaginas) {
+            cargarPaginaRegistros(paginaActual + 1);
+        }
+    } // GEN-LAST:event_btnPaginaSigActionPerformed
+
+    private void btnPaginaPrevActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnPaginaPrevActionPerformed
+        if (paginaActual > 1) {
+            cargarPaginaRegistros(paginaActual - 1);
+        }
+    } // GEN-LAST:event_btnPaginaPrevActionPerformed
 
     private void btnLimpiarBusquedaActionPerformed(ActionEvent evt) {
         txtBuscadorRegistros.setText("");
@@ -869,6 +887,10 @@ public class VentanaPrincipal extends JFrame {
             }
             modelo.addRow(fila);
         }
+
+        lblPaginacion.setText("Resultados encontrados: " + resultado.size());
+        btnPaginaPrev.setEnabled(false);
+        btnPaginaSig.setEnabled(false);
     }
 
     public void actualizarTituloApp() {
@@ -953,7 +975,7 @@ public class VentanaPrincipal extends JFrame {
         }
 
         try {
-            ValidadorTexto.validarCaracteresProhibidos(nombreTabla);
+            ValidadorTexto.validarNombreArchivo(nombreTabla);
             controlador.crearArchivo(archivo.getAbsolutePath());
 
             panelPortada.setVisible(false);

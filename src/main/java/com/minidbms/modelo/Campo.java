@@ -1,6 +1,5 @@
 package com.minidbms.modelo;
 
-import com.minidbms.utilidad.ValidadorTexto;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
@@ -10,8 +9,8 @@ public class Campo {
     private String nombre;
     private TipoCampo tipo;
     private int longitudMaxima;
-    private final boolean obligatorio;
-    private final String valorPredeterminado;
+    private boolean obligatorio;
+    private String valorPredeterminado;
 
     public Campo(
             int id,
@@ -54,8 +53,6 @@ public class Campo {
                             + longitudCoincide);
         }
 
-        ValidadorTexto.validarCaracteresProhibidos(valorPredeterminado);
-
         this.id = id;
         this.tipo = tipo;
         this.nombre = nombre.trim();
@@ -88,6 +85,20 @@ public class Campo {
         return valorPredeterminado;
     }
 
+    public void cambiarObligatoriedad(boolean obligatorio) {
+        this.obligatorio = obligatorio;
+    }
+
+    public void cambiarValorPredeterminado(String valorPredeterminado) {
+        String valor = (valorPredeterminado == null) ? "" : valorPredeterminado.trim();
+        int longitud = (tipo == TipoCampo.TEXTO) ? longitudMaxima : 0;
+        if (!esValorCompatible(valor, tipo, longitud)) {
+            throw new IllegalArgumentException(
+                    "El valor predeterminado no es compatible con tipo " + tipo);
+        }
+        this.valorPredeterminado = valorPredeterminado;
+    }
+
     public void renombrar(String nuevoNombre) {
         validarNombre(nuevoNombre);
         this.nombre = nuevoNombre.trim();
@@ -107,8 +118,6 @@ public class Campo {
             throw new IllegalArgumentException(
                     "El valor predeterminado no es compatible con el tipo: " + nuevoTipo);
         }
-        ValidadorTexto.validarCaracteresProhibidos(valorPredeterminado);
-
         this.tipo = nuevoTipo;
         this.longitudMaxima = longitudNueva;
     }
@@ -172,8 +181,6 @@ public class Campo {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre del campo no debe estar vacío");
         }
-
-        ValidadorTexto.validarCaracteresProhibidos(nombre);
     }
 
     private void validarLongitud(TipoCampo tipo, int longitud) {
