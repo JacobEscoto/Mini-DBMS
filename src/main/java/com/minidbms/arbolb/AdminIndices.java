@@ -32,11 +32,9 @@ public class AdminIndices {
                 indices.put(pkId, ArchivoIndices.leer(archivoIndice, campoPk.obtenerTipo()));
                 return;
             } catch (ArchivoInvalidoException | IOException ex) {
-
-            }
-
-            // reconstruir el arbol: TODO
+            } // Si hay error se reconstruye.
         }
+        reconstruir(metadata, archivoDatos);
     }
 
     // Guarda en disco los arboles B de la tabla actual
@@ -51,6 +49,16 @@ public class AdminIndices {
         }
     }
 
+    public void reconstruir(Metadata metadata, ArchivoDatos archivoDatos) throws IOException {
+        indices.clear();
+        int pkId = metadata.obtenerLlavePrimariaId();
+        if (pkId != -1) {
+            ArbolB arbol = new ArbolB();
+            indices.put(pkId, arbol);
+            archivoDatos.poblar(arbol, pkId, metadata);
+        }
+    }
+
     // insertar la llave y offset de registro en indices activos
     public void alInsertar(Registro registro, long offset, Metadata metadata) {
         for (Map.Entry<Integer, ArbolB> entrada : indices.entrySet()) {
@@ -60,6 +68,16 @@ public class AdminIndices {
                 entrada.getValue().insertar(new Clave(valor, offset));
             }
         }
+    }
+
+    public void alModificar(
+            Registro anterior,
+            long offsetAnterior,
+            Registro nuevo,
+            long offsetNuevo,
+            Metadata metadata) {
+        alEliminar(anterior, offsetAnterior, metadata);
+        alInsertar(nuevo, offsetNuevo, metadata);
     }
 
     // eliminar de los árboles cualquier clave relacionada con un registro eliminado
@@ -80,7 +98,7 @@ public class AdminIndices {
 
     public List<Clave> buscarRango(int campoId, Object inicio, Object fin) {
         ArbolB arbol = indices.get(campoId);
-        return arbol != null ? arbol.buscarRango(inicio, fin) : null;
+        return arbol != null ? arbol.buscarRango(inicio, fin) : List.of();
     }
 
     public ArbolB obtenerArbol(int campoId) {

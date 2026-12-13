@@ -1,5 +1,7 @@
 package com.minidbms.almacen;
 
+import com.minidbms.arbolb.ArbolB;
+import com.minidbms.arbolb.Clave;
 import com.minidbms.availlist.AvailList;
 import com.minidbms.availlist.AvailList.Reserva;
 import com.minidbms.availlist.Hueco;
@@ -284,6 +286,28 @@ public class ArchivoDatos {
             offsetActual += registro.obtenerLongitudTotal();
         }
         return resultado;
+    }
+
+    // Recorre los registros activos en el archivo, luego inserta la llave y offset en el arbol
+    public void poblar(ArbolB arbol, int campoId, Metadata metadata) throws IOException {
+        verificarAbierto();
+        List<Campo> campos = metadata.obtenerCampos();
+        int pos = metadata.obtenerPosicionCampo(campoId);
+        if (pos < 0) {
+            return;
+        }
+
+        long offsetActual = TAMANIO_ENCABEZADO;
+        while (offsetActual < raf.length()) {
+            Registro registro = leerEnOffset(offsetActual, campos);
+            if (registro.esActivo()) {
+                Object valor = registro.obtenerValor(pos);
+                if (valor != null) {
+                    arbol.insertar(new Clave(valor, offsetActual));
+                }
+            }
+            offsetActual += registro.obtenerLongitudTotal();
+        }
     }
 
     /**
