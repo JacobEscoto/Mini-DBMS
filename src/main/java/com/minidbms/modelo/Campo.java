@@ -90,8 +90,11 @@ public class Campo {
     }
 
     public void cambiarValorPredeterminado(String valorPredeterminado) {
-        if (valorPredeterminado == null || valorPredeterminado.isBlank()) {
-            throw new IllegalArgumentException("El valor predeterminado no puede estar vacío");
+        String valor = (valorPredeterminado == null) ? "" : valorPredeterminado.trim();
+        int longitud = (tipo == TipoCampo.TEXTO) ? longitudMaxima : 0;
+        if (!esValorCompatible(valor, tipo, longitud)) {
+            throw new IllegalArgumentException(
+                    "El valor predeterminado no es compatible con tipo " + tipo);
         }
         this.valorPredeterminado = valorPredeterminado;
     }

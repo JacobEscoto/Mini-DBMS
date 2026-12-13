@@ -163,6 +163,24 @@ public class Controlador {
         modificado = true;
     }
 
+    public void cambiarLlavePrimaria(int id) {
+        exigirArchivoAbierto();
+        metadata.establecerLlavePrimaria(id);
+        modificado = true;
+    }
+
+    public void cambiarValorPredeterminado(int id, String valorPredeterminado) {
+        exigirArchivoAbierto();
+        metadata.cambiarValorPredeterminado(id, valorPredeterminado);
+        modificado = true;
+    }
+
+    public void cambiarObligatoriedad(int id, boolean obligatorio) {
+        exigirArchivoAbierto();
+        metadata.cambiarObligatoriedad(id, obligatorio);
+        modificado = true;
+    }
+
     public String obtenerLlaveForaneaCampo(int campoId) {
         exigirArchivoAbierto();
         return metadata.obtenerTextoLlaveForanea(campoId);

@@ -61,12 +61,36 @@ public class CampoDialogo extends JDialog {
         lblTituloDialogo.setText("Modificar Campo");
         btnGuardar.setText("Guardar");
 
-        panelCheckboxes.setVisible(false);
-        panelValorDefault.setVisible(false);
-
         txtNombre.setText(campoEditar.obtenerNombre());
         comboTipo.setSelectedItem(campoEditar.obtenerTipo());
+
+        int pkActualId = padre.obtenerControlador().obtenerMetadata().obtenerLlavePrimariaId();
+        boolean esPk = campoEditar.obtenerId() == pkActualId;
+
+        cbPrimaria.setSelected(esPk);
+        cbObligatorio.setSelected(campoEditar.esObligatorio());
+
+        String valorDefecto = campoEditar.obtenerValorPredeterminado();
+        boolean tieneValorDefecto = valorDefecto != null && !valorDefecto.isBlank();
+        cbValorDefecto.setSelected(tieneValorDefecto);
+        panelValorDefault.setVisible(tieneValorDefecto);
+
         alternarComponentesPorTipoCampo();
+
+        if (esPk) {
+            cbPrimaria.setEnabled(false);
+            cbObligatorio.setEnabled(false);
+        }
+
+        if (tieneValorDefecto) {
+            switch (campoEditar.obtenerTipo()) {
+                case TEXTO -> txtValorDefecto.setText(valorDefecto);
+                case ENTERO -> spinnerValorDefecto.setValue(Integer.valueOf(valorDefecto));
+                case DECIMAL -> spinnerValorDefecto.setValue(Double.valueOf(valorDefecto));
+                case BOOLEANO -> cbBooleanDefecto.setSelected(Boolean.parseBoolean(valorDefecto));
+                case FECHA -> fieldFechaDefecto.setText(valorDefecto);
+            }
+        }
     }
 
     private void resetearFormulario() {
@@ -100,23 +124,23 @@ public class CampoDialogo extends JDialog {
             }
         }
 
-        if (!esModificacion()) {
-            txtValorDefecto.setVisible(campoSeleccionado == TipoCampo.TEXTO);
-            fieldFechaDefecto.setVisible(campoSeleccionado == TipoCampo.FECHA);
-            cbBooleanDefecto.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
-            cbPrimaria.setEnabled(campoSeleccionado != TipoCampo.BOOLEANO);
+        txtValorDefecto.setVisible(campoSeleccionado == TipoCampo.TEXTO);
+        fieldFechaDefecto.setVisible(campoSeleccionado == TipoCampo.FECHA);
+        cbBooleanDefecto.setVisible(campoSeleccionado == TipoCampo.BOOLEANO);
 
-            boolean esNumerico =
-                    campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;
-            spinnerValorDefecto.setVisible(esNumerico);
-            if (esNumerico) {
-                spinnerValorDefecto.setModel(
-                        campoSeleccionado == TipoCampo.ENTERO
-                                ? enteroModeloSpinner
-                                : decimalModeloSpinner);
-            }
+        int pkActualId = padre.obtenerControlador().obtenerMetadata().obtenerLlavePrimariaId();
+        boolean esPk = esModificacion() && campoEditar.obtenerId() == pkActualId;
+        cbPrimaria.setEnabled(!esPk && campoSeleccionado != TipoCampo.BOOLEANO);
+
+        boolean esNumerico =
+                campoSeleccionado == TipoCampo.ENTERO || campoSeleccionado == TipoCampo.DECIMAL;
+        spinnerValorDefecto.setVisible(esNumerico);
+        if (esNumerico) {
+            spinnerValorDefecto.setModel(
+                    campoSeleccionado == TipoCampo.ENTERO
+                            ? enteroModeloSpinner
+                            : decimalModeloSpinner);
         }
-
         panelFormulario.revalidate();
         panelFormulario.repaint();
         pack();
@@ -171,29 +195,67 @@ public class CampoDialogo extends JDialog {
         String nuevoNombre = txtNombre.getText().trim();
         TipoCampo nuevoTipo = (TipoCampo) comboTipo.getSelectedItem();
         int nuevaLongitud = nuevoTipo == TipoCampo.TEXTO ? (int) spinnerLongitud.getValue() : 0;
+        boolean nuevoObligatorio = cbObligatorio.isSelected();
+        boolean nuevaPrimaria = cbPrimaria.isSelected();
 
+        String nuevoValorPorDefecto = "";
+
+        if (cbValorDefecto.isSelected()) {
+            switch (nuevoTipo) {
+                case TEXTO -> nuevoValorPorDefecto = txtValorDefecto.getText().trim();
+                case ENTERO, DECIMAL ->
+                        nuevoValorPorDefecto = String.valueOf(spinnerValorDefecto.getValue());
+                case BOOLEANO ->
+                        nuevoValorPorDefecto = cbBooleanDefecto.isSelected() ? "true" : "false";
+                case FECHA -> nuevoValorPorDefecto = fieldFechaDefecto.getText();
+            }
+        }
+
+        Controlador controlador = padre.obtenerControlador();
+        int idCampo = campoEditar.obtenerId();
+        int pkActualId = controlador.obtenerMetadata().obtenerLlavePrimariaId();
         boolean cambioNombre = !nuevoNombre.equals(campoEditar.obtenerNombre());
         boolean cambioTipo = nuevoTipo != campoEditar.obtenerTipo();
         boolean cambioLongitud =
                 !cambioTipo
                         && nuevoTipo == TipoCampo.TEXTO
                         && nuevaLongitud != campoEditar.obtenerLongitudMaxima();
+        boolean cambioObligatorio = nuevoObligatorio != campoEditar.esObligatorio();
+        boolean cambioPrimaria = nuevaPrimaria && (idCampo != pkActualId);
+        boolean cambioDefecto =
+                !nuevoValorPorDefecto.equals(campoEditar.obtenerValorPredeterminado());
 
-        if (!cambioNombre && !cambioTipo && !cambioLongitud) {
+        if (!cambioNombre
+                && !cambioTipo
+                && !cambioLongitud
+                && !cambioObligatorio
+                && !cambioPrimaria
+                && !cambioDefecto) {
             dispose();
             return;
         }
 
         try {
-            Controlador controlador = padre.obtenerControlador();
-            int idCampo = campoEditar.obtenerId();
-
+            if (cambioDefecto && !cambioTipo) {
+                controlador.cambiarValorPredeterminado(idCampo, nuevoValorPorDefecto);
+            }
             if (cambioTipo) {
+                if (cambioDefecto) {
+                    controlador.cambiarValorPredeterminado(idCampo, "");
+                }
                 controlador.cambiarTipoCampo(idCampo, nuevoTipo, nuevaLongitud);
+                if (cambioDefecto && !nuevoValorPorDefecto.isBlank()) {
+                    controlador.cambiarValorPredeterminado(idCampo, nuevoValorPorDefecto);
+                }
             } else if (cambioLongitud) {
                 controlador.reducirLongitudCampo(idCampo, nuevaLongitud);
             }
-
+            if (cambioObligatorio) {
+                controlador.cambiarObligatoriedad(idCampo, nuevoObligatorio);
+            }
+            if (cambioPrimaria) {
+                controlador.cambiarLlavePrimaria(idCampo);
+            }
             if (cambioNombre) {
                 controlador.renombrarCampo(idCampo, nuevoNombre);
             }

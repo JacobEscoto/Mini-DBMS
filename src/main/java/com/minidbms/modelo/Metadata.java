@@ -12,6 +12,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -196,24 +198,65 @@ public class Metadata {
     }
 
     public void establecerLlavePrimaria(int id) {
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede cambiar la llave primaria ya que hay registros activos");
+        }
         Campo campo = buscarCampoPorId(id);
         if (campo == null) {
             throw new CampoInexistenteException(nombreArchivo, id);
         }
-        validarLlaveCandidata(campo.obtenerTipo(), campo.esObligatorio());
-        if (llavePrimariaId != -1 && llavePrimariaId != id) {
-            throw new IllegalStateException("Ya existe una llave primaria definida");
+        if (esLlavePrimaria(id)) {
+            return;
         }
+        validarLlaveCandidata(campo.obtenerTipo(), campo.esObligatorio());
 
         DefinicionIndice indiceExistente = buscarIndicePorCampo(id);
         if (indiceExistente != null && !indiceExistente.unico()) {
-            throw new IllegalStateException("El índice de la llave primaria debe ser único");
+            indices.removeIf(idx -> idx.campoId() == id);
+            indiceExistente = null;
         }
+        if (llavePrimariaId != -1) {
+            indices.removeIf(idx -> idx.campoId() == llavePrimariaId);
+        }
+
         llavePrimariaId = id;
         if (indiceExistente == null) {
-            String nombreIdx = nombreArchivo + "-pk_" + campo.obtenerNombre() + ".idx";
-            indices.add(new DefinicionIndice(id, DefinicionIndice.ORDEN_DEFAULT, true, nombreIdx));
+            indices.add(
+                    new DefinicionIndice(
+                            id,
+                            DefinicionIndice.ORDEN_DEFAULT,
+                            true,
+                            nombreIndiceLlavePrimaria(campo)));
         }
+    }
+
+    public void cambiarValorPredeterminado(int id, String valorPredeterminado) {
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede modificar el valor predeterminado ya que hay registros activos");
+        }
+        Campo campo = buscarCampoPorId(id);
+        if (campo == null) {
+            throw new CampoInexistenteException(nombreArchivo, id);
+        }
+        validarValorPredeterminado(campo, valorPredeterminado);
+        campo.cambiarValorPredeterminado(valorPredeterminado);
+    }
+
+    public void cambiarObligatoriedad(int id, boolean obligatorio) {
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede modificar la obligatoriedad ya que hay registros activos");
+        }
+        Campo campo = buscarCampoPorId(id);
+        if (campo == null) {
+            throw new CampoInexistenteException(nombreArchivo, id);
+        }
+        if (!obligatorio && esLlavePrimaria(id)) {
+            throw new IllegalStateException("La llave primaria debe ser un campo obligatorio");
+        }
+        campo.cambiarObligatoriedad(obligatorio);
     }
 
     public void agregarIndice(DefinicionIndice indice) {
@@ -590,5 +633,40 @@ public class Metadata {
         if (tipo == TipoCampo.BOOLEANO) {
             throw new IllegalStateException("Un campo BOOLEANO no puede ser llave primaria");
         }
+    }
+
+    private void validarValorPredeterminado(Campo campo, String valorPredeterminado) {
+        if (valorPredeterminado == null || valorPredeterminado.isBlank()) {
+            return;
+        }
+
+        TipoCampo tipo = campo.obtenerTipo();
+        try {
+            switch (tipo) {
+                case ENTERO -> Integer.valueOf(valorPredeterminado);
+                case DECIMAL -> Double.valueOf(valorPredeterminado);
+                case FECHA -> LocalDate.parse(valorPredeterminado);
+                case BOOLEANO -> {
+                    if (!valorPredeterminado.equalsIgnoreCase("true")
+                            && !valorPredeterminado.equalsIgnoreCase("false")) {
+                        throw new IllegalArgumentException(
+                                "El valor predeterminado de un campo BOOLEANO debe ser true o false");
+                    }
+                }
+                case TEXTO -> {
+                    if (valorPredeterminado.length() > campo.obtenerLongitudMaxima()) {
+                        throw new IllegalArgumentException(
+                                "El valor predeterminado excede la longitud máxima del campo");
+                    }
+                }
+            }
+        } catch (NumberFormatException | DateTimeParseException ex) {
+            throw new IllegalArgumentException(
+                    "El valor predeterminado no es válido para el tipo " + tipo);
+        }
+    }
+
+    private String nombreIndiceLlavePrimaria(Campo campo) {
+        return nombreArchivo + "-pk_" + campo.obtenerNombre() + ".idx";
     }
 }
