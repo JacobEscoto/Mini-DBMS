@@ -5,6 +5,9 @@ import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.almacen.Exportador;
 import com.minidbms.almacen.Importador;
 import com.minidbms.almacen.Importador.MetricaImportador;
+import com.minidbms.arbolb.AdminIndices;
+import com.minidbms.arbolb.ArbolB;
+import com.minidbms.arbolb.Clave;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
@@ -14,6 +17,7 @@ import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Controlador {
@@ -21,6 +25,7 @@ public class Controlador {
     private String ruta;
     private Metadata metadata;
     private final ArchivoDatos archivoDatos = new ArchivoDatos();
+    private final AdminIndices adminIndices = new AdminIndices();
     private boolean modificado;
 
     private static final String EXT_METADATA = ".mdbd";
@@ -30,18 +35,19 @@ public class Controlador {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
-        String ruta = nombre.trim();
-        if (ruta.toLowerCase().endsWith(EXT_METADATA)) {
-            ruta = ruta.substring(0, ruta.length() - EXT_METADATA.length()).trim();
+        String rutaArchivo = nombre.trim();
+        if (rutaArchivo.toLowerCase().endsWith(EXT_METADATA)) {
+            rutaArchivo =
+                    rutaArchivo.substring(0, rutaArchivo.length() - EXT_METADATA.length()).trim();
         }
-        if (ruta.isEmpty()) {
+        if (rutaArchivo.isEmpty()) {
             throw new IllegalStateException(
                     "No se permite que el archivo solo contenga la extensión. Se requiere un nombre válido");
         }
         if (hayArchivoAbierto()) {
             cerrar();
         }
-        File archivoMeta = new File(ruta + EXT_METADATA);
+        File archivoMeta = new File(rutaArchivo + EXT_METADATA);
         String nombreArchivo = archivoMeta.getName();
         String nombreTabla =
                 nombreArchivo.substring(0, nombreArchivo.length() - EXT_METADATA.length());
@@ -57,6 +63,7 @@ public class Controlador {
         try {
             metadataTemp.guardar(archivoMeta);
             archivoDatos.abrir(archivoDat, metadataTemp);
+            adminIndices.cargar(archivoDat.getParentFile(), metadataTemp, archivoDatos);
         } catch (IOException | ArchivoInvalidoException | RuntimeException ex) {
             archivoDatos.cerrar();
             archivoMeta.delete();
@@ -75,6 +82,7 @@ public class Controlador {
         Metadata metadataTemp = Metadata.leer(archivo);
         File archivoDat = obtenerArchivoDat(archivo, metadataTemp);
         archivoDatos.abrir(archivoDat, metadataTemp);
+        adminIndices.cargar(archivoDat.getParentFile(), metadataTemp, archivoDatos);
 
         this.ruta = archivo.getAbsolutePath();
         this.metadata = metadataTemp;
@@ -83,7 +91,9 @@ public class Controlador {
 
     public void guardar() throws IOException {
         exigirArchivoAbierto();
-        metadata.guardar(new File(ruta));
+        File archivoMeta = new File(ruta);
+        metadata.guardar(archivoMeta);
+        adminIndices.guardar(archivoMeta.getParentFile(), metadata);
         modificado = false;
     }
 
@@ -99,6 +109,8 @@ public class Controlador {
     }
 
     // Operaciones de Campo
+    // Regla establecida para todas las operaciones en Campo:
+    // Si hay registros activos no se pueden realizar más operaciones
 
     public Campo crearCampo(
             String nombre,
@@ -119,6 +131,7 @@ public class Controlador {
         Campo campoNuevo =
                 metadata.agregarCampo(
                         nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
+        adminIndices.reconstruir(metadata, archivoDatos);
         guardar();
         return campoNuevo;
     }
@@ -169,9 +182,10 @@ public class Controlador {
         modificado = true;
     }
 
-    public void cambiarLlavePrimaria(int id) {
+    public void cambiarLlavePrimaria(int id) throws IOException {
         exigirArchivoAbierto();
         metadata.establecerLlavePrimaria(id);
+        adminIndices.reconstruir(metadata, archivoDatos);
         modificado = true;
     }
 
@@ -307,7 +321,8 @@ public class Controlador {
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
-        archivoDatos.insertar(registro, metadata);
+        long offset = archivoDatos.insertar(registro, metadata);
+        adminIndices.alInsertar(registro, offset, metadata);
         guardar();
         return registro;
     }
@@ -315,15 +330,19 @@ public class Controlador {
     public Registro modificarRegistro(long offsetActual, List<String> entradasTexto)
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
+        Registro regAnterior = archivoDatos.leerEnOffset(offsetActual, metadata.obtenerCampos());
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
-        archivoDatos.modificar(registro, offsetActual, metadata);
+        long offsetNuevo = archivoDatos.modificar(registro, offsetActual, metadata);
+        adminIndices.alModificar(regAnterior, offsetActual, registro, offsetNuevo, metadata);
         guardar();
         return registro;
     }
 
     public void eliminarRegistro(long offset) throws IOException {
         exigirArchivoAbierto();
+        Registro registro = archivoDatos.leerEnOffset(offset, metadata.obtenerCampos());
         archivoDatos.eliminar(offset, metadata);
+        adminIndices.alEliminar(registro, offset, metadata);
         guardar();
     }
 
@@ -331,6 +350,63 @@ public class Controlador {
             throws IOException {
         exigirArchivoAbierto();
         return archivoDatos.busquedaSecuencial(criterio, coincideExacto, metadata.obtenerCampos());
+    }
+
+    public Registro buscarPorLlavePrimaria(String textoLlave)
+            throws IOException, RegistroInvalidoException {
+        exigirArchivoAbierto();
+        int pkId = metadata.obtenerLlavePrimariaId();
+        if (pkId == -1 || textoLlave == null || textoLlave.isBlank()) {
+            return null;
+        }
+        Campo campoPk = metadata.buscarCampoPorId(pkId);
+        Object valorLlave;
+        try {
+            valorLlave =
+                    CodificadorRegistro.convertirDesdeTexto(
+                            campoPk.obtenerTipo(), textoLlave.trim());
+        } catch (RuntimeException ex) {
+            throw new RegistroInvalidoException("Llave no válida para " + campoPk.obtenerTipo());
+        }
+
+        Clave clave = adminIndices.buscarPorLlave(pkId, valorLlave);
+        if (clave == null) {
+            return null;
+        }
+        return archivoDatos.leerEnOffset(clave.obtenerOffset(), metadata.obtenerCampos());
+    }
+
+    public List<Registro> buscarPorRango(String textoInicio, String textoFin)
+            throws RegistroInvalidoException, IOException {
+        exigirArchivoAbierto();
+        int pkId = metadata.obtenerLlavePrimariaId();
+        if (pkId == -1) {
+            return List.of();
+        }
+        Campo campoPk = metadata.buscarCampoPorId(pkId);
+        Object inicio;
+        Object fin;
+        try {
+            if (textoInicio == null
+                    || textoInicio.isBlank()
+                    || textoFin == null
+                    || textoFin.isBlank()) {
+                throw new RegistroInvalidoException("Debe especificar ambos valores por rango");
+            }
+            inicio = CodificadorRegistro.convertirDesdeTexto(campoPk.obtenerTipo(), textoInicio);
+            fin = CodificadorRegistro.convertirDesdeTexto(campoPk.obtenerTipo(), textoFin);
+        } catch (RuntimeException ex) {
+            throw new RegistroInvalidoException(
+                    "Rango no válido para tipo " + campoPk.obtenerTipo());
+        }
+
+        List<Clave> claves = adminIndices.buscarRango(pkId, inicio, fin);
+        List<Registro> resultados = new ArrayList<>();
+        for (Clave clave : claves) {
+            resultados.add(
+                    archivoDatos.leerEnOffset(clave.obtenerOffset(), metadata.obtenerCampos()));
+        }
+        return resultados;
     }
 
     public MetricaImportador importarRegistros(File archivo)
@@ -351,6 +427,7 @@ public class Controlador {
                     "Formato no aceptado. Utilizar archivos .csv o .json");
         }
         if (metrica.filasProcesadas() > 0) {
+            adminIndices.reconstruir(metadata, archivoDatos);
             guardar();
         }
         return metrica;
@@ -420,6 +497,11 @@ public class Controlador {
             }
         }
         return registro;
+    }
+
+    public ArbolB obtenerArbolPrimario() {
+        exigirArchivoAbierto();
+        return adminIndices.obtenerArbol(metadata.obtenerLlavePrimariaId());
     }
 
     public boolean hayArchivoAbierto() {
