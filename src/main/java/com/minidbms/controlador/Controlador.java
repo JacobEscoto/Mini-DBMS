@@ -2,6 +2,7 @@ package com.minidbms.controlador;
 
 import com.minidbms.almacen.ArchivoDatos;
 import com.minidbms.almacen.CodificadorRegistro;
+import com.minidbms.almacen.Exportador;
 import com.minidbms.almacen.Importador;
 import com.minidbms.almacen.Importador.MetricaImportador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
@@ -109,7 +110,7 @@ public class Controlador {
         exigirArchivoAbierto();
         int registrosActivos = metadata.obtenerRegistrosActivos();
         if (registrosActivos > 0) {
-            throw new RegistroInvalidoException(
+            throw new IllegalStateException(
                     "No se puede agregar mas campos porque ya existen "
                             + registrosActivos
                             + " registros");
@@ -249,6 +250,19 @@ public class Controlador {
             guardar();
         }
         return cantidadInsertados;
+    }
+
+    public void exportarAJson(File archivo) throws IOException {
+        exigirArchivoAbierto();
+        if (archivo == null) {
+            throw new IllegalArgumentException(
+                    "Se debe seleccionar un archivo para exportar a JSON");
+        }
+        File destino =
+                archivo.getName().endsWith(".json")
+                        ? archivo
+                        : new File(archivo.getAbsolutePath() + ".json");
+        Exportador.convertir(Exportador.TipoExportacion.JSON, destino, archivoDatos, metadata);
     }
 
     private Registro construirRegistroDesdeTexto(List<String> entradasTexto)

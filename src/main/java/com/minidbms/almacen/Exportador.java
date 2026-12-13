@@ -1,18 +1,27 @@
 package com.minidbms.almacen;
 
+import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.LlaveForanea;
+import com.minidbms.modelo.Metadata;
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 public final class Exportador {
 
     public enum TipoExportacion {
         JSON,
-        XML
+        XLSX
     }
 
     private Exportador() {}
 
-    public static void convertir(TipoExportacion tipo, File destino) throws Exception {
+    public static void convertir(
+            TipoExportacion tipo, File destino, ArchivoDatos archivoDatos, Metadata metadata)
+            throws IOException {
         if (tipo == null) {
             throw new IllegalArgumentException("El tipo de exportación no puede ser nulo");
         }
@@ -21,19 +30,60 @@ public final class Exportador {
         }
         switch (tipo) {
             case JSON -> {
-                aJson(destino);
+                aJson(destino, archivoDatos, metadata);
             }
-            case XML -> {
-                aXml(destino);
+            case XLSX -> {
+                aExcel(destino);
             }
         }
     }
 
-    private static void aJson(File destino) throws IOException {
-        // TODO
+    private static void aJson(File destino, ArchivoDatos archivoDatos, Metadata metadata)
+            throws IOException {
+        try (BufferedWriter bw =
+                new BufferedWriter(new FileWriter(destino, StandardCharsets.UTF_8))) {
+            int pkId = metadata.obtenerLlavePrimariaId();
+            Campo campoPk = pkId != -1 ? metadata.buscarCampoPorId(pkId) : null;
+            String nombrePk = campoPk != null ? campoPk.obtenerNombre() : "";
+
+            bw.write("{\n");
+            bw.write("  \"archivo\": \"" + metadata.obtenerNombreArchivo() + "\",\n");
+            bw.write(
+                    "  \"llavePrimaria\": "
+                            + (nombrePk.isEmpty() ? "null" : "\"" + nombrePk + "\"")
+                            + ",\n");
+
+            List<LlaveForanea> fks = metadata.obtenerLlavesForaneas();
+            bw.write("  \"llavesForaneas\": [");
+            for (int i = 0; i < fks.size(); i++) {
+                LlaveForanea fk = fks.get(i);
+                Campo campoOrigen = metadata.buscarCampoPorId(fk.campoId());
+                String nombreCampo =
+                        campoOrigen != null
+                                ? campoOrigen.obtenerNombre()
+                                : String.valueOf(fk.campoId());
+                if (i > 0) {
+                    bw.write(", ");
+                }
+                bw.write(
+                        "{\"campo\": \""
+                                + nombreCampo
+                                + "\", \"archivoRef\": \""
+                                + fk.archivoRef()
+                                + "\", \"campoIdRef\": "
+                                + fk.campoIdRef()
+                                + "}");
+            }
+            bw.write("],\n");
+
+            bw.write("  \"registrosActivos\": " + metadata.obtenerRegistrosActivos() + ",\n");
+            bw.write("  \"registros\": [\n");
+            bw.write("\n  ]\n");
+            bw.write("}\n");
+        }
     }
 
-    private static void aXml(File destino) throws IOException {
+    private static void aExcel(File destino) throws IOException {
         // TODO
     }
 }
