@@ -102,7 +102,8 @@ public class ArbolB {
 
     private int buscarEnNodo(NodoB nodo, int k) {
         int i = 0;
-        while (i < nodo.obtenerCantidadLlaves() && k > nodo.obtenerLlaves()[i]) {
+
+        while (i < nodo.obtenerCantidadLlaves() && comparar(k, nodo.obtenerLlaves()[i]) > 0) {
             i += 1;
         }
         return i;
@@ -110,7 +111,7 @@ public class ArbolB {
 
     private ResultadoBusqueda buscar(NodoB nodo, int k) {
         int i = buscarEnNodo(nodo, k);
-        if (i < nodo.obtenerCantidadLlaves() && nodo.obtenerLlaves()[i] == k) {
+        if (i < nodo.obtenerCantidadLlaves() && comparar(k, nodo.obtenerLlaves()[i]) == 0) {
             return new ResultadoBusqueda(nodo, i);
         }
         if (nodo.esHoja()) {
@@ -154,7 +155,7 @@ public class ArbolB {
         int i = nodo.obtenerCantidadLlaves() - 1;
 
         if (nodo.esHoja()) {
-            while (i >= 0 && k < nodo.obtenerLlaves()[i]) {
+            while (i >= 0 && comparar(k, nodo.obtenerLlaves()[i]) < 0) {
                 nodo.obtenerLlaves()[i + 1] = nodo.obtenerLlaves()[i];
                 i--;
             }
@@ -167,7 +168,7 @@ public class ArbolB {
             i++;
             if (nodo.obtenerHijos()[i].obtenerCantidadLlaves() == maxLlaves) {
                 split(nodo, i);
-                if (k > nodo.obtenerLlaves()[i]) {
+                if (comparar(k, nodo.obtenerLlaves()[i]) > 0) {
                     i++;
                 }
             }
@@ -284,7 +285,7 @@ public class ArbolB {
     private void eliminar(NodoB nodo, int k) {
         int i = buscarEnNodo(nodo, k);
 
-        if (i < nodo.obtenerCantidadLlaves() && nodo.obtenerLlaves()[i] == k) {
+        if (i < nodo.obtenerCantidadLlaves() && comparar(nodo.obtenerLlaves()[i], k) == 0) {
             if (nodo.esHoja()) {
                 for (int j = i + 1; j < nodo.obtenerCantidadLlaves(); j++) {
                     nodo.obtenerLlaves()[j - 1] = nodo.obtenerLlaves()[j];
@@ -325,5 +326,18 @@ public class ArbolB {
         System.out.println("**************************************");
         raiz.imprimirEstructura(0);
         System.out.println("**************************************");
+    }
+
+    private int comparar(Object a, Object b) {
+
+        if (a instanceof Integer && b instanceof Integer) {
+            return Integer.compare((Integer) a, (Integer) b);
+        }
+
+        if (a instanceof String && b instanceof String) {
+            return ((String) a).compareTo((String) b);
+        }
+
+        throw new IllegalArgumentException("Tipo no compatible");
     }
 }
