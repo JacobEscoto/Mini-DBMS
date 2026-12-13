@@ -373,7 +373,7 @@ public class Controlador {
         if (clave == null) {
             return null;
         }
-        return archivoDatos.leerEnOffset(clave.obtenerOffset(), metadata.obtenerCampos());
+        return archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos());
     }
 
     public List<Registro> buscarPorRango(String textoInicio, String textoFin)
@@ -403,8 +403,7 @@ public class Controlador {
         List<Clave> claves = adminIndices.buscarRango(pkId, inicio, fin);
         List<Registro> resultados = new ArrayList<>();
         for (Clave clave : claves) {
-            resultados.add(
-                    archivoDatos.leerEnOffset(clave.obtenerOffset(), metadata.obtenerCampos()));
+            resultados.add(archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos()));
         }
         return resultados;
     }

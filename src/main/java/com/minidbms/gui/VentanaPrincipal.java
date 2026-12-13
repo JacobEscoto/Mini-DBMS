@@ -12,7 +12,6 @@ import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.Registro;
-import com.minidbms.utilidad.ValidadorTexto;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -1174,7 +1173,7 @@ public class VentanaPrincipal extends JFrame {
         }
 
         try {
-            ValidadorTexto.validarNombreArchivo(nombreTabla);
+            validarNombreArchivo(nombreTabla);
             controlador.crearArchivo(archivo.getAbsolutePath());
             resultadoBusqueda = null;
             paginaActual = 1;
@@ -1396,6 +1395,24 @@ public class VentanaPrincipal extends JFrame {
             System.exit(0);
         } catch (IOException ex) {
             MensajesUI.error(this, "Error al cerrar la aplicación: " + ex.getMessage());
+        }
+    }
+
+    private void validarNombreArchivo(String nombreArchivo) {
+        final String CHARS_PROHIBIDOS = "<>:\"/\\|?*";
+        if (nombreArchivo == null) {
+            return;
+        }
+
+        for (int i = 0; i < CHARS_PROHIBIDOS.length(); i++) {
+            char prohibido = CHARS_PROHIBIDOS.charAt(i);
+            if (nombreArchivo.indexOf(prohibido) != -1) {
+                throw new IllegalArgumentException(
+                        "El nombre de archivo '"
+                                + nombreArchivo
+                                + "' contiene un carácter no válido: "
+                                + prohibido);
+            }
         }
     }
 

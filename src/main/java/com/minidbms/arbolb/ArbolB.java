@@ -6,6 +6,9 @@ import java.util.List;
 
 public class ArbolB {
 
+    /** Representa el resultado de una búsqueda en el árbol B */
+    public record ResultadoBusqueda(NodoB nodo, int posicion) {}
+
     private int grado;
     private int maxLlaves;
     private int minLlaves;
@@ -131,11 +134,11 @@ public class ArbolB {
     private Clave buscarPorLlave(NodoB nodo, Object llave) {
         int i = 0;
         while (i < nodo.obtenerCantidadLlaves()
-                && compararLlaves(llave, nodo.obtenerLlaves()[i].obtenerLlave()) > 0) {
+                && compararLlaves(llave, nodo.obtenerLlaves()[i].llave()) > 0) {
             i++;
         }
         if (i < nodo.obtenerCantidadLlaves()
-                && compararLlaves(llave, nodo.obtenerLlaves()[i].obtenerLlave()) == 0) {
+                && compararLlaves(llave, nodo.obtenerLlaves()[i].llave()) == 0) {
             return nodo.obtenerLlaves()[i];
         }
         if (nodo.esHoja()) {
@@ -147,7 +150,7 @@ public class ArbolB {
     private void buscarRango(NodoB nodo, Object inicio, Object fin, List<Clave> resultados) {
         int i = 0;
         while (i < nodo.obtenerCantidadLlaves()
-                && compararLlaves(nodo.obtenerLlaves()[i].obtenerLlave(), inicio) < 0) {
+                && compararLlaves(nodo.obtenerLlaves()[i].llave(), inicio) < 0) {
             i++;
         }
         if (!nodo.esHoja()) {
@@ -155,7 +158,7 @@ public class ArbolB {
         }
         while (i < nodo.obtenerCantidadLlaves()) {
             Clave actual = nodo.obtenerLlaves()[i];
-            if (compararLlaves(actual.obtenerLlave(), fin) > 0) {
+            if (compararLlaves(actual.llave(), fin) > 0) {
                 break;
             }
             resultados.add(actual);
@@ -399,9 +402,9 @@ public class ArbolB {
 
     // Compara dos clave por el valor de la llave y si son iguales desempata por offset
     private int comparar(Clave a, Clave b) {
-        int resultado = compararLlaves(a.obtenerLlave(), b.obtenerLlave());
+        int resultado = compararLlaves(a.llave(), b.llave());
         if (resultado == 0) {
-            return Long.compare(a.obtenerOffset(), b.obtenerOffset());
+            return Long.compare(a.offset(), b.offset());
         }
         return resultado;
     }

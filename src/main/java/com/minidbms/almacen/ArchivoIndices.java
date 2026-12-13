@@ -87,7 +87,7 @@ public class ArchivoIndices {
 
         for (int i = 0; i < n; i++) {
             Clave clave = nodo.obtenerLlaves()[i];
-            Object valor = clave.obtenerLlave();
+            Object valor = clave.llave();
             switch (tipo) {
                 case ENTERO -> dos.writeInt((Integer) valor);
                 case DECIMAL -> dos.writeDouble((Double) valor);
@@ -95,7 +95,7 @@ public class ArchivoIndices {
                 case FECHA -> dos.writeLong(((LocalDate) valor).toEpochDay());
                 case BOOLEANO -> dos.writeBoolean((Boolean) valor);
             }
-            dos.writeLong(clave.obtenerOffset());
+            dos.writeLong(clave.offset());
         }
 
         if (!nodo.esHoja()) {

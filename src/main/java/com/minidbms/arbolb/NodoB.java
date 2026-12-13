@@ -67,7 +67,7 @@ public class NodoB {
         String texto = "[";
 
         for (int i = 0; i < cantidadLlaves; i++) {
-            texto += llaves[i].obtenerLlave();
+            texto += llaves[i].llave();
 
             if (i < cantidadLlaves - 1) {
                 texto += " ";

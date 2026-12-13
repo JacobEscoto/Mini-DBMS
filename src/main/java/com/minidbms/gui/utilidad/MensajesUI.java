@@ -3,6 +3,7 @@ package com.minidbms.gui.utilidad;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 
+/** Clase de utilidad para mostrar mensajes de información, advertencia, error y confirmación */
 public final class MensajesUI {
 
     private MensajesUI() {}
