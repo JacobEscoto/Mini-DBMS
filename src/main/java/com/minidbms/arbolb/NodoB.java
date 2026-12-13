@@ -21,8 +21,8 @@ public class NodoB {
     }
 
     public Clave[] obtenerLlaves() {
-    return llaves;
-}
+        return llaves;
+    }
 
     public NodoB[] obtenerHijos() {
         return hijos;

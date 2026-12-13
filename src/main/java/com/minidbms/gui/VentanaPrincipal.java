@@ -155,7 +155,7 @@ public class VentanaPrincipal extends JFrame {
         btnPaginaSig = new javax.swing.JButton();
         panelExtraOperacionesRegistro = new javax.swing.JPanel();
         btnCruzarArchivos = new javax.swing.JButton();
-        btncargarCsv = new javax.swing.JButton();
+        btnCargarCsv = new javax.swing.JButton();
         menubar = new javax.swing.JMenuBar();
         menuArchivo = new javax.swing.JMenu();
         crearArchivoMItem = new javax.swing.JMenuItem();
@@ -185,8 +185,7 @@ public class VentanaPrincipal extends JFrame {
         panelIconoPortada.setLayout(new java.awt.BorderLayout());
 
         lblPortadaIcono.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        lblPortadaIcono.setIcon(
-                new ImageIcon(getClass().getResource("/com/minidbms/gui/DBMS.png")));
+        lblPortadaIcono.setIcon(new ImageIcon(getClass().getResource("/com/minidbms/gui/DBMS.png")));
         lblPortadaIcono.setMaximumSize(null);
         lblPortadaIcono.setMinimumSize(null);
         lblPortadaIcono.setPreferredSize(null);
@@ -194,12 +193,11 @@ public class VentanaPrincipal extends JFrame {
 
         panelPortada.add(panelIconoPortada, java.awt.BorderLayout.LINE_START);
 
-        panelAccionesPortada.setBackground(PaletaColores.FONDO_PRIMARIO.color());
-        panelAccionesPortada.setBorder(
-                javax.swing.BorderFactory.createEmptyBorder(120, 20, 20, 20));
+        panelAccionesPortada.setBackground(PaletaColores.FONDO_PRIMARIO.color()
+        );
+        panelAccionesPortada.setBorder(javax.swing.BorderFactory.createEmptyBorder(120, 20, 20, 20));
         panelAccionesPortada.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        panelAccionesPortada.setLayout(
-                new javax.swing.BoxLayout(panelAccionesPortada, javax.swing.BoxLayout.Y_AXIS));
+        panelAccionesPortada.setLayout(new javax.swing.BoxLayout(panelAccionesPortada, javax.swing.BoxLayout.Y_AXIS));
 
         lblBienvenida.setFont(new java.awt.Font("SansSerif", 1, 36)); // NOI18N
         lblBienvenida.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
@@ -231,10 +229,7 @@ public class VentanaPrincipal extends JFrame {
         btnNuevoArchivo.setFont(new Font("SansSerif", 1, 14));
         btnNuevoArchivo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         btnNuevoArchivo.setText("Nuevo Archivo");
-        btnNuevoArchivo.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createEmptyBorder(1, 1, 1, 1),
-                        BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+        btnNuevoArchivo.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(1, 1, 1, 1), BorderFactory.createEmptyBorder(4, 10, 4, 10)));
         btnNuevoArchivo.setCursor(new Cursor(java.awt.Cursor.HAND_CURSOR));
         btnNuevoArchivo.setPreferredSize(new Dimension(240, 40));
         btnNuevoArchivo.addActionListener(this::btnNuevoArchivoActionPerformed);
@@ -244,10 +239,7 @@ public class VentanaPrincipal extends JFrame {
         btnAbrirArchivo.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
         btnAbrirArchivo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         btnAbrirArchivo.setText("Abrir Archivo");
-        btnAbrirArchivo.setBorder(
-                javax.swing.BorderFactory.createCompoundBorder(
-                        javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1),
-                        javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+        btnAbrirArchivo.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1), javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10)));
         btnAbrirArchivo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAbrirArchivo.setMargin(new java.awt.Insets(2, 40, 2, 14));
         btnAbrirArchivo.setMaximumSize(null);
@@ -281,8 +273,7 @@ public class VentanaPrincipal extends JFrame {
         accionesCampoPanel.setLayout(new java.awt.BorderLayout());
 
         panelBotonesIzquierdaCampos.setOpaque(false);
-        panelBotonesIzquierdaCampos.setLayout(
-                new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+        panelBotonesIzquierdaCampos.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
 
         btnAgregarCampo.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
         btnAgregarCampo.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
@@ -327,15 +318,17 @@ public class VentanaPrincipal extends JFrame {
         tablaCamposScrollPane.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 15, 15, 15));
 
         tablaCampos.setFont(new java.awt.Font("SansSerif", 0, 14)); // NOI18N
-        tablaCampos.setModel(
-                new javax.swing.table.DefaultTableModel(
-                        new Object[][] {
-                            {null, null, null, null},
-                            {null, null, null, null},
-                            {null, null, null, null},
-                            {null, null, null, null}
-                        },
-                        new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
+        tablaCampos.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
         tablaCamposScrollPane.setViewportView(tablaCampos);
 
         panelCampos.add(tablaCamposScrollPane, java.awt.BorderLayout.CENTER);
@@ -346,15 +339,13 @@ public class VentanaPrincipal extends JFrame {
         panelRegistros.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         panelRegistros.setLayout(new java.awt.BorderLayout());
 
-        panelAccionesRegistro.setBorder(
-                javax.swing.BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        panelAccionesRegistro.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 15, 15, 15));
         panelAccionesRegistro.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         panelAccionesRegistro.setOpaque(false);
         panelAccionesRegistro.setLayout(new java.awt.BorderLayout());
 
         panelBotonesIzquierdaRegistros.setOpaque(false);
-        panelBotonesIzquierdaRegistros.setLayout(
-                new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+        panelBotonesIzquierdaRegistros.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
 
         btnInsertarRegistro.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
         btnInsertarRegistro.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
@@ -393,8 +384,7 @@ public class VentanaPrincipal extends JFrame {
         txtBuscadorRegistros.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
         txtBuscadorRegistros.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         txtBuscadorRegistros.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        txtBuscadorRegistros.setBorder(
-                javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
+        txtBuscadorRegistros.setBorder(javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
         txtBuscadorRegistros.setMargin(new java.awt.Insets(2, 8, 2, 8));
         txtBuscadorRegistros.setPreferredSize(new java.awt.Dimension(310, 30));
         panelBuscadorRegistros.add(txtBuscadorRegistros);
@@ -438,21 +428,22 @@ public class VentanaPrincipal extends JFrame {
 
         registrosTablaScroll.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 15, 15, 15));
 
-        tablaRegistros.setModel(
-                new javax.swing.table.DefaultTableModel(
-                        new Object[][] {
-                            {null, null, null, null},
-                            {null, null, null, null},
-                            {null, null, null, null},
-                            {null, null, null, null}
-                        },
-                        new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
+        tablaRegistros.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
         registrosTablaScroll.setViewportView(tablaRegistros);
 
         panelRegistros.add(registrosTablaScroll, java.awt.BorderLayout.CENTER);
 
-        panelPaginacionRegistros.setBorder(
-                javax.swing.BorderFactory.createEmptyBorder(0, 15, 15, 15));
+        panelPaginacionRegistros.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 15, 15, 15));
         panelPaginacionRegistros.setOpaque(false);
         panelPaginacionRegistros.setPreferredSize(new java.awt.Dimension(10, 40));
         panelPaginacionRegistros.setLayout(new java.awt.BorderLayout());
@@ -465,8 +456,7 @@ public class VentanaPrincipal extends JFrame {
         btnPaginaPrev.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         btnPaginaPrev.setText("< Anterior");
         btnPaginaPrev.setToolTipText("Página anterior");
-        btnPaginaPrev.setBorder(
-                javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
+        btnPaginaPrev.setBorder(javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
         btnPaginaPrev.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPaginaPrev.setMargin(new java.awt.Insets(4, 10, 4, 10));
         btnPaginaPrev.setPreferredSize(new java.awt.Dimension(90, 25));
@@ -483,8 +473,7 @@ public class VentanaPrincipal extends JFrame {
         btnPaginaSig.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         btnPaginaSig.setText("Siguiente >");
         btnPaginaSig.setToolTipText("Siguiente página");
-        btnPaginaSig.setBorder(
-                javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
+        btnPaginaSig.setBorder(javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
         btnPaginaSig.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPaginaSig.setMargin(new java.awt.Insets(4, 10, 4, 10));
         btnPaginaSig.setPreferredSize(new java.awt.Dimension(90, 25));
@@ -494,8 +483,7 @@ public class VentanaPrincipal extends JFrame {
         panelPaginacionRegistros.add(panelPaginacionIzq, java.awt.BorderLayout.WEST);
 
         panelExtraOperacionesRegistro.setOpaque(false);
-        panelExtraOperacionesRegistro.setLayout(
-                new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
+        panelExtraOperacionesRegistro.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
 
         btnCruzarArchivos.setBackground(PaletaColores.FONDO_PESTANIAS.color());
         btnCruzarArchivos.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
@@ -507,15 +495,15 @@ public class VentanaPrincipal extends JFrame {
         btnCruzarArchivos.addActionListener(this::btnCruzarArchivosActionPerformed);
         panelExtraOperacionesRegistro.add(btnCruzarArchivos);
 
-        btncargarCsv.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
-        btncargarCsv.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
-        btncargarCsv.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        btncargarCsv.setText("Cargar Archivo CSV");
-        btncargarCsv.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        btncargarCsv.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btncargarCsv.setPreferredSize(new java.awt.Dimension(144, 25));
-        btncargarCsv.addActionListener(this::btncargarCsvActionPerformed);
-        panelExtraOperacionesRegistro.add(btncargarCsv);
+        btnCargarCsv.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
+        btnCargarCsv.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnCargarCsv.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnCargarCsv.setText("Cargar Archivo CSV");
+        btnCargarCsv.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
+        btnCargarCsv.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCargarCsv.setPreferredSize(new java.awt.Dimension(144, 25));
+        btnCargarCsv.addActionListener(this::btnCargarCsvActionPerformed);
+        panelExtraOperacionesRegistro.add(btnCargarCsv);
 
         panelPaginacionRegistros.add(panelExtraOperacionesRegistro, java.awt.BorderLayout.EAST);
 
@@ -531,40 +519,28 @@ public class VentanaPrincipal extends JFrame {
 
         menuArchivo.setText("Archivo");
 
-        crearArchivoMItem.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(
-                        java.awt.event.KeyEvent.VK_N, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        crearArchivoMItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_N, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         crearArchivoMItem.setText("Crear Archivo");
         crearArchivoMItem.addActionListener(this::crearArchivoMItemActionPerformed);
         menuArchivo.add(crearArchivoMItem);
 
-        abrirArchivoMItem.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(
-                        java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        abrirArchivoMItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         abrirArchivoMItem.setText("Abrir Archivo");
         abrirArchivoMItem.addActionListener(this::abrirArchivoMItemActionPerformed);
         menuArchivo.add(abrirArchivoMItem);
 
-        guardarArchivoMItem.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(
-                        java.awt.event.KeyEvent.VK_S, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        guardarArchivoMItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_S, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         guardarArchivoMItem.setText("Guardar Archivo");
         guardarArchivoMItem.addActionListener(this::guardarArchivoMItemActionPerformed);
         menuArchivo.add(guardarArchivoMItem);
 
-        cerrarArchivoMItem.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(
-                        java.awt.event.KeyEvent.VK_W, java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        cerrarArchivoMItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_W, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         cerrarArchivoMItem.setText("Cerrar Archivo");
         cerrarArchivoMItem.addActionListener(this::cerrarArchivoMItemActionPerformed);
         menuArchivo.add(cerrarArchivoMItem);
         menuArchivo.add(sepMenuArchivos);
 
-        salirMItem.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(
-                        java.awt.event.KeyEvent.VK_Q,
-                        java.awt.event.InputEvent.SHIFT_DOWN_MASK
-                                | java.awt.event.InputEvent.CTRL_DOWN_MASK));
+        salirMItem.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Q, java.awt.event.InputEvent.SHIFT_DOWN_MASK | java.awt.event.InputEvent.CTRL_DOWN_MASK));
         salirMItem.setText("Salir");
         salirMItem.addActionListener(this::salirMItemActionPerformed);
         menuArchivo.add(salirMItem);
@@ -588,23 +564,23 @@ public class VentanaPrincipal extends JFrame {
         setJMenuBar(menubar);
 
         pack();
-    } // </editor-fold>//GEN-END:initComponents
+    }// </editor-fold>//GEN-END:initComponents
 
     private void btnPaginaSigActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnPaginaSigActionPerformed
+            ActionEvent evt) {
         int totalActivos = controlador.obtenerMetadata().obtenerRegistrosActivos();
         int totalPaginas = Math.max(1, (int) Math.ceil((double) totalActivos / TAMANIO_PAGINA));
         if (paginaActual < totalPaginas) {
             cargarPaginaRegistros(paginaActual + 1);
         }
-    } // GEN-LAST:event_btnPaginaSigActionPerformed
+    }
 
     private void btnPaginaPrevActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnPaginaPrevActionPerformed
+            ActionEvent evt) {
         if (paginaActual > 1) {
             cargarPaginaRegistros(paginaActual - 1);
         }
-    } // GEN-LAST:event_btnPaginaPrevActionPerformed
+    }
 
     private void btnLimpiarBusquedaActionPerformed(ActionEvent evt) {
         txtBuscadorRegistros.setText("");
@@ -616,7 +592,7 @@ public class VentanaPrincipal extends JFrame {
         MensajesUI.advertencia(this, "Cruzar archivos pendiente");
     }
 
-    private void btncargarCsvActionPerformed(ActionEvent evt) {
+    private void btnCargarCsvActionPerformed(ActionEvent evt) {
         JFileChooser selector = new JFileChooser();
         selector.setDialogTitle("Importar registros desde CSV");
         selector.setFileFilter(new FileNameExtensionFilter("Archivos CSV (*.csv)", "csv"));
@@ -777,8 +753,6 @@ public class VentanaPrincipal extends JFrame {
             MensajesUI.info(this, "Campo borrado correctamente");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(this, ex.getMessage());
-        } catch (IOException | ArchivoInvalidoException | RegistroInvalidoException ex) {
-            MensajesUI.error(this, "Error al eliminar campo: " + ex.getMessage());
         }
     }
 
@@ -1164,6 +1138,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton btnBorrarCampo;
     private javax.swing.JButton btnBorrarRegistro;
     private javax.swing.JButton btnBuscarRegistro;
+    private javax.swing.JButton btnCargarCsv;
     private javax.swing.JButton btnCruzarArchivos;
     private javax.swing.JButton btnInsertarRegistro;
     private javax.swing.JButton btnLimpiarBusqueda;
@@ -1172,7 +1147,6 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton btnNuevoArchivo;
     private javax.swing.JButton btnPaginaPrev;
     private javax.swing.JButton btnPaginaSig;
-    private javax.swing.JButton btncargarCsv;
     private javax.swing.JMenuItem cerrarArchivoMItem;
     private javax.swing.JMenuItem crearArchivoMItem;
     private javax.swing.JMenuItem exportarJsonMItem;

@@ -5,7 +5,6 @@
 package com.minidbms.arbolb;
 
 /**
- *
  * @author a3281
  */
 public class Clave {

@@ -12,7 +12,6 @@ import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 public class Controlador {
@@ -108,36 +107,29 @@ public class Controlador {
             boolean llavePrimaria)
             throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
         exigirArchivoAbierto();
-
-        boolean sinValorDefecto = valorPredeterminado == null || valorPredeterminado.isBlank();
-        if (metadata.obtenerRegistrosActivos() > 0 && obligatorio && sinValorDefecto) {
+        int registrosActivos = metadata.obtenerRegistrosActivos();
+        if (registrosActivos > 0) {
             throw new RegistroInvalidoException(
-                    "No se puede agregar un campo obligatorio sin valor por defecto porque ya existen "
-                            + metadata.obtenerRegistrosActivos()
+                    "No se puede agregar mas campos porque ya existen "
+                            + registrosActivos
                             + " registros");
         }
-
         metadata.agregarCampo(
                 nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
-
-        if (metadata.obtenerRegistrosActivos() > 0) {
-            Object valorDefectoConvert =
-                    sinValorDefecto
-                            ? null
-                            : CodificadorRegistro.convertirDesdeTexto(tipo, valorPredeterminado);
-        }
         guardar();
     }
 
-    public void borrarCampo(int id)
-            throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
+    public void borrarCampo(int id) {
         exigirArchivoAbierto();
-        List<Campo> camposAnteriores = new ArrayList(metadata.obtenerCampos());
-        int indiceEliminado = buscarIndiceCampoPorId(camposAnteriores, id);
-
+        int registrosActivos = metadata.obtenerRegistrosActivos();
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede borrar un campo porque ya existen "
+                            + registrosActivos
+                            + " registros");
+        }
         metadata.borrarCampo(id);
-
-        if (metadata.obtenerRegistrosActivos() > 0 && indiceEliminado >= 0) {}
+        modificado = true;
     }
 
     public void renombrarCampo(int id, String nuevoNombre) {
@@ -149,17 +141,26 @@ public class Controlador {
     public void cambiarTipoCampo(int id, TipoCampo nuevoTipo, int nuevaLongitud)
             throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
         exigirArchivoAbierto();
-        List<Campo> camposAnteriores = new ArrayList(metadata.obtenerCampos());
-        int indiceCampo = buscarIndiceCampoPorId(camposAnteriores, id);
-
+        int registrosActivos = metadata.obtenerRegistrosActivos();
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede cambiar el tipo de un campo porque ya existen "
+                            + registrosActivos
+                            + " registros");
+        }
         metadata.cambiarTipoCampo(id, nuevoTipo, nuevaLongitud);
-        if (metadata.obtenerRegistrosActivos() > 0 && indiceCampo >= 0) {}
-
         modificado = true;
     }
 
-    public void reducirLongitudCampo(int id, int nuevaLongitud) {
+    public void reducirLongitudCampo(int id, int nuevaLongitud) throws RegistroInvalidoException {
         exigirArchivoAbierto();
+        int registrosActivos = metadata.obtenerRegistrosActivos();
+        if (registrosActivos > 0) {
+            throw new IllegalStateException(
+                    "No se puede reducir la longitud de un campo porque ya existen "
+                            + registrosActivos
+                            + " registros");
+        }
         metadata.reducirLongitudCampo(id, nuevaLongitud);
         modificado = true;
     }
@@ -244,8 +245,9 @@ public class Controlador {
         } else {
             throw new IllegalArgumentException("Formato no aceptado. Utilizar archivos .csv");
         }
-
-        guardar();
+        if (cantidadInsertados.filasProcesadas() > 0) {
+            guardar();
+        }
         return cantidadInsertados;
     }
 
@@ -300,15 +302,6 @@ public class Controlador {
             }
         }
         return registro;
-    }
-
-    private int buscarIndiceCampoPorId(List<Campo> campos, int id) {
-        for (int i = 0; i < campos.size(); i++) {
-            if (campos.get(i).obtenerId() == id) {
-                return i;
-            }
-        }
-        return -1;
     }
 
     public boolean hayArchivoAbierto() {
