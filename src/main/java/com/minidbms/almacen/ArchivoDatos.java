@@ -22,7 +22,10 @@ import java.util.Objects;
 
 public class ArchivoDatos {
 
-    public static final int VERSION_FORMATO = Metadata.VERSION_FORMATO;
+    // Representacion de cada bloque del archivo de datos
+    public record MapaBloque(long offset, int tamanio, boolean activo, String label) {}
+
+    public static final int VERSION_FORMATO = 1;
     private static final byte[] FIRMA = "AFJDATA\0".getBytes(StandardCharsets.US_ASCII);
     private static final int TAMANIO_FIRMA = FIRMA.length;
     public static final int TAMANIO_ENCABEZADO = TAMANIO_FIRMA + Integer.BYTES + Long.BYTES;
@@ -308,6 +311,33 @@ public class ArchivoDatos {
             }
             offsetActual += registro.obtenerLongitudTotal();
         }
+    }
+
+    public List<MapaBloque> obtenerMapaBloques(Metadata metadata) throws IOException {
+        verificarAbierto();
+        List<MapaBloque> bloques = new ArrayList<>();
+        List<Campo> campos = metadata.obtenerCampos();
+        int posPk = metadata.obtenerPosicionLlavePrimaria();
+
+        bloques.add(new MapaBloque(0, TAMANIO_ENCABEZADO, true, "ENCABEZADO"));
+
+        long offsetActual = TAMANIO_ENCABEZADO;
+        while (offsetActual < raf.length()) {
+            Registro registro = leerEnOffset(offsetActual, campos);
+            String etiqueta = "HUECO";
+            if (registro.esActivo()) {
+                Object pk = (posPk >= 0) ? registro.obtenerValor(posPk) : null;
+                etiqueta = pk != null ? "PK: " + pk : "ACTIVO";
+            }
+            bloques.add(
+                    new MapaBloque(
+                            offsetActual,
+                            registro.obtenerLongitudTotal(),
+                            registro.esActivo(),
+                            etiqueta));
+            offsetActual += registro.obtenerLongitudTotal();
+        }
+        return bloques;
     }
 
     /**

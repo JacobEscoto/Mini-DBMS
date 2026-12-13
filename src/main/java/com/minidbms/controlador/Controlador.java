@@ -1,6 +1,7 @@
 package com.minidbms.controlador;
 
 import com.minidbms.almacen.ArchivoDatos;
+import com.minidbms.almacen.ArchivoMetadata;
 import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.almacen.Exportador;
 import com.minidbms.almacen.Importador;
@@ -24,6 +25,7 @@ public class Controlador {
 
     private String ruta;
     private Metadata metadata;
+    private final ArchivoMetadata archivoMetadata = new ArchivoMetadata();
     private final ArchivoDatos archivoDatos = new ArchivoDatos();
     private final AdminIndices adminIndices = new AdminIndices();
     private boolean modificado;
@@ -52,26 +54,26 @@ public class Controlador {
         String nombreTabla =
                 nombreArchivo.substring(0, nombreArchivo.length() - EXT_METADATA.length());
 
-        Metadata metadataTemp = new Metadata(nombreTabla, 1);
+        Metadata metadata = new Metadata(nombreTabla, 1);
 
         if (!archivoMeta.createNewFile()) {
             throw new IllegalStateException(
                     "El archivo " + archivoMeta.getName() + " ya existe en esta carpeta");
         }
 
-        File archivoDat = obtenerArchivoDat(archivoMeta, metadataTemp);
+        File archivoDat = obtenerArchivoDat(archivoMeta, metadata);
         try {
-            metadataTemp.guardar(archivoMeta);
-            archivoDatos.abrir(archivoDat, metadataTemp);
-            adminIndices.cargar(archivoDat.getParentFile(), metadataTemp, archivoDatos);
+            archivoMetadata.guardar(archivoMeta, metadata);
+            archivoDatos.abrir(archivoDat, metadata);
+            adminIndices.cargar(archivoDat.getParentFile(), metadata, archivoDatos);
         } catch (IOException | ArchivoInvalidoException | RuntimeException ex) {
             archivoDatos.cerrar();
             archivoMeta.delete();
             archivoDat.delete();
             throw ex;
         }
+        this.metadata = metadata;
         this.ruta = archivoMeta.getAbsolutePath();
-        this.metadata = metadataTemp;
         this.modificado = false;
     }
 
@@ -79,20 +81,24 @@ public class Controlador {
         if (hayArchivoAbierto()) {
             cerrar();
         }
-        Metadata metadataTemp = Metadata.leer(archivo);
-        File archivoDat = obtenerArchivoDat(archivo, metadataTemp);
-        archivoDatos.abrir(archivoDat, metadataTemp);
-        adminIndices.cargar(archivoDat.getParentFile(), metadataTemp, archivoDatos);
+        Metadata metadata = archivoMetadata.leer(archivo);
+        File archivoDat = obtenerArchivoDat(archivo, metadata);
+        archivoDatos.abrir(archivoDat, metadata);
+        adminIndices.cargar(archivoDat.getParentFile(), metadata, archivoDatos);
 
+        this.metadata = metadata;
         this.ruta = archivo.getAbsolutePath();
-        this.metadata = metadataTemp;
         this.modificado = false;
     }
 
     public void guardar() throws IOException {
         exigirArchivoAbierto();
         File archivoMeta = new File(ruta);
-        metadata.guardar(archivoMeta);
+        try {
+            archivoMetadata.guardar(archivoMeta, metadata);
+        } catch (ArchivoInvalidoException ex) {
+            throw new IOException("No se pudo guardar la metadata: " + ex.getMessage(), ex);
+        }
         adminIndices.guardar(archivoMeta.getParentFile(), metadata);
         modificado = false;
     }
@@ -104,8 +110,9 @@ public class Controlador {
         archivoDatos.cerrar();
     }
 
-    private File obtenerArchivoDat(File archivoMetadata, Metadata metadata) {
-        return new File(archivoMetadata.getParentFile(), metadata.obtenerNombreArchivo() + ".dat");
+    private File obtenerArchivoDat(File archivoMeta, Metadata metadataArchivo) {
+        return new File(
+                archivoMeta.getParentFile(), metadataArchivo.obtenerNombreArchivo() + ".dat");
     }
 
     // Operaciones de Campo
@@ -131,6 +138,7 @@ public class Controlador {
         Campo campoNuevo =
                 metadata.agregarCampo(
                         nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
+        archivoMetadata.asegurarIndiceLlavePrimaria(metadata);
         adminIndices.reconstruir(metadata, archivoDatos);
         guardar();
         return campoNuevo;
@@ -185,6 +193,7 @@ public class Controlador {
     public void cambiarLlavePrimaria(int id) throws IOException {
         exigirArchivoAbierto();
         metadata.establecerLlavePrimaria(id);
+        archivoMetadata.asegurarIndiceLlavePrimaria(metadata);
         adminIndices.reconstruir(metadata, archivoDatos);
         modificado = true;
     }
@@ -249,7 +258,7 @@ public class Controlador {
                     "Un campo BOOLEANO no es candidata a ser llave foránea");
         }
 
-        Metadata metadataRef = Metadata.leer(archivoRefAbs);
+        Metadata metadataRef = archivoMetadata.leer(archivoRefAbs);
         int pkRefId = metadataRef.obtenerLlavePrimariaId();
         if (pkRefId == -1) {
             throw new IllegalStateException(
