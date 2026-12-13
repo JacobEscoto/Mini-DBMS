@@ -2,7 +2,7 @@ package com.minidbms.arbolb;
 
 public class NodoB {
 
-    private int[] llaves;
+    private Clave[] llaves;
     private NodoB[] hijos;
     private int cantidadLlaves;
     private boolean esHoja;
@@ -14,15 +14,15 @@ public class NodoB {
         this.t = t;
         this.maxLlaves = t - 1;
         this.minLlaves = (t / 2) - 1;
-        this.llaves = new int[maxLlaves];
+        this.llaves = new Clave[maxLlaves];
         this.hijos = new NodoB[t];
         this.cantidadLlaves = 0;
         this.esHoja = esHoja;
     }
 
-    public int[] obtenerLlaves() {
-        return llaves;
-    }
+    public Clave[] obtenerLlaves() {
+    return llaves;
+}
 
     public NodoB[] obtenerHijos() {
         return hijos;
@@ -67,7 +67,7 @@ public class NodoB {
         String texto = "[";
 
         for (int i = 0; i < cantidadLlaves; i++) {
-            texto += llaves[i];
+            texto += llaves[i].getLlave();
 
             if (i < cantidadLlaves - 1) {
                 texto += " ";

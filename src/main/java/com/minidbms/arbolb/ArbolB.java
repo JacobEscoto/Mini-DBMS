@@ -41,7 +41,7 @@ public class ArbolB {
         this.raiz = raiz;
     }
 
-    public void insertar(int k) {
+    public void insertar(Clave k) {
         if (raiz == null) {
             raiz = new NodoB(grado, true);
         }
@@ -60,14 +60,14 @@ public class ArbolB {
         }
     }
 
-    public ResultadoBusqueda buscar(int k) {
+    public ResultadoBusqueda buscar(Clave k) {
         if (raiz == null) {
             return new ResultadoBusqueda(null, -1);
         }
         return buscar(raiz, k);
     }
 
-    public void eliminar(int k) {
+    public void eliminar(Clave k) {
         if (raiz == null) {
             return;
         }
@@ -100,7 +100,7 @@ public class ArbolB {
         }
     }
 
-    private int buscarEnNodo(NodoB nodo, int k) {
+    private int buscarEnNodo(NodoB nodo, Clave k) {
         int i = 0;
 
         while (i < nodo.obtenerCantidadLlaves() && comparar(k, nodo.obtenerLlaves()[i]) > 0) {
@@ -109,7 +109,7 @@ public class ArbolB {
         return i;
     }
 
-    private ResultadoBusqueda buscar(NodoB nodo, int k) {
+    private ResultadoBusqueda buscar(NodoB nodo, Clave k) {
         int i = buscarEnNodo(nodo, k);
         if (i < nodo.obtenerCantidadLlaves() && comparar(k, nodo.obtenerLlaves()[i]) == 0) {
             return new ResultadoBusqueda(nodo, i);
@@ -151,7 +151,7 @@ public class ArbolB {
         nodo.establecerCantidadLlaves(nodo.obtenerCantidadLlaves() + 1);
     }
 
-    private void insertarNoLleno(NodoB nodo, int k) {
+    private void insertarNoLleno(NodoB nodo, Clave k) {
         int i = nodo.obtenerCantidadLlaves() - 1;
 
         if (nodo.esHoja()) {
@@ -162,7 +162,7 @@ public class ArbolB {
             nodo.obtenerLlaves()[i + 1] = k;
             nodo.establecerCantidadLlaves(nodo.obtenerCantidadLlaves() + 1);
         } else {
-            while (i >= 0 && k < nodo.obtenerLlaves()[i]) {
+            while (i >= 0 && comparar(k, nodo.obtenerLlaves()[i]) < 0) {
                 i--;
             }
             i++;
@@ -176,7 +176,7 @@ public class ArbolB {
         }
     }
 
-    private int obtenerPredecesor(NodoB nodo, int i) {
+    private Clave obtenerPredecesor(NodoB nodo, int i) {
         NodoB x = nodo.obtenerHijos()[i];
         while (!x.esHoja()) {
             x = x.obtenerHijos()[x.obtenerCantidadLlaves()];
@@ -184,7 +184,7 @@ public class ArbolB {
         return x.obtenerLlaves()[x.obtenerCantidadLlaves() - 1];
     }
 
-    private int obtenerSucesor(NodoB nodo, int i) {
+    private Clave obtenerSucesor(NodoB nodo, int i) {
         NodoB x = nodo.obtenerHijos()[i + 1];
         while (!x.esHoja()) {
             x = x.obtenerHijos()[0];
@@ -282,7 +282,7 @@ public class ArbolB {
         }
     }
 
-    private void eliminar(NodoB nodo, int k) {
+    private void eliminar(NodoB nodo, Clave k) {
         int i = buscarEnNodo(nodo, k);
 
         if (i < nodo.obtenerCantidadLlaves() && comparar(nodo.obtenerLlaves()[i], k) == 0) {
@@ -292,11 +292,11 @@ public class ArbolB {
                 }
                 nodo.establecerCantidadLlaves(nodo.obtenerCantidadLlaves() - 1);
             } else if (nodo.obtenerHijos()[i].obtenerCantidadLlaves() > minLlaves) {
-                int p = obtenerPredecesor(nodo, i);
+                Clave p = obtenerPredecesor(nodo, i);
                 nodo.obtenerLlaves()[i] = p;
                 eliminar(nodo.obtenerHijos()[i], p);
             } else if (nodo.obtenerHijos()[i + 1].obtenerCantidadLlaves() > minLlaves) {
-                int s = obtenerSucesor(nodo, i);
+                Clave s = obtenerSucesor(nodo, i);
                 nodo.obtenerLlaves()[i] = s;
                 eliminar(nodo.obtenerHijos()[i + 1], s);
             } else {
@@ -328,16 +328,27 @@ public class ArbolB {
         System.out.println("**************************************");
     }
 
-    private int comparar(Object a, Object b) {
+    private int comparar(Clave a, Clave b) {
 
-        if (a instanceof Integer && b instanceof Integer) {
-            return Integer.compare((Integer) a, (Integer) b);
+        Object llaveA = a.getLlave();
+        Object llaveB = b.getLlave();
+
+        int resultado;
+
+        if (llaveA instanceof Integer && llaveB instanceof Integer) {
+            resultado = Integer.compare((Integer) llaveA, (Integer) llaveB);
+
+        } else if (llaveA instanceof String && llaveB instanceof String) {
+            resultado = ((String) llaveA).compareTo((String) llaveB);
+
+        } else {
+            throw new IllegalArgumentException("Tipo no compatible");
         }
 
-        if (a instanceof String && b instanceof String) {
-            return ((String) a).compareTo((String) b);
+        if (resultado == 0) {
+            return Long.compare(a.getOffset(), b.getOffset());
         }
 
-        throw new IllegalArgumentException("Tipo no compatible");
+        return resultado;
     }
 }
