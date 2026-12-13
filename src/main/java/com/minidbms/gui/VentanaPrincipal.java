@@ -1,5 +1,6 @@
 package com.minidbms.gui;
 
+import com.minidbms.almacen.Importador.MetricaImportador;
 import com.minidbms.controlador.Controlador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
@@ -627,13 +628,30 @@ public class VentanaPrincipal extends JFrame {
 
         File archivo = selector.getSelectedFile();
         try {
-            int total = controlador.importarRegistros(archivo);
+            MetricaImportador metrica = controlador.importarRegistros(archivo);
             actualizarEstadoPestanias();
             actualizarEstructuraRegistros();
             actualizarTituloApp();
-            MensajesUI.info(this, "Se importaron " + total + " registros exitosamente");
+            if (metrica.lineaError() != -1) {
+                String detalle =
+                        "Importación detenida en la línea "
+                                + metrica.lineaError()
+                                + ": "
+                                + metrica.msgError()
+                                + ". Se procesaron: "
+                                + metrica.filasProcesadas();
+                if (metrica.filasProcesadas() > 0) {
+                    MensajesUI.advertencia(this, detalle);
+                } else {
+                    MensajesUI.error(this, detalle);
+                }
+            } else {
+                MensajesUI.info(
+                        this,
+                        "Se importaron " + metrica.filasProcesadas() + " registros exitosamente");
+            }
         } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
-            MensajesUI.error(this, "Error al cargar registros: " + ex.getMessage());
+            MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
         }
     }
 
@@ -676,7 +694,7 @@ public class VentanaPrincipal extends JFrame {
     private void btnModificarRegistroActionPerformed(ActionEvent evt) {
         int fila = tablaRegistros.getSelectedRow();
         if (fila == -1 || fila >= registrosPagina.size()) {
-            MensajesUI.error(this, "Seleccione un registro en la tabla para borrar");
+            MensajesUI.error(this, "Seleccione un registro en la tabla para modificar");
             return;
         }
 

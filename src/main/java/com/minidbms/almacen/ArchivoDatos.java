@@ -325,8 +325,7 @@ public class ArchivoDatos {
         int posPrimaria = metadata.obtenerPosicionLlavePrimaria();
         Object valorPrimaria = registro.obtenerValor(posPrimaria);
 
-        if (valorPrimaria == null
-                || (valorPrimaria instanceof String texto && texto.isBlank())) {
+        if (valorPrimaria == null || (valorPrimaria instanceof String texto && texto.isBlank())) {
             throw new RegistroInvalidoException("La llave primaria no puede estar vacía");
         }
 

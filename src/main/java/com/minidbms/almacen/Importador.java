@@ -15,9 +15,14 @@ import java.util.List;
 
 public final class Importador {
 
+    public record MetricaImportador(
+            int filasProcesadas, int filasTotales, int lineaError, String msgError) {}
+    ;
+
     private Importador() {}
 
-    public static int cargarCsv(File archivo, ArchivoDatos archivoDatos, Metadata metadata)
+    public static MetricaImportador cargarCsv(
+            File archivo, ArchivoDatos archivoDatos, Metadata metadata)
             throws RegistroInvalidoException, IOException {
         List<Campo> campos = metadata.obtenerCampos();
         if (campos.isEmpty()) {
@@ -26,6 +31,7 @@ public final class Importador {
         }
 
         int insertados = 0;
+        int filasTotales = 0;
         int numLinea = 0;
 
         try (BufferedReader br =
@@ -36,35 +42,43 @@ public final class Importador {
                 if (linea.isBlank()) {
                     continue;
                 }
+                try {
+                    List<String> columnas = dividirLinea(linea);
 
-                List<String> columnas = dividirLinea(linea);
-
-                // se omite si la linea actual tiene los nombres de los campos
-                if (numLinea == 1 && columnas.size() == campos.size()) {
-                    boolean esEncabezado = true;
-                    for (int i = 0; i < campos.size(); i++) {
-                        if (!columnas.get(i).equalsIgnoreCase(campos.get(i).obtenerNombre())) {
-                            esEncabezado = false;
-                            break;
+                    // se omite si la linea actual tiene los nombres de los campos
+                    if (numLinea == 1 && columnas.size() == campos.size()) {
+                        boolean esEncabezado = true;
+                        for (int i = 0; i < campos.size(); i++) {
+                            if (!columnas.get(i).equalsIgnoreCase(campos.get(i).obtenerNombre())) {
+                                esEncabezado = false;
+                                break;
+                            }
+                        }
+                        if (esEncabezado) {
+                            continue;
                         }
                     }
-                    if (esEncabezado) {
-                        continue;
+
+                    filasTotales++;
+
+                    if (columnas.size() != campos.size()) {
+                        throw new RegistroInvalidoException(
+                                "El registro no es válido, se esperaban "
+                                        + campos.size()
+                                        + " valores");
                     }
-                }
 
-                if (columnas.size() != campos.size()) {
-                    throw new RegistroInvalidoException(
-                            "El registro no es válido, se esperaban " + campos.size() + " valores");
+                    Registro registro = construirRegistro(columnas, campos, numLinea);
+                    archivoDatos.insertar(registro, metadata);
+                    insertados++;
+                } catch (RuntimeException ex) {
+                    return new MetricaImportador(
+                            insertados, filasTotales, numLinea, ex.getMessage());
                 }
-
-                Registro registro = construirRegistro(columnas, campos, numLinea);
-                archivoDatos.insertar(registro, metadata);
-                insertados++;
             }
         }
 
-        return insertados;
+        return new MetricaImportador(insertados, filasTotales, -1, "");
     }
 
     private static List<String> dividirLinea(String lineaCsv) {
