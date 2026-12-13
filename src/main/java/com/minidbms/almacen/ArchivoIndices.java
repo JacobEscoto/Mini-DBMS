@@ -9,6 +9,7 @@ import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -41,6 +42,9 @@ public class ArchivoIndices {
     // Lee el archivo desde disco y reconstruye el ArbolB guardado
     public static ArbolB leer(File archivo, TipoCampo tipo)
             throws IOException, ArchivoInvalidoException {
+        if (archivo == null || !archivo.exists() || archivo.length() == 0) {
+            throw new ArchivoInvalidoException("El archivo de índice no existe o está vacío");
+        }
         try (DataInputStream dis =
                 new DataInputStream(new BufferedInputStream(new FileInputStream(archivo)))) {
             byte[] firmaEnBytes = new byte[FIRMA_INDICE.length()];
@@ -53,6 +57,10 @@ public class ArchivoIndices {
                                 + " está corrupto o no es válido");
             }
             int grado = dis.readInt();
+            if (grado < 4 || grado % 2 != 0) {
+                throw new ArchivoInvalidoException(
+                        "Grado no válido en el archivo de índice: " + grado);
+            }
             int ordTipo = dis.readInt();
             TipoCampo[] tipos = TipoCampo.values();
             if (ordTipo < 0 || ordTipo >= tipos.length || tipos[ordTipo] != tipo) {
@@ -65,6 +73,8 @@ public class ArchivoIndices {
                 arbol.establecerRaiz(leerNodo(dis, grado, tipo));
             }
             return arbol;
+        } catch (EOFException ex) {
+            throw new ArchivoInvalidoException("El archivo de índice está incompleto");
         }
     }
 
@@ -85,6 +95,7 @@ public class ArchivoIndices {
                 case FECHA -> dos.writeLong(((LocalDate) valor).toEpochDay());
                 case BOOLEANO -> dos.writeBoolean((Boolean) valor);
             }
+            dos.writeLong(clave.obtenerOffset());
         }
 
         if (!nodo.esHoja()) {
@@ -96,9 +107,12 @@ public class ArchivoIndices {
 
     // Reconstruye un nodo junto a sus hijos leyendo el orden en que se guardaron
     private static NodoB leerNodo(DataInputStream dis, int grado, TipoCampo tipo)
-            throws IOException {
+            throws IOException, ArchivoInvalidoException {
         boolean esHoja = dis.readBoolean();
         int n = dis.readInt();
+        if (n < 0 || n >= grado) {
+            throw new ArchivoInvalidoException("Cantidad de llaves no permitida en nodo " + n);
+        }
         NodoB nodo = new NodoB(grado, esHoja);
         nodo.establecerCantidadLlaves(n);
 

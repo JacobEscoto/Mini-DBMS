@@ -194,7 +194,7 @@ public class ArbolB {
         z.establecerCantidadLlaves(minLlaves);
         for (int j = 0; j < minLlaves; j++) {
             z.obtenerLlaves()[j] = y.obtenerLlaves()[medio + 1 + j];
-            z.obtenerLlaves()[medio + 1 + j] = null;
+            y.obtenerLlaves()[medio + 1 + j] = null;
         }
 
         if (!y.esHoja()) {
