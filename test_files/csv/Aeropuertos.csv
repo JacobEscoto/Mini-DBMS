@@ -1,0 +1,51 @@
+AeropuertoID,Nombre,Ciudad,Pais,ZonaHoraria
+XPL,Aeropuerto Internacional de Palmerola,Comayagua,Honduras,America/Tegucigalpa
+TGU,Aeropuerto Internacional Toncontín,Tegucigalpa,Honduras,America/Tegucigalpa
+SAP,Aeropuerto Internacional Ramón Villeda Morales,San Pedro Sula,Honduras,America/Tegucigalpa
+RTB,Aeropuerto Internacional Juan Manuel Gálvez,Roatán,Honduras,America/Tegucigalpa
+LCE,Aeropuerto Internacional Golosón,La Ceiba,Honduras,America/Tegucigalpa
+LHR,Aeropuerto de Heathrow,Londres,Reino Unido,Europe/London
+LGW,Aeropuerto de Gatwick,Londres,Reino Unido,Europe/London
+STN,Aeropuerto de Stansted,Londres,Reino Unido,Europe/London
+LTN,Aeropuerto de Luton,Londres,Reino Unido,Europe/London
+LCY,Aeropuerto de la Ciudad de Londres,Londres,Reino Unido,Europe/London
+MEX,Aeropuerto Internacional de la Ciudad de México,Ciudad de México,México,America/Mexico_City
+CUN,Aeropuerto Internacional de Cancún,Cancún,México,America/Cancun
+GDL,Aeropuerto Internacional de Guadalajara,Guadalajara,México,America/Mexico_City
+MTY,Aeropuerto Internacional de Monterrey,Monterrey,México,America/Monterrey
+TIJ,Aeropuerto Internacional de Tijuana,Tijuana,México,America/Tijuana
+SJD,Aeropuerto Internacional de Los Cabos,San José del Cabo,México,America/Mazatlan
+PVR,Aeropuerto Internacional de Puerto Vallarta,Puerto Vallarta,México,America/Mexico_City
+MID,Aeropuerto Internacional de Mérida,Mérida,México,America/Merida
+BJX,Aeropuerto Internacional del Bajío,León,México,America/Mexico_City
+CUL,Aeropuerto Internacional de Culiacán,Culiacán,México,America/Mazatlan
+ATL,Aeropuerto Internacional Hartsfield-Jackson de Atlanta,Atlanta,Estados Unidos,America/New_York
+LAX,Aeropuerto Internacional de Los Ángeles,Los Ángeles,Estados Unidos,America/Los_Angeles
+ORD,Aeropuerto Internacional O’Hare de Chicago,Chicago,Estados Unidos,America/Chicago
+DFW,Aeropuerto Internacional de Dallas-Fort Worth,Dallas,Estados Unidos,America/Chicago
+DEN,Aeropuerto Internacional de Denver,Denver,Estados Unidos,America/Denver
+JFK,Aeropuerto Internacional John F. Kennedy,Nueva York,Estados Unidos,America/New_York
+SFO,Aeropuerto Internacional de San Francisco,San Francisco,Estados Unidos,America/Los_Angeles
+SEA,Aeropuerto Internacional de Seattle-Tacoma,Seattle,Estados Unidos,America/Los_Angeles
+LAS,Aeropuerto Internacional Harry Reid,Las Vegas,Estados Unidos,America/Los_Angeles
+MCO,Aeropuerto Internacional de Orlando,Orlando,Estados Unidos,America/New_York
+MIA,Aeropuerto Internacional de Miami,Miami,Estados Unidos,America/New_York
+CLT,Aeropuerto Internacional Charlotte Douglas,Charlotte,Estados Unidos,America/New_York
+PHX,Aeropuerto Internacional Phoenix Sky Harbor,Phoenix,Estados Unidos,America/Phoenix
+IAH,Aeropuerto Intercontinental George Bush,Houston,Estados Unidos,America/Chicago
+BOS,Aeropuerto Internacional Logan,Boston,Estados Unidos,America/New_York
+MSP,Aeropuerto Internacional de Minneapolis-Saint Paul,Minneapolis,Estados Unidos,America/Chicago
+DTW,Aeropuerto Metropolitano de Detroit,Detroit,Estados Unidos,America/Detroit
+PHL,Aeropuerto Internacional de Filadelfia,Filadelfia,Estados Unidos,America/New_York
+BWI,Aeropuerto Internacional de Baltimore-Washington,Baltimore,Estados Unidos,America/New_York
+SLC,Aeropuerto Internacional de Salt Lake City,Salt Lake City,Estados Unidos,America/Denver
+SAN,Aeropuerto Internacional de San Diego,San Diego,Estados Unidos,America/Los_Angeles
+TPA,Aeropuerto Internacional de Tampa,Tampa,Estados Unidos,America/New_York
+IAD,Aeropuerto Internacional Washington-Dulles,Washington,Estados Unidos,America/New_York
+DCA,Aeropuerto Nacional Ronald Reagan de Washington,Washington,Estados Unidos,America/New_York
+HNL,Aeropuerto Internacional Daniel K. Inouye,Honolulu,Estados Unidos,Pacific/Honolulu
+AUS,Aeropuerto Internacional Austin-Bergstrom,Austin,Estados Unidos,America/Chicago
+MSY,Aeropuerto Internacional Louis Armstrong de Nueva Orleans,Nueva Orleans,Estados Unidos,America/Chicago
+PDX,Aeropuerto Internacional de Portland,Portland,Estados Unidos,America/Los_Angeles
+SJC,Aeropuerto Internacional Norman Y. Mineta de San José,San José,Estados Unidos,America/Los_Angeles
+SMF,Aeropuerto Internacional de Sacramento,Sacramento,Estados Unidos,America/Los_Angeles
