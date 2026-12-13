@@ -975,7 +975,7 @@ public class VentanaPrincipal extends JFrame {
         }
 
         try {
-            ValidadorTexto.validarCaracteresProhibidos(nombreTabla);
+            ValidadorTexto.validarNombreArchivo(nombreTabla);
             controlador.crearArchivo(archivo.getAbsolutePath());
 
             panelPortada.setVisible(false);

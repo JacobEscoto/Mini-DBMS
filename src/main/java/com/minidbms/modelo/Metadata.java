@@ -3,7 +3,6 @@ package com.minidbms.modelo;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoDuplicadoException;
 import com.minidbms.excepcion.CampoInexistenteException;
-import com.minidbms.utilidad.ValidadorTexto;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
@@ -49,7 +48,6 @@ public class Metadata {
         } else if (nombreArchivo.trim().isEmpty() || nombreArchivo.trim().isBlank()) {
             throw new IllegalArgumentException("El nombre del archivo está vacío");
         }
-        ValidadorTexto.validarCaracteresProhibidos(nombreArchivo);
         if (siguienteCampoId <= 0) {
             throw new IllegalArgumentException("El id del siguiente campo debe ser mayor que cero");
         }
