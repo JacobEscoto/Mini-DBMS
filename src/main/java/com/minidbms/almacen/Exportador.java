@@ -3,6 +3,8 @@ package com.minidbms.almacen;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.LlaveForanea;
 import com.minidbms.modelo.Metadata;
+import com.minidbms.modelo.Registro;
+import com.minidbms.modelo.TipoCampo;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -78,6 +80,43 @@ public final class Exportador {
 
             bw.write("  \"registrosActivos\": " + metadata.obtenerRegistrosActivos() + ",\n");
             bw.write("  \"registros\": [\n");
+
+            long offsetActual = ArchivoDatos.TAMANIO_ENCABEZADO;
+            long tamanioArchivo = archivoDatos.obtenerTamanioArchivo();
+            boolean esPrimerRegistro = true;
+
+            List<Campo> campos = metadata.obtenerCampos();
+            while (offsetActual < tamanioArchivo) {
+                Registro registro = archivoDatos.leerEnOffset(offsetActual, campos);
+                if (registro.esActivo()) {
+                    if (!esPrimerRegistro) {
+                        bw.write(",\n");
+                    }
+                    bw.write("    {");
+                    for (int i = 0; i < campos.size(); i++) {
+                        Campo campo = campos.get(i);
+                        Object valor = registro.obtenerValor(i);
+                        if (i > 0) {
+                            bw.write(", ");
+                        }
+                        bw.write("\"" + campo.obtenerNombre() + "\": ");
+
+                        if (valor == null) {
+                            bw.write("null");
+                        } else if (campo.obtenerTipo() == TipoCampo.ENTERO
+                                || campo.obtenerTipo() == TipoCampo.DECIMAL
+                                || campo.obtenerTipo() == TipoCampo.BOOLEANO) {
+                            bw.write(valor.toString());
+                        } else {
+                            bw.write("\"" + valor.toString() + "\"");
+                        }
+                    }
+                    bw.write("}");
+                    esPrimerRegistro = false;
+                }
+                offsetActual += registro.obtenerLongitudTotal();
+            }
+
             bw.write("\n  ]\n");
             bw.write("}\n");
         }
