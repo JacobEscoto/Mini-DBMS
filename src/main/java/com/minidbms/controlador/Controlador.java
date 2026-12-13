@@ -433,6 +433,8 @@ public class Controlador {
         return metrica;
     }
 
+    // Métodos de exportación (Archivos JSON y Excel)
+
     public void exportarAJson(File archivo) throws IOException {
         exigirArchivoAbierto();
         if (archivo == null) {
@@ -444,6 +446,19 @@ public class Controlador {
                         ? archivo
                         : new File(archivo.getAbsolutePath() + ".json");
         Exportador.convertir(Exportador.TipoExportacion.JSON, destino, archivoDatos, metadata);
+    }
+
+    public void exportarAExcel(File archivo) throws IOException {
+        exigirArchivoAbierto();
+        if (archivo == null) {
+            throw new IllegalArgumentException(
+                    "Se debe seleccionar un archivo para exportar a Excel");
+        }
+        File destino =
+                archivo.getName().endsWith(".xlsx")
+                        ? archivo
+                        : new File(archivo.getAbsolutePath() + ".xlsx");
+        Exportador.convertir(Exportador.TipoExportacion.XLSX, destino, archivoDatos, metadata);
     }
 
     private Registro construirRegistroDesdeTexto(List<String> entradasTexto)

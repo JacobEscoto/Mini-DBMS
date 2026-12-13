@@ -121,6 +121,8 @@ public class VentanaPrincipal extends JFrame {
                         salir();
                     }
                 });
+
+        setPreferredSize(new Dimension(990, 630));
     }
 
     /**
@@ -692,7 +694,12 @@ public class VentanaPrincipal extends JFrame {
         if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        MensajesUI.advertencia(this, "Exportación a excel no implementado");
+        try {
+            controlador.exportarAExcel(selector.getSelectedFile());
+            MensajesUI.info(this, "Archivo exportado correctamente");
+        } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
+            MensajesUI.error(this, "Error al exportar a Excel: " + ex.getMessage());
+        }
     }
 
     private void exportarJsonMItemActionPerformed(ActionEvent evt) {

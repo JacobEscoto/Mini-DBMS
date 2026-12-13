@@ -7,10 +7,18 @@ import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 public final class Exportador {
 
@@ -35,7 +43,7 @@ public final class Exportador {
                 aJson(destino, archivoDatos, metadata);
             }
             case XLSX -> {
-                aExcel(destino);
+                aExcel(destino, archivoDatos, metadata);
             }
         }
     }
@@ -122,7 +130,65 @@ public final class Exportador {
         }
     }
 
-    private static void aExcel(File destino) throws IOException {
-        // TODO
+    private static void aExcel(File destino, ArchivoDatos archivoDatos, Metadata metadata)
+            throws IOException {
+        List<Campo> campos = metadata.obtenerCampos();
+        int pkId = metadata.obtenerLlavePrimariaId();
+
+        try (Workbook lib = new XSSFWorkbook();
+                FileOutputStream fos = new FileOutputStream(destino)) {
+            Sheet hoja = lib.createSheet(metadata.obtenerNombreArchivo());
+
+            // Negrita para encabezado
+            CellStyle estiloEnc = lib.createCellStyle();
+            Font fuenteNegrita = lib.createFont();
+            fuenteNegrita.setBold(true);
+            estiloEnc.setFont(fuenteNegrita);
+
+            Row filaEnc = hoja.createRow(0);
+            for (int i = 0; i < campos.size(); i++) {
+                Campo campo = campos.get(i);
+                Cell celda = filaEnc.createCell(i);
+                String titulo =
+                        campo.obtenerId() == pkId
+                                ? campo.obtenerNombre() + " (PK)"
+                                : campo.obtenerNombre();
+                celda.setCellValue(titulo);
+                celda.setCellStyle(estiloEnc);
+            }
+
+            int numFila = 1;
+            long offsetActual = ArchivoDatos.TAMANIO_ENCABEZADO;
+            long tamanioArchivo = archivoDatos.obtenerTamanioArchivo();
+
+            while (offsetActual < tamanioArchivo) {
+                Registro registro = archivoDatos.leerEnOffset(offsetActual, campos);
+                if (registro.esActivo()) {
+                    Row fila = hoja.createRow(numFila++);
+                    for (int j = 0; j < campos.size(); j++) {
+                        Object valor = registro.obtenerValor(j);
+                        Cell celda = fila.createCell(j);
+                        if (valor == null) {
+                            celda.setBlank();
+                        } else if (valor instanceof Integer entero) {
+                            celda.setCellValue(entero);
+                        } else if (valor instanceof Double decimal) {
+                            celda.setCellValue(decimal);
+                        } else if (valor instanceof Boolean booleano) {
+                            celda.setCellValue(booleano);
+                        } else {
+                            celda.setCellValue(valor.toString());
+                        }
+                    }
+                }
+                offsetActual += registro.obtenerLongitudTotal();
+            }
+
+            for (int i = 0; i < campos.size(); i++) {
+                hoja.autoSizeColumn(i);
+            }
+
+            lib.write(fos);
+        }
     }
 }
