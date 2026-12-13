@@ -12,11 +12,11 @@ public class Clave {
         this.offset = offset;
     }
 
-    public Object getLlave() {
+    public Object obtenerLlave() {
         return llave;
     }
 
-    public long getOffset() {
+    public long obtenerOffset() {
         return offset;
     }
 }

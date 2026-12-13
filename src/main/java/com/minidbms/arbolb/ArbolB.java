@@ -45,10 +45,6 @@ public class ArbolB {
         this.raiz = raiz;
     }
 
-    public void wipe() {
-        this.raiz = null;
-    }
-
     public void insertar(Clave k) {
         if (raiz == null) {
             raiz = new NodoB(grado, true);
@@ -68,11 +64,33 @@ public class ArbolB {
         }
     }
 
+    // Busca la clave exacta
     public ResultadoBusqueda buscar(Clave k) {
         if (raiz == null) {
             return new ResultadoBusqueda(null, -1);
         }
         return buscar(raiz, k);
+    }
+
+    // Busca el primer nodo que coincida con el valor de la llave
+    public Clave buscarPorLlave(Object llave) {
+        if (raiz == null || llave == null) {
+            return null;
+        }
+        return buscarPorLlave(raiz, llave);
+    }
+
+    // Devuelve todas las entradas donde la lleva esta entre el inicio y fin
+    public List<Clave> buscarRango(Object inicio, Object fin) {
+        List<Clave> resultados = new ArrayList<>();
+        if (raiz == null || inicio == null || fin == null) {
+            return resultados;
+        }
+        if (compararLlaves(inicio, fin) > 0) {
+            return resultados;
+        }
+        buscarRango(raiz, inicio, fin, resultados);
+        return resultados;
     }
 
     public void eliminar(Clave k) {
@@ -90,7 +108,7 @@ public class ArbolB {
     }
 
     public List<Clave> obtenerTodasLasClaves() {
-        List<Clave> lista = new ArrayList();
+        List<Clave> lista = new ArrayList<>();
         if (raiz != null) {
             recorrerEnOrden(raiz, lista);
         }
@@ -107,6 +125,44 @@ public class ArbolB {
         }
         if (!nodo.esHoja()) {
             recorrerEnOrden(nodo.obtenerHijos()[i], lista);
+        }
+    }
+
+    private Clave buscarPorLlave(NodoB nodo, Object llave) {
+        int i = 0;
+        while (i < nodo.obtenerCantidadLlaves()
+                && compararLlaves(llave, nodo.obtenerLlaves()[i].obtenerLlave()) > 0) {
+            i++;
+        }
+        if (i < nodo.obtenerCantidadLlaves()
+                && compararLlaves(llave, nodo.obtenerLlaves()[i].obtenerLlave()) == 0) {
+            return nodo.obtenerLlaves()[i];
+        }
+        if (nodo.esHoja()) {
+            return null;
+        }
+        return buscarPorLlave(nodo.obtenerHijos()[i], llave);
+    }
+
+    private void buscarRango(NodoB nodo, Object inicio, Object fin, List<Clave> resultados) {
+        int i = 0;
+        while (i < nodo.obtenerCantidadLlaves()
+                && compararLlaves(nodo.obtenerLlaves()[i].obtenerLlave(), inicio) < 0) {
+            i++;
+        }
+        if (!nodo.esHoja()) {
+            buscarRango(nodo.obtenerHijos()[i], inicio, fin, resultados);
+        }
+        while (i < nodo.obtenerCantidadLlaves()) {
+            Clave actual = nodo.obtenerLlaves()[i];
+            if (compararLlaves(actual.obtenerLlave(), fin) > 0) {
+                break;
+            }
+            resultados.add(actual);
+            if (!nodo.esHoja()) {
+                buscarRango(nodo.obtenerHijos()[i + 1], inicio, fin, resultados);
+            }
+            i++;
         }
     }
 
@@ -138,6 +194,7 @@ public class ArbolB {
         z.establecerCantidadLlaves(minLlaves);
         for (int j = 0; j < minLlaves; j++) {
             z.obtenerLlaves()[j] = y.obtenerLlaves()[medio + 1 + j];
+            z.obtenerLlaves()[medio + 1 + j] = null;
         }
 
         if (!y.esHoja()) {
@@ -340,14 +397,16 @@ public class ArbolB {
         System.out.println("**************************************");
     }
 
+    // Compara dos clave por el valor de la llave y si son iguales desempata por offset
     private int comparar(Clave a, Clave b) {
-        int resultado = compararLlaves(a.getLlave(), b.getLlave());
+        int resultado = compararLlaves(a.obtenerLlave(), b.obtenerLlave());
         if (resultado == 0) {
-            return Long.compare(a.getOffset(), b.getOffset());
+            return Long.compare(a.obtenerOffset(), b.obtenerOffset());
         }
         return resultado;
     }
 
+    // Compara dos valores (entero, decimal, string, fecha y booleano) para ordenar el arbol
     public static int compararLlaves(Object llaveA, Object llaveB) {
         if (llaveA instanceof Integer a && llaveB instanceof Integer b) {
             return Integer.compare(a, b);
