@@ -1,45 +1,24 @@
 # Mini DBMS
 
-Sistema gestor de bases de datos en Java que almacena registros en disco, reutiliza los espacios libres mediante **Avail list** e indexa registros con Árboles B.
+Sistema gestor de bases de datos en Java que almacena registros en disco, reutiliza los espacios libres mediante **Avail list** e indexa registros con **Árboles B**.
 
 ## Estructura de Proyecto
 - `com.minidbms`: Arranque principal de la aplicación.
 - `com.minidbms.modelo`: Entidades del dominio (`Metadata`, `Campo`, `Registro`, etc.).
 - `com.minidbms.almacen`: Serialización binaria de registros y E/S en disco.
 - `com.minidbms.availlist`: Gestión de espacios libres y fusión de huecos contiguos.
-- `com.minidbms.btree`: Implementación del Árbol B.
+- `com.minidbms.arbolb`: Implementación del Árbol B.
 - `com.minidbms.gui`: Interfaz gráfica en Swing, acciones y utilidades visuales.
+- `com.minidbms.controlador`: Controlador que se comunica entre el GUI y paquetes de modelo y almacen
 - `com.minidbms.utilidad` y `com.minidbms.excepcion`: Validadores y excepciones personalizadas.
 
-## Formato de Metadata
-La metadata se guarda en un archivo de texto estructurado por secciones que describen el estado de cada tabla y el esquema. Siempre inicia con la firma `DBMS-AFJ`.
+## Formato del Archivo de Datos
 
-**Ejemplo:**
-```ini
-DBMS-AFJ
-[ARCHIVO]
-Nombre=vuelos
-Version=1
-CampoSiguienteId=4
-[LLAVE_PRIMARIA]
-Campo=1
-[CAMPOS]
-1|VueloID|ENTERO|true|
-2|NumeroVuelo|TEXTO|8|true|
-3|OrigenID|TEXTO|3|true|
-[INDICES]
-1|6|true|vuelos-pk_VueloID.idx
-[LLAVES_FORANEAS]
-3|aeropuertos|1
-[AVAIL_LIST]
-Inicio=-1
-Politica=FIRST_FIT
-TamanioMinimoHueco=25
-[CONTADORES]
-RegistrosActivos=0
-RegistrosEliminados=0
-BytesLibres=0
-```
+Se guardan 3 archivos diferentes en disco:
+
+- **Archivo de Metadata:** Se guarda un archivo de metadata que contiene la firma y versión del formato, nombre del archivo, el siguiente id a utilizar al crear un campo, id de la llave primaria (referencia a la ID del campo), El arreglo de campos, índices y llaves foráneas (cada uno con su tamaño del arreglo) e información importante para el Avail List y contadores útiles para métricas. 
+- **Archivo De Datos:** Almacena el encabezado inicial (firma, versión y puntero del Avail List), luego los bloques de registros en disco, cada bloque guarda su longitud total, si es activo o hueco y los valores codificados de los campos.
+- **Archivo de Índice:** Guarda en disco la estructura del Árbol B asociado a la tabla, incluye la firma, grado, tipo de dato indexado y los nodos con sus claves y offsets que apuntan hacia los registros en el archivo de datos.
 
 ## Instalación
 Guía de instalación y ejecución del proyecto
