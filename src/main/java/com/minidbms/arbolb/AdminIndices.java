@@ -3,11 +3,14 @@ package com.minidbms.arbolb;
 import com.minidbms.almacen.ArchivoDatos;
 import com.minidbms.almacen.ArchivoIndices;
 import com.minidbms.excepcion.ArchivoInvalidoException;
+import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.DefinicionIndice;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.Registro;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,21 +23,31 @@ public class AdminIndices {
     public void cargar(File folder, Metadata metadata, ArchivoDatos archivoDatos)
             throws IOException {
         indices.clear();
-        int pkId = metadata.obtenerLlavePrimariaId();
-        if (pkId == -1) {
-            return;
-        }
+        for (int campoId : obtenerIdsIndexados(metadata)) {
+            Campo campo = metadata.buscarCampoPorId(campoId);
+            if (campo == null) {
+                continue;
+            }
+            DefinicionIndice def = metadata.buscarIndicePorCampo(campoId);
+            int orden = def != null ? def.orden() : DefinicionIndice.ORDEN_DEFAULT;
+            File archivoIndice = obtenerArchivoIndice(folder, metadata, campoId);
 
-        Campo campoPk = metadata.buscarCampoPorId(pkId);
-        File archivoIndice = obtenerArchivoIndice(folder, metadata, pkId);
-        if (archivoIndice.exists()) {
-            try {
-                indices.put(pkId, ArchivoIndices.leer(archivoIndice, campoPk.obtenerTipo()));
-                return;
-            } catch (ArchivoInvalidoException | IOException ex) {
-            } // Si hay error se reconstruye.
+            boolean cargado = false;
+            if (archivoIndice.exists()) {
+                try {
+                    indices.put(campoId, ArchivoIndices.leer(archivoIndice, campo.obtenerTipo()));
+                    cargado = true;
+                } catch (ArchivoInvalidoException | IOException ex) {
+                    // si la lectura falla, se reconstruye
+                }
+            }
+
+            if (!cargado) {
+                ArbolB arbol = new ArbolB(orden);
+                indices.put(campoId, arbol);
+                archivoDatos.poblar(arbol, campoId, metadata);
+            }
         }
-        reconstruir(metadata, archivoDatos);
     }
 
     // Guarda en disco los arboles B de la tabla actual
@@ -51,11 +64,44 @@ public class AdminIndices {
 
     public void reconstruir(Metadata metadata, ArchivoDatos archivoDatos) throws IOException {
         indices.clear();
+        for (int campoId : obtenerIdsIndexados(metadata)) {
+            DefinicionIndice def = metadata.buscarIndicePorCampo(campoId);
+            int orden = def != null ? def.orden() : DefinicionIndice.ORDEN_DEFAULT;
+            ArbolB arbol = new ArbolB(orden);
+            indices.put(campoId, arbol);
+            archivoDatos.poblar(arbol, campoId, metadata);
+        }
+    }
+
+    public void eliminarIndice(File folder, Metadata metadata, int campoId) {
+        indices.remove(campoId);
+        File archivoIndice = obtenerArchivoIndice(folder, metadata, campoId);
+        if (archivoIndice.exists()) {
+            archivoIndice.delete();
+        }
+    }
+
+    public void validarUnicoSecundaria(Registro registro, long offsetExcluir, Metadata metadata)
+            throws RegistroInvalidoException {
         int pkId = metadata.obtenerLlavePrimariaId();
-        if (pkId != -1) {
-            ArbolB arbol = new ArbolB();
-            indices.put(pkId, arbol);
-            archivoDatos.poblar(arbol, pkId, metadata);
+        for (DefinicionIndice def : metadata.obtenerIndices()) {
+            if (!def.unico() || def.campoId() == pkId) {
+                continue;
+            }
+            int pos = metadata.obtenerPosicionCampo(def.campoId());
+            Object valor = registro.obtenerValor(pos);
+            if (valor == null) {
+                continue;
+            }
+            Clave existente = buscarPorLlave(def.campoId(), valor);
+            if (existente != null && existente.offset() != offsetExcluir) {
+                Campo campo = metadata.buscarCampoPorId(def.campoId());
+                throw new RegistroInvalidoException(
+                        "Ya existe un registro con "
+                                + valor
+                                + " en el indice unico de "
+                                + campo.obtenerNombre());
+            }
         }
     }
 
@@ -106,6 +152,25 @@ public class AdminIndices {
     }
 
     private File obtenerArchivoIndice(File folder, Metadata metadata, int campoId) {
-        return new File(folder, metadata.obtenerNombreArchivo() + "_" + campoId + EXT_INDICE);
+        DefinicionIndice def = metadata.buscarIndicePorCampo(campoId);
+        String nombreArchivo =
+                (def != null)
+                        ? def.archivoIndice()
+                        : metadata.obtenerNombreArchivo() + "_" + campoId + EXT_INDICE;
+        return new File(folder, nombreArchivo);
+    }
+
+    private List<Integer> obtenerIdsIndexados(Metadata metadata) {
+        List<Integer> ids = new ArrayList<>();
+        int pkId = metadata.obtenerLlavePrimariaId();
+        if (pkId != -1) {
+            ids.add(pkId);
+        }
+        for (DefinicionIndice def : metadata.obtenerIndices()) {
+            if (!ids.contains(def.campoId())) {
+                ids.add(def.campoId());
+            }
+        }
+        return ids;
     }
 }

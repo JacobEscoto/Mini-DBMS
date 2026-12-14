@@ -16,6 +16,7 @@ import com.minidbms.availlist.Hueco;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.DefinicionIndice;
 import com.minidbms.modelo.LlaveForanea;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.Registro;
@@ -23,7 +24,9 @@ import com.minidbms.modelo.TipoCampo;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class Controlador {
 
@@ -153,7 +156,7 @@ public class Controlador {
                         nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
         archivoMetadata.asegurarIndiceLlavePrimaria(metadata);
         adminIndices.reconstruir(metadata, archivoDatos);
-        guardar();
+        modificado = true;
         return campoNuevo;
     }
 
@@ -167,6 +170,7 @@ public class Controlador {
                             + " registros");
         }
         metadata.borrarCampo(id);
+        adminIndices.eliminarIndice(obtenerCarpetaActual(), metadata, id);
         modificado = true;
     }
 
@@ -343,9 +347,10 @@ public class Controlador {
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        adminIndices.validarUnicoSecundaria(registro, -1L, metadata);
         long offset = archivoDatos.insertar(registro, metadata);
         adminIndices.alInsertar(registro, offset, metadata);
-        guardar();
+        modificado = true;
         return registro;
     }
 
@@ -354,9 +359,10 @@ public class Controlador {
         exigirArchivoAbierto();
         Registro regAnterior = archivoDatos.leerEnOffset(offsetActual, metadata.obtenerCampos());
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        adminIndices.validarUnicoSecundaria(registro, offsetActual, metadata);
         long offsetNuevo = archivoDatos.modificar(registro, offsetActual, metadata);
         adminIndices.alModificar(regAnterior, offsetActual, registro, offsetNuevo, metadata);
-        guardar();
+        modificado = true;
         return registro;
     }
 
@@ -365,7 +371,7 @@ public class Controlador {
         Registro registro = archivoDatos.leerEnOffset(offset, metadata.obtenerCampos());
         archivoDatos.eliminar(offset, metadata);
         adminIndices.alEliminar(registro, offset, metadata);
-        guardar();
+        modificado = true;
     }
 
     public PaginaRegistros buscarRegistros(
@@ -490,7 +496,7 @@ public class Controlador {
         }
         if (metrica.filasProcesadas() > 0) {
             adminIndices.reconstruir(metadata, archivoDatos);
-            guardar();
+            modificado = true;
         }
         return metrica;
     }
@@ -618,43 +624,65 @@ public class Controlador {
 
     public void cruzarArchivos(File archivo, int campoId1, int campoId2)
             throws IOException, ArchivoInvalidoException {
-
         exigirArchivoAbierto();
-
         Metadata metadata2 = archivoMetadata.leer(archivo);
-
         File archivoDat = obtenerArchivoDat(archivo, metadata2);
 
         if (!archivoDat.isFile() || archivoDat.length() == 0) {
-            throw new IOException("El archivo de datos no existe o está vacío");
+            throw new ArchivoInvalidoException("El archivo de datos no existe o está vacío");
         }
-
         ArchivoDatos archivo2 = new ArchivoDatos();
-
         try {
             archivo2.abrir(archivoDat, metadata2);
-
             CruzadorArchivos.cruzar(
                     archivoDatos, metadata, campoId1, archivo2, metadata2, campoId2);
-
         } finally {
             archivo2.cerrar();
         }
     }
 
     public void cruzarPorLlaveForanea(int campoId) throws IOException, ArchivoInvalidoException {
-
         exigirArchivoAbierto();
-
         LlaveForanea fk = metadata.buscarLlaveForaneaPorCampo(campoId);
 
         if (fk == null) {
             throw new IllegalArgumentException("El campo no tiene llave foránea");
         }
-
         File archivo = new File(obtenerCarpetaActual(), fk.archivoRef() + ".mdbd");
-
         cruzarArchivos(archivo, fk.campoId(), fk.campoIdRef());
+    }
+
+    public void crearIndiceSecundario(int campoId, int orden, boolean unico)
+            throws IOException, ArchivoInvalidoException {
+        exigirArchivoAbierto();
+        Campo campo = metadata.buscarCampoPorId(campoId);
+        if (campo == null) {
+            throw new IllegalArgumentException("El campo seleccionado no existe");
+        }
+        if (campo.obtenerTipo() == TipoCampo.BOOLEANO) {
+            throw new IllegalArgumentException("No se puede indexar un campo booleano");
+        }
+        if (unico && metadata.obtenerRegistrosActivos() > 0) {
+            int pos = metadata.obtenerPosicionCampo(campoId);
+            Set<Object> vistos = new HashSet<>();
+            long offset = ArchivoDatos.TAMANIO_ENCABEZADO;
+            while (offset < archivoDatos.obtenerTamanioArchivo()) {
+                Registro registro = archivoDatos.leerEnOffset(offset, metadata.obtenerCampos());
+                if (registro.esActivo()) {
+                    Object valor = registro.obtenerValor(pos);
+                    if (valor != null && !vistos.add(valor)) {
+                        throw new IllegalStateException(
+                                "No se puede crear un indice unico. Valores duplicados en "
+                                        + campo.obtenerNombre());
+                    }
+                }
+                offset += registro.obtenerLongitudTotal();
+            }
+        }
+        String nombreArchivoIdx = metadata.obtenerNombreArchivo() + "_" + campoId + ".mdbidx";
+        metadata.agregarIndice(new DefinicionIndice(campoId, orden, unico, nombreArchivoIdx));
+        adminIndices.reconstruir(metadata, archivoDatos);
+        this.modificado = true;
     }
 
     private void exigirArchivoAbierto() {

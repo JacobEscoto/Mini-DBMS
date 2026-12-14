@@ -266,6 +266,33 @@ public class ArchivoDatos {
         return pagina;
     }
 
+    public PaginaRegistros buscarPorCampoSecuencialPaginado(
+            int posCampo, Object valorBuscado, int numPagina, int tamPagina, List<Campo> campos)
+            throws IOException {
+        verificarAbierto();
+        if (numPagina < 1 || tamPagina < 1) {
+            throw new IllegalArgumentException("La pagina y su tamanio deben ser mayores que cero");
+        }
+
+        List<Registro> pagina = new ArrayList<>();
+        int salto = (numPagina - 1) * tamPagina;
+        int coincidencias = 0;
+        long offsetActual = TAMANIO_ENCABEZADO;
+
+        while (offsetActual < raf.length()) {
+            Registro registro = leerEnOffset(offsetActual, campos);
+            if (registro.esActivo()
+                    && Objects.equals(valorBuscado, registro.obtenerValor(posCampo))) {
+                if (coincidencias >= salto && pagina.size() < tamPagina) {
+                    pagina.add(registro);
+                }
+                coincidencias++;
+            }
+            offsetActual += registro.obtenerLongitudTotal();
+        }
+        return new PaginaRegistros(pagina, coincidencias);
+    }
+
     public PaginaRegistros busquedaSecuencialPaginada(
             String criterio,
             boolean coincideExacto,
