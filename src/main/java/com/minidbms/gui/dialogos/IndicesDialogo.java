@@ -24,7 +24,12 @@ public class IndicesDialogo extends JDialog {
         super(padre, false);
         initComponents();
         this.padre = padre;
+        setTitle("Visualización de Índices");
         setLocationRelativeTo(padre);
+
+        txtArchivoActual.setText(
+                padre.obtenerControlador().obtenerMetadata().obtenerNombreArchivo());
+        txtArchivoActual.setEditable(false);
 
         tablaIndices.setModel(modeloIndices);
         modeloIndices.setRowCount(0);
@@ -63,13 +68,15 @@ public class IndicesDialogo extends JDialog {
     private void initComponents() {
 
         panelTituloDialogo = new javax.swing.JPanel();
+        jPanel1 = new javax.swing.JPanel();
         lblArchivo = new javax.swing.JLabel();
-        panelTablaIndices = new javax.swing.JPanel();
+        txtArchivoActual = new javax.swing.JTextField();
+        btnCerrarDialogo = new javax.swing.JButton();
         scrollIndices = new javax.swing.JScrollPane();
         tablaIndices = new javax.swing.JTable();
-        btnCerrarDialogo = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setUndecorated(true);
 
         panelTituloDialogo.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
         panelTituloDialogo.setBorder(
@@ -77,15 +84,38 @@ public class IndicesDialogo extends JDialog {
                         0, 0, 1, 0, PaletaColores.BORDE_SUTIL.color()));
         panelTituloDialogo.setLayout(new java.awt.BorderLayout());
 
+        jPanel1.setOpaque(false);
+
         lblArchivo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         lblArchivo.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         lblArchivo.setText("Archivo actual:");
         lblArchivo.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 5));
-        panelTituloDialogo.add(lblArchivo, java.awt.BorderLayout.CENTER);
+        jPanel1.add(lblArchivo);
+
+        txtArchivoActual.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+        txtArchivoActual.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        txtArchivoActual.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        txtArchivoActual.setBorder(
+                javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
+        txtArchivoActual.setPreferredSize(new java.awt.Dimension(210, 27));
+        jPanel1.add(txtArchivoActual);
+
+        panelTituloDialogo.add(jPanel1, java.awt.BorderLayout.WEST);
+
+        btnCerrarDialogo.setBackground(PaletaColores.ACENTO_ROJO.color());
+        btnCerrarDialogo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        btnCerrarDialogo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnCerrarDialogo.setText("X");
+        btnCerrarDialogo.setToolTipText("Cerrar");
+        btnCerrarDialogo.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
+        btnCerrarDialogo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCerrarDialogo.setMaximumSize(new java.awt.Dimension(62, 28));
+        btnCerrarDialogo.setMinimumSize(new java.awt.Dimension(62, 28));
+        btnCerrarDialogo.setPreferredSize(new java.awt.Dimension(62, 28));
+        btnCerrarDialogo.addActionListener(this::btnCerrarDialogoActionPerformed);
+        panelTituloDialogo.add(btnCerrarDialogo, java.awt.BorderLayout.EAST);
 
         getContentPane().add(panelTituloDialogo, java.awt.BorderLayout.PAGE_START);
-
-        panelTablaIndices.setBackground(PaletaColores.FONDO_PESTANIAS.color());
 
         tablaIndices.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         tablaIndices.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
@@ -98,19 +128,10 @@ public class IndicesDialogo extends JDialog {
                             {null, null, null, null}
                         },
                         new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
+        tablaIndices.setPreferredSize(new java.awt.Dimension(500, 80));
         scrollIndices.setViewportView(tablaIndices);
 
-        panelTablaIndices.add(scrollIndices);
-
-        getContentPane().add(panelTablaIndices, java.awt.BorderLayout.CENTER);
-
-        btnCerrarDialogo.setBackground(PaletaColores.ACENTO_ROJO.color());
-        btnCerrarDialogo.setFont(new java.awt.Font("Rubik Medium", 1, 13)); // NOI18N
-        btnCerrarDialogo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        btnCerrarDialogo.setText("Cerrar");
-        btnCerrarDialogo.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
-        btnCerrarDialogo.addActionListener(this::btnCerrarDialogoActionPerformed);
-        getContentPane().add(btnCerrarDialogo, java.awt.BorderLayout.PAGE_END);
+        getContentPane().add(scrollIndices, java.awt.BorderLayout.CENTER);
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
@@ -121,10 +142,11 @@ public class IndicesDialogo extends JDialog {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCerrarDialogo;
+    private javax.swing.JPanel jPanel1;
     private javax.swing.JLabel lblArchivo;
-    private javax.swing.JPanel panelTablaIndices;
     private javax.swing.JPanel panelTituloDialogo;
     private javax.swing.JScrollPane scrollIndices;
     private javax.swing.JTable tablaIndices;
+    private javax.swing.JTextField txtArchivoActual;
     // End of variables declaration//GEN-END:variables
 }
