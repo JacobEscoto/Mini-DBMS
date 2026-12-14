@@ -271,10 +271,9 @@ public class CampoDialogo extends JDialog {
                             longitud,
                             obligatorio,
                             valorPredeterminado,
-                            cbPrimaria.isSelected());
-            if (cbForanea.isSelected()) {
-                controlador.definirLlaveForanea(campoCreado.obtenerId(), archivoRefFk);
-            }
+                            cbPrimaria.isSelected(),
+                            cbForanea.isSelected() ? archivoRefFk : null);
+
             if (cbSecundaria.isSelected()) {
                 boolean esUnico = radioIdxUnico.isSelected() && !radioIdxNoUnico.isSelected();
                 int orden = (int) spinnerOrdenArbol.getValue();

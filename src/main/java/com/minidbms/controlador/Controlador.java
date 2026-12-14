@@ -141,7 +141,8 @@ public class Controlador {
             int longitudMax,
             boolean obligatorio,
             String valorPredeterminado,
-            boolean llavePrimaria)
+            boolean llavePrimaria,
+            File archivoRefFk)
             throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
         exigirArchivoAbierto();
         int registrosActivos = metadata.obtenerRegistrosActivos();
@@ -151,13 +152,26 @@ public class Controlador {
                             + registrosActivos
                             + " registros");
         }
+        boolean teniaIndicePkPrevio = metadata.obtenerLlavePrimariaId() != -1;
         Campo campoNuevo =
                 metadata.agregarCampo(
                         nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
-        archivoMetadata.asegurarIndiceLlavePrimaria(metadata);
-        adminIndices.reconstruir(metadata, archivoDatos);
-        modificado = true;
-        return campoNuevo;
+        try {
+            if (archivoRefFk != null) {
+                definirLlaveForanea(campoNuevo.obtenerId(), archivoRefFk);
+            }
+            archivoMetadata.asegurarIndiceLlavePrimaria(metadata);
+            adminIndices.reconstruir(metadata, archivoDatos);
+            modificado = true;
+            return campoNuevo;
+        } catch (RuntimeException | ArchivoInvalidoException | IOException ex) {
+            metadata.borrarCampo(campoNuevo.obtenerId());
+            if (!teniaIndicePkPrevio && llavePrimaria) {
+                adminIndices.eliminarIndice(
+                        obtenerCarpetaActual(), metadata, campoNuevo.obtenerId());
+            }
+            throw ex;
+        }
     }
 
     public void borrarCampo(int id) {
