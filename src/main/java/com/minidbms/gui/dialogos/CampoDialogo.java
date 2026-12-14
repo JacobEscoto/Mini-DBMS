@@ -7,6 +7,7 @@ import com.minidbms.gui.VentanaPrincipal;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
+import com.minidbms.modelo.DefinicionIndice;
 import com.minidbms.modelo.LlaveForanea;
 import com.minidbms.modelo.TipoCampo;
 import java.awt.event.ActionEvent;
@@ -14,6 +15,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.ItemEvent;
 import java.io.File;
 import java.io.IOException;
+import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
@@ -28,6 +30,8 @@ public class CampoDialogo extends JDialog {
     private final DefaultComboBoxModel modeloTipoCampo;
     private final VentanaPrincipal padre;
     private final Campo campoEditar;
+
+    private final ButtonGroup grupoTipoIndice = new ButtonGroup();
 
     private File archivoRefFk;
 
@@ -46,12 +50,18 @@ public class CampoDialogo extends JDialog {
 
         iniciarModelosNumericos();
         initComponents();
+        spinnerOrdenArbol.setModel(new SpinnerNumberModel(6, 4, 12, 2));
+        grupoTipoIndice.add(radioIdxUnico);
+        grupoTipoIndice.add(radioIdxNoUnico);
 
         if (esModificacion()) {
             configurarModificacion();
         } else {
             panelValorDefault.setVisible(false);
             panelForanea.setVisible(false);
+            panelSecundaria.setVisible(false);
+            radioIdxUnico.setSelected(true);
+            spinnerOrdenArbol.setValue(DefinicionIndice.ORDEN_DEFAULT);
             comboTipo.setSelectedIndex(0);
             alternarComponentesPorTipoCampo();
         }
@@ -79,6 +89,17 @@ public class CampoDialogo extends JDialog {
         cbPrimaria.setSelected(esPk);
         cbObligatorio.setSelected(campoEditar.esObligatorio());
 
+        DefinicionIndice indiceActual =
+                controlador.obtenerMetadata().buscarIndicePorCampo(campoEditar.obtenerId());
+        boolean esIndiceSecundario = !esPk && indiceActual != null;
+        cbSecundaria.setSelected(esIndiceSecundario);
+        panelSecundaria.setVisible(esIndiceSecundario);
+        if (esIndiceSecundario && indiceActual != null) {
+            radioIdxUnico.setSelected(indiceActual.unico());
+            radioIdxNoUnico.setSelected(!indiceActual.unico());
+            spinnerOrdenArbol.setValue(indiceActual.orden());
+        }
+
         String valorDefecto = campoEditar.obtenerValorPredeterminado();
         boolean tieneValorDefecto = valorDefecto != null && !valorDefecto.isBlank();
         cbValorDefecto.setSelected(tieneValorDefecto);
@@ -100,6 +121,7 @@ public class CampoDialogo extends JDialog {
         }
 
         alternarComponentesPorTipoCampo();
+        actualizarEstadoCheckboxes();
 
         if (esPk) {
             cbPrimaria.setEnabled(false);
@@ -127,13 +149,36 @@ public class CampoDialogo extends JDialog {
         spinnerValorDefecto.setValue(0);
         cbBooleanDefecto.setSelected(false);
         cbPrimaria.setSelected(false);
+        cbSecundaria.setSelected(false);
         panelValorDefault.setVisible(false);
         spinnerLongitud.setValue(1);
         cbForanea.setSelected(false);
         archivoRefFk = null;
         txtArchivoForanea.setText("");
         panelForanea.setVisible(false);
+        panelSecundaria.setVisible(false);
+        spinnerOrdenArbol.setValue(DefinicionIndice.ORDEN_DEFAULT);
+        radioIdxUnico.setSelected(true);
         alternarComponentesPorTipoCampo();
+        actualizarEstadoCheckboxes();
+    }
+
+    private void actualizarEstadoCheckboxes() {
+        boolean esBooleano = comboTipo.getSelectedItem() == TipoCampo.BOOLEANO;
+        int pkActualId = padre.obtenerControlador().obtenerMetadata().obtenerLlavePrimariaId();
+        boolean esPkFija = esModificacion() && campoEditar.obtenerId() == pkActualId;
+        boolean esPk = cbPrimaria.isSelected();
+
+        if (esBooleano) {
+            cbPrimaria.setSelected(false);
+            cbSecundaria.setSelected(false);
+        }
+        if (esPk) {
+            cbSecundaria.setSelected(false);
+        }
+
+        cbPrimaria.setEnabled(!esBooleano && !esPkFija);
+        cbSecundaria.setEnabled(!esBooleano && !esPk);
     }
 
     private void alternarComponentesPorTipoCampo() {
@@ -161,6 +206,11 @@ public class CampoDialogo extends JDialog {
         int pkActualId = padre.obtenerControlador().obtenerMetadata().obtenerLlavePrimariaId();
         boolean esPk = esModificacion() && campoEditar.obtenerId() == pkActualId;
         cbPrimaria.setEnabled(!esPk && !esBool);
+
+        cbSecundaria.setEnabled(!esPk && !esBool);
+        if (esBool && cbSecundaria.isSelected()) {
+            cbSecundaria.setSelected(false);
+        }
 
         cbForanea.setEnabled(!esBool);
         if (esBool && cbForanea.isSelected()) {
@@ -224,7 +274,11 @@ public class CampoDialogo extends JDialog {
                             cbPrimaria.isSelected());
             if (cbForanea.isSelected()) {
                 controlador.definirLlaveForanea(campoCreado.obtenerId(), archivoRefFk);
-                controlador.guardar();
+            }
+            if (cbSecundaria.isSelected()) {
+                boolean esUnico = radioIdxUnico.isSelected() && !radioIdxNoUnico.isSelected();
+                int orden = (int) spinnerOrdenArbol.getValue();
+                controlador.crearIndiceSecundario(campoCreado.obtenerId(), orden, esUnico);
             }
             MensajesUI.info(padre, "Campo creado exitosamente");
             dispose();
@@ -283,13 +337,25 @@ public class CampoDialogo extends JDialog {
                                         .getName()
                                         .equalsIgnoreCase(fkAnterior.archivoRef() + ".mdbd"));
 
+        DefinicionIndice indiceAnterior =
+                controlador.obtenerMetadata().buscarIndicePorCampo(idCampo);
+        boolean teniaSecundaria = (idCampo != pkActualId) && (indiceAnterior != null);
+        boolean nuevoUnico = radioIdxUnico.isSelected();
+        int nuevoOrden = (int) spinnerOrdenArbol.getValue();
+
+        boolean cambioSecundaria =
+                (cbSecundaria.isSelected() != teniaSecundaria)
+                        || (cbSecundaria.isSelected()
+                                && (indiceAnterior.unico() != nuevoUnico
+                                        || indiceAnterior.orden() != nuevoOrden));
         if (!cambioNombre
                 && !cambioTipo
                 && !cambioLongitud
                 && !cambioObligatorio
                 && !cambioPrimaria
                 && !cambioDefecto
-                && !cambioForanea) {
+                && !cambioForanea
+                && !cambioSecundaria) {
             dispose();
             return;
         }
@@ -319,6 +385,13 @@ public class CampoDialogo extends JDialog {
             }
             if (cambioPrimaria) {
                 controlador.cambiarLlavePrimaria(idCampo);
+            }
+            if (cambioSecundaria) {
+                if (cbSecundaria.isSelected()) {
+                    controlador.crearIndiceSecundario(idCampo, nuevoOrden, nuevoUnico);
+                } else {
+                    controlador.eliminarIndiceSecundario(idCampo);
+                }
             }
             if (cambioNombre) {
                 controlador.renombrarCampo(idCampo, nuevoNombre);
@@ -380,19 +453,25 @@ public class CampoDialogo extends JDialog {
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0));
-        cbObligatorio = new javax.swing.JCheckBox();
+        cbSecundaria = new javax.swing.JCheckBox();
         filler6 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0));
-        cbValorDefecto = new javax.swing.JCheckBox();
+        cbForanea = new javax.swing.JCheckBox();
+        filler10 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0),
+                        new java.awt.Dimension(16, 0));
+        cbObligatorio = new javax.swing.JCheckBox();
         filler7 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0),
                         new java.awt.Dimension(16, 0));
-        cbForanea = new javax.swing.JCheckBox();
+        cbValorDefecto = new javax.swing.JCheckBox();
         filler3 =
                 new javax.swing.Box.Filler(
                         new java.awt.Dimension(0, 12),
@@ -418,6 +497,27 @@ public class CampoDialogo extends JDialog {
                         new java.awt.Dimension(10, 0),
                         new java.awt.Dimension(10, 0));
         btnSeleccionarForanea = new javax.swing.JButton();
+        filler11 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12),
+                        new java.awt.Dimension(0, 12));
+        panelSecundaria = new javax.swing.JPanel();
+        lblTipoIndice = new javax.swing.JLabel();
+        radioIdxUnico = new javax.swing.JRadioButton();
+        filler12 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(10, 0));
+        radioIdxNoUnico = new javax.swing.JRadioButton();
+        filler13 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(10, 0),
+                        new java.awt.Dimension(30, 0),
+                        new java.awt.Dimension(10, 0));
+        lblOrdenArbol = new javax.swing.JLabel();
+        spinnerOrdenArbol = new javax.swing.JSpinner();
         panelBotonesDialogo = new javax.swing.JPanel();
         btnCancelar = new javax.swing.JButton();
         btnGuardar = new javax.swing.JButton();
@@ -528,20 +628,13 @@ public class CampoDialogo extends JDialog {
         panelCheckboxes.add(cbPrimaria);
         panelCheckboxes.add(filler5);
 
-        cbObligatorio.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
-        cbObligatorio.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        cbObligatorio.setText("Obligatorio");
-        cbObligatorio.setFocusPainted(false);
-        panelCheckboxes.add(cbObligatorio);
+        cbSecundaria.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        cbSecundaria.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        cbSecundaria.setText("Llave Secundaria");
+        cbSecundaria.setFocusPainted(false);
+        cbSecundaria.addItemListener(this::cbSecundariaItemStateChanged);
+        panelCheckboxes.add(cbSecundaria);
         panelCheckboxes.add(filler6);
-
-        cbValorDefecto.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
-        cbValorDefecto.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        cbValorDefecto.setText("Valor por defecto");
-        cbValorDefecto.setFocusPainted(false);
-        cbValorDefecto.addItemListener(this::cbValorDefectoItemStateChanged);
-        panelCheckboxes.add(cbValorDefecto);
-        panelCheckboxes.add(filler7);
 
         cbForanea.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         cbForanea.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
@@ -549,6 +642,21 @@ public class CampoDialogo extends JDialog {
         cbForanea.setFocusPainted(false);
         cbForanea.addItemListener(this::cbForaneaItemStateChanged);
         panelCheckboxes.add(cbForanea);
+        panelCheckboxes.add(filler10);
+
+        cbObligatorio.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        cbObligatorio.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        cbObligatorio.setText("Obligatorio");
+        cbObligatorio.setFocusPainted(false);
+        panelCheckboxes.add(cbObligatorio);
+        panelCheckboxes.add(filler7);
+
+        cbValorDefecto.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        cbValorDefecto.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        cbValorDefecto.setText("Valor por defecto");
+        cbValorDefecto.setFocusPainted(false);
+        cbValorDefecto.addItemListener(this::cbValorDefectoItemStateChanged);
+        panelCheckboxes.add(cbValorDefecto);
 
         panelFormulario.add(panelCheckboxes);
         panelFormulario.add(filler3);
@@ -647,6 +755,49 @@ public class CampoDialogo extends JDialog {
         panelForanea.add(btnSeleccionarForanea);
 
         panelFormulario.add(panelForanea);
+        panelFormulario.add(filler11);
+
+        panelSecundaria.setAlignmentX(0.0F);
+        panelSecundaria.setOpaque(false);
+        panelSecundaria.setLayout(
+                new javax.swing.BoxLayout(panelSecundaria, javax.swing.BoxLayout.LINE_AXIS));
+
+        lblTipoIndice.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        lblTipoIndice.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
+        lblTipoIndice.setText("Tipo de Índice:");
+        lblTipoIndice.setMaximumSize(new java.awt.Dimension(145, 34));
+        lblTipoIndice.setMinimumSize(new java.awt.Dimension(145, 34));
+        lblTipoIndice.setPreferredSize(new java.awt.Dimension(145, 34));
+        panelSecundaria.add(lblTipoIndice);
+
+        radioIdxUnico.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        radioIdxUnico.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        radioIdxUnico.setText("Único");
+        panelSecundaria.add(radioIdxUnico);
+        panelSecundaria.add(filler12);
+
+        radioIdxNoUnico.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        radioIdxNoUnico.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        radioIdxNoUnico.setText("No único");
+        panelSecundaria.add(radioIdxNoUnico);
+        panelSecundaria.add(filler13);
+
+        lblOrdenArbol.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        lblOrdenArbol.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
+        lblOrdenArbol.setText("Orden del árbol:");
+        lblOrdenArbol.setMaximumSize(new java.awt.Dimension(145, 34));
+        lblOrdenArbol.setMinimumSize(new java.awt.Dimension(145, 34));
+        lblOrdenArbol.setPreferredSize(new java.awt.Dimension(120, 34));
+        panelSecundaria.add(lblOrdenArbol);
+
+        spinnerOrdenArbol.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        spinnerOrdenArbol.setModel(new javax.swing.SpinnerNumberModel(6, 4, 8, 2));
+        spinnerOrdenArbol.setToolTipText("");
+        spinnerOrdenArbol.setMaximumSize(new java.awt.Dimension(32767, 34));
+        spinnerOrdenArbol.setPreferredSize(new java.awt.Dimension(64, 34));
+        panelSecundaria.add(spinnerOrdenArbol);
+
+        panelFormulario.add(panelSecundaria);
 
         dialogPanelPadre.add(panelFormulario, java.awt.BorderLayout.CENTER);
 
@@ -685,6 +836,14 @@ public class CampoDialogo extends JDialog {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
+    private void cbSecundariaItemStateChanged(ItemEvent evt) {
+        boolean seleccionado = cbSecundaria.isSelected();
+        panelSecundaria.setVisible(seleccionado);
+        panelFormulario.revalidate();
+        panelFormulario.repaint();
+        pack();
+    }
+
     private void cbForaneaItemStateChanged(ItemEvent evt) {
         boolean seleccionado = cbForanea.isSelected();
         panelForanea.setVisible(seleccionado);
@@ -719,11 +878,13 @@ public class CampoDialogo extends JDialog {
 
     private void comboTipoItemStateChanged(ItemEvent evt) {
         alternarComponentesPorTipoCampo();
+        actualizarEstadoCheckboxes();
     }
 
     private void cbPrimariaStateChanged(ChangeEvent evt) {
         cbObligatorio.setEnabled(!cbPrimaria.isSelected());
         cbObligatorio.setSelected(cbPrimaria.isSelected());
+        actualizarEstadoCheckboxes();
     }
 
     private void cbValorDefectoItemStateChanged(ItemEvent evt) {
@@ -762,11 +923,16 @@ public class CampoDialogo extends JDialog {
     private javax.swing.JCheckBox cbForanea;
     private javax.swing.JCheckBox cbObligatorio;
     private javax.swing.JCheckBox cbPrimaria;
+    private javax.swing.JCheckBox cbSecundaria;
     private javax.swing.JCheckBox cbValorDefecto;
     private javax.swing.JComboBox<String> comboTipo;
     private javax.swing.JPanel dialogPanelPadre;
     private javax.swing.JFormattedTextField fieldFechaDefecto;
     private javax.swing.Box.Filler filler1;
+    private javax.swing.Box.Filler filler10;
+    private javax.swing.Box.Filler filler11;
+    private javax.swing.Box.Filler filler12;
+    private javax.swing.Box.Filler filler13;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler3;
     private javax.swing.Box.Filler filler4;
@@ -778,7 +944,9 @@ public class CampoDialogo extends JDialog {
     private javax.swing.JLabel lblForanea;
     private javax.swing.JLabel lblLongitud;
     private javax.swing.JLabel lblNombre;
+    private javax.swing.JLabel lblOrdenArbol;
     private javax.swing.JLabel lblTipo;
+    private javax.swing.JLabel lblTipoIndice;
     private javax.swing.JLabel lblTituloDialogo;
     private javax.swing.JLabel lblValorDefecto;
     private javax.swing.JPanel panelBotonesDialogo;
@@ -786,10 +954,14 @@ public class CampoDialogo extends JDialog {
     private javax.swing.JPanel panelForanea;
     private javax.swing.JPanel panelFormulario;
     private javax.swing.JPanel panelNombre;
+    private javax.swing.JPanel panelSecundaria;
     private javax.swing.JPanel panelTipo;
     private javax.swing.JPanel panelTituloDialogo;
     private javax.swing.JPanel panelValorDefault;
+    private javax.swing.JRadioButton radioIdxNoUnico;
+    private javax.swing.JRadioButton radioIdxUnico;
     private javax.swing.JSpinner spinnerLongitud;
+    private javax.swing.JSpinner spinnerOrdenArbol;
     private javax.swing.JSpinner spinnerValorDefecto;
     private javax.swing.JTextField txtArchivoForanea;
     private javax.swing.JTextField txtNombre;

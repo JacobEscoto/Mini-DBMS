@@ -685,6 +685,13 @@ public class Controlador {
         this.modificado = true;
     }
 
+    public void eliminarIndiceSecundario(int campoId) throws IOException {
+        exigirArchivoAbierto();
+        metadata.eliminarIndice(campoId);
+        adminIndices.eliminarIndice(obtenerCarpetaActual(), metadata, campoId);
+        modificado = true;
+    }
+
     private void exigirArchivoAbierto() {
         if (!hayArchivoAbierto()) {
             throw new IllegalStateException("No hay un archivo abierto");
