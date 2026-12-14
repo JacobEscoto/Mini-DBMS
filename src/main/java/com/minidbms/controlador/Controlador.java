@@ -2,6 +2,7 @@ package com.minidbms.controlador;
 
 import com.minidbms.almacen.ArchivoDatos;
 import com.minidbms.almacen.ArchivoDatos.MapaBloque;
+import com.minidbms.almacen.ArchivoDatos.PaginaRegistros;
 import com.minidbms.almacen.ArchivoMetadata;
 import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.almacen.CruzadorArchivos;
@@ -367,12 +368,14 @@ public class Controlador {
         guardar();
     }
 
-    public List<Registro> buscarRegistros(String criterio, boolean coincideExacto)
+    public PaginaRegistros buscarRegistros(
+            String criterio, boolean coincideExacto, int numPagina, int tamPagina)
             throws IOException {
         exigirArchivoAbierto();
         long inicioNanoS = System.nanoTime();
-        List<Registro> resultados =
-                archivoDatos.busquedaSecuencial(criterio, coincideExacto, metadata.obtenerCampos());
+        PaginaRegistros resultado =
+                archivoDatos.busquedaSecuencialPaginada(
+                        criterio, coincideExacto, numPagina, tamPagina, metadata.obtenerCampos());
         double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
         ultimaMetrica =
                 new MetricaOperacion(
@@ -380,8 +383,8 @@ public class Controlador {
                         metadata.obtenerRegistrosActivos(),
                         0,
                         tiempoMs,
-                        resultados.size());
-        return resultados;
+                        resultado.totalCoincidencias());
+        return resultado;
     }
 
     public Registro buscarPorLlavePrimaria(String textoLlave)
@@ -420,12 +423,13 @@ public class Controlador {
         return encontrado;
     }
 
-    public List<Registro> buscarPorRango(String textoInicio, String textoFin)
+    public PaginaRegistros buscarPorRango(
+            String textoInicio, String textoFin, int numPagina, int tamPagina)
             throws RegistroInvalidoException, IOException {
         exigirArchivoAbierto();
         int pkId = metadata.obtenerLlavePrimariaId();
         if (pkId == -1) {
-            return List.of();
+            return new PaginaRegistros(List.of(), 0);
         }
         Campo campoPk = metadata.buscarCampoPorId(pkId);
         Object inicio;
@@ -448,19 +452,22 @@ public class Controlador {
         List<Clave> claves = adminIndices.buscarRango(pkId, inicio, fin);
         ArbolB arbol = obtenerArbolPrimario();
         int nodos = arbol != null ? arbol.obtenerNodosVisitadosEnUltimaBusqueda() : 0;
-        List<Registro> resultados = new ArrayList<>();
-        for (Clave clave : claves) {
-            resultados.add(archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos()));
+
+        int desde = Math.min((numPagina - 1) * tamPagina, claves.size());
+        int hasta = Math.min(desde + tamPagina, claves.size());
+        List<Registro> pagina = new ArrayList<>();
+        for (int i = desde; i < hasta; i++) {
+            pagina.add(archivoDatos.leerEnOffset(claves.get(i).offset(), metadata.obtenerCampos()));
         }
         double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
         ultimaMetrica =
                 new MetricaOperacion(
                         "Búsqueda por Rango en Árbol B",
-                        resultados.size(),
+                        pagina.size(),
                         nodos,
                         tiempoMs,
-                        resultados.size());
-        return resultados;
+                        claves.size());
+        return new PaginaRegistros(pagina, claves.size());
     }
 
     // Método para importar Registros desde archivo JSON o CSV

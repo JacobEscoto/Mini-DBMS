@@ -16,9 +16,8 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFSheet;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 
 public final class Exportador {
 
@@ -135,9 +134,10 @@ public final class Exportador {
         List<Campo> campos = metadata.obtenerCampos();
         int pkId = metadata.obtenerLlavePrimariaId();
 
-        try (Workbook lib = new XSSFWorkbook();
+        try (SXSSFWorkbook lib = new SXSSFWorkbook(100);
                 FileOutputStream fos = new FileOutputStream(destino)) {
-            Sheet hoja = lib.createSheet(metadata.obtenerNombreArchivo());
+            SXSSFSheet hoja = lib.createSheet(metadata.obtenerNombreArchivo());
+            hoja.trackAllColumnsForAutoSizing();
 
             // Negrita para encabezado
             CellStyle estiloEnc = lib.createCellStyle();
@@ -189,6 +189,7 @@ public final class Exportador {
             }
 
             lib.write(fos);
+            lib.dispose();
         }
     }
 }

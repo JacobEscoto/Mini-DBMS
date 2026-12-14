@@ -1,5 +1,6 @@
 package com.minidbms.gui;
 
+import com.minidbms.almacen.ArchivoDatos.PaginaRegistros;
 import com.minidbms.almacen.Importador.MetricaImportador;
 import com.minidbms.controlador.Controlador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
@@ -65,7 +66,10 @@ public class VentanaPrincipal extends JFrame {
             };
 
     private List<Registro> registrosPagina = new ArrayList<>();
-    private List<Registro> resultadoBusqueda = null;
+    private boolean busquedaActiva = false;
+    private String criterioBusqueda = "";
+    private int tipoFiltroActivo = 0; // 1: PK; 2: Rango; 3: Sin filtro;
+    private int totalRegistrosVista = 0;
 
     private final ButtonGroup grupoFiltrosBusqueda = new ButtonGroup();
     private String rangoInicio = "";
@@ -741,12 +745,8 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void btnPaginaSigActionPerformed(ActionEvent evt) {
-        int total =
-                (resultadoBusqueda != null)
-                        ? resultadoBusqueda.size()
-                        : controlador.obtenerMetadata().obtenerRegistrosActivos();
-        int totalPaginas = Math.max(1, (int) Math.ceil((double) total / TAMANIO_PAGINA));
-        if (paginaActual < totalPaginas) {
+        int totalPag = Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
+        if (paginaActual < totalPag) {
             cargarPaginaRegistros(paginaActual + 1);
         }
     }
@@ -758,7 +758,9 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void btnLimpiarBusquedaActionPerformed(ActionEvent evt) {
-        resultadoBusqueda = null;
+        busquedaActiva = false;
+        criterioBusqueda = "";
+        tipoFiltroActivo = 0;
         rangoInicio = "";
         rangoFin = "";
         txtBuscadorRegistros.setEditable(false);
@@ -810,6 +812,9 @@ public class VentanaPrincipal extends JFrame {
         }
 
         File archivo = selector.getSelectedFile();
+
+        Cursor cursorPrev = getCursor();
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         try {
             MetricaImportador metrica = controlador.importarRegistros(archivo);
             actualizarEstadoPestanias();
@@ -841,6 +846,8 @@ public class VentanaPrincipal extends JFrame {
             actualizarVisualizador();
         } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
             MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
+        } finally {
+            setCursor(cursorPrev);
         }
     }
 
@@ -851,28 +858,26 @@ public class VentanaPrincipal extends JFrame {
             txtBuscadorRegistros.requestFocus();
             return;
         }
-        try {
-            List<Registro> encontrados;
-            if (radioLlavePrimaria.isSelected()) {
-                Registro encontrado = controlador.buscarPorLlavePrimaria(textoBusqueda.trim());
-                encontrados = encontrado != null ? List.of(encontrado) : List.of();
-            } else if (radioPorRango.isSelected()) {
-                if (rangoInicio.isEmpty() || rangoFin.isEmpty()) {
-                    solicitarRangoEnBusqueda();
-                    return;
-                }
-                encontrados = controlador.buscarPorRango(rangoInicio, rangoFin);
-            } else {
-                encontrados = controlador.buscarRegistros(textoBusqueda.trim(), false);
-            }
-            resultadoBusqueda = new ArrayList<>(encontrados);
-            btnLimpiarBusqueda.setEnabled(true);
-            cargarPaginaRegistros(1);
-            if (encontrados.isEmpty()) {
-                MensajesUI.info(this, "No se encontraron registros que coincidan con la busqueda");
-            }
-        } catch (IOException | RegistroInvalidoException | IllegalStateException ex) {
-            MensajesUI.error(this, "Error al buscar registro: " + ex.getMessage());
+        if (radioPorRango.isSelected() && (rangoInicio.isEmpty() || rangoFin.isEmpty())) {
+            solicitarRangoEnBusqueda();
+            return;
+        }
+
+        busquedaActiva = true;
+        criterioBusqueda = textoBusqueda == null ? "" : textoBusqueda.trim();
+        if (radioLlavePrimaria.isSelected()) {
+            tipoFiltroActivo = 1;
+        } else if (radioPorRango.isSelected()) {
+            tipoFiltroActivo = 2;
+        } else {
+            tipoFiltroActivo = 3;
+        }
+
+        btnLimpiarBusqueda.setEnabled(true);
+        cargarPaginaRegistros(1);
+
+        if (totalRegistrosVista == 0) {
+            MensajesUI.info(this, "No se encontraron registros que coincidan con la busqueda");
         }
     }
 
@@ -907,17 +912,7 @@ public class VentanaPrincipal extends JFrame {
         if (dialogo.fueGuardado()) {
             try {
                 long offsetAnterior = seleccionado.obtenerOffset();
-                Registro modificado =
-                        controlador.modificarRegistro(
-                                offsetAnterior, dialogo.obtenerValoresGuardados());
-                if (resultadoBusqueda != null) {
-                    for (int i = 0; i < resultadoBusqueda.size(); i++) {
-                        if (resultadoBusqueda.get(i).obtenerOffset() == offsetAnterior) {
-                            resultadoBusqueda.set(i, modificado);
-                            break;
-                        }
-                    }
-                }
+                controlador.modificarRegistro(offsetAnterior, dialogo.obtenerValoresGuardados());
                 cargarPaginaRegistros(paginaActual);
                 actualizarEstadoPestanias();
                 actualizarTituloApp();
@@ -951,16 +946,6 @@ public class VentanaPrincipal extends JFrame {
         try {
             long offsetElim = seleccionado.obtenerOffset();
             controlador.eliminarRegistro(offsetElim);
-
-            if (resultadoBusqueda != null) {
-                for (int i = 0; i < resultadoBusqueda.size(); i++) {
-                    if (resultadoBusqueda.get(i).obtenerOffset() == offsetElim) {
-                        resultadoBusqueda.remove(i);
-                        break;
-                    }
-                }
-            }
-
             actualizarEstadoPestanias();
             cargarPaginaRegistros(paginaActual);
             actualizarTituloApp();
@@ -1047,7 +1032,7 @@ public class VentanaPrincipal extends JFrame {
         } catch (IOException ex) {
             MensajesUI.error(this, "Error al cerrar archivo: " + ex.getMessage());
         }
-        resultadoBusqueda = null;
+        busquedaActiva = false;
         paginaActual = 1;
         panelPortada.setVisible(true);
         panelOperaciones.setVisible(false);
@@ -1197,7 +1182,7 @@ public class VentanaPrincipal extends JFrame {
         try {
             validarNombreArchivo(nombreTabla);
             controlador.crearArchivo(archivo.getAbsolutePath());
-            resultadoBusqueda = null;
+            busquedaActiva = false;
             paginaActual = 1;
             panelPortada.setVisible(false);
             panelOperaciones.setVisible(true);
@@ -1228,7 +1213,7 @@ public class VentanaPrincipal extends JFrame {
         if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File archivo = selector.getSelectedFile();
             try {
-                resultadoBusqueda = null;
+                busquedaActiva = false;
                 paginaActual = 1;
                 controlador.abrirArchivo(archivo);
                 panelPortada.setVisible(false);
@@ -1315,6 +1300,7 @@ public class VentanaPrincipal extends JFrame {
         registrosPagina.clear();
 
         if (!controlador.hayArchivoAbierto()) {
+            totalRegistrosVista = 0;
             lblPaginacion.setText("Página 1 de 1 (0 registros)");
             btnPaginaPrev.setEnabled(false);
             btnPaginaSig.setEnabled(false);
@@ -1322,27 +1308,42 @@ public class VentanaPrincipal extends JFrame {
         }
 
         try {
-            int totalRegistros;
-            String etiquetaTipo;
+            int paginaSolicitud = Math.max(1, numPagina);
+            String etiquetaTipo = busquedaActiva ? " resultados)" : " registros)";
 
-            if (resultadoBusqueda != null) {
-                totalRegistros = resultadoBusqueda.size();
-                etiquetaTipo = " resultados)";
-                int totalPag =
-                        Math.max(1, (int) Math.ceil((double) totalRegistros / TAMANIO_PAGINA));
-                this.paginaActual = Math.min(Math.max(1, numPagina), totalPag);
-
-                int desde = (paginaActual - 1) * TAMANIO_PAGINA;
-                int hasta = Math.min(desde + TAMANIO_PAGINA, totalRegistros);
-                for (int i = desde; i < hasta; i++) {
-                    registrosPagina.add(resultadoBusqueda.get(i));
+            if (busquedaActiva) {
+                if (tipoFiltroActivo == 1) {
+                    Registro encontrado = controlador.buscarPorLlavePrimaria(criterioBusqueda);
+                    registrosPagina = encontrado != null ? List.of(encontrado) : List.of();
+                    totalRegistrosVista = registrosPagina.size();
+                    this.paginaActual = 1;
+                } else {
+                    PaginaRegistros pag =
+                            (tipoFiltroActivo == 2)
+                                    ? controlador.buscarPorRango(
+                                            rangoInicio, rangoFin, paginaSolicitud, TAMANIO_PAGINA)
+                                    : controlador.buscarRegistros(
+                                            criterioBusqueda,
+                                            false,
+                                            paginaSolicitud,
+                                            TAMANIO_PAGINA);
+                    totalRegistrosVista = pag.totalCoincidencias();
+                    int totalPag =
+                            Math.max(
+                                    1,
+                                    (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
+                    if (paginaSolicitud > totalPag && totalRegistrosVista > 0) {
+                        cargarPaginaRegistros(totalPag);
+                        return;
+                    }
+                    this.paginaActual = Math.min(paginaSolicitud, totalPag);
+                    registrosPagina = pag.registros();
                 }
             } else {
-                totalRegistros = controlador.obtenerMetadata().obtenerRegistrosActivos();
-                etiquetaTipo = " registros)";
+                totalRegistrosVista = controlador.obtenerMetadata().obtenerRegistrosActivos();
                 int totalPag =
-                        Math.max(1, (int) Math.ceil((double) totalRegistros / TAMANIO_PAGINA));
-                this.paginaActual = Math.min(Math.max(1, numPagina), totalPag);
+                        Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
+                this.paginaActual = Math.min(paginaSolicitud, totalPag);
                 registrosPagina =
                         controlador.obtenerPaginaRegistros(this.paginaActual, TAMANIO_PAGINA);
             }
@@ -1357,18 +1358,18 @@ public class VentanaPrincipal extends JFrame {
             }
 
             int totalPaginas =
-                    Math.max(1, (int) Math.ceil((double) totalRegistros / TAMANIO_PAGINA));
+                    Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
             lblPaginacion.setText(
                     "Página "
                             + paginaActual
                             + " de "
                             + totalPaginas
                             + " ("
-                            + totalRegistros
+                            + totalRegistrosVista
                             + etiquetaTipo);
             btnPaginaPrev.setEnabled(paginaActual > 1);
             btnPaginaSig.setEnabled(paginaActual < totalPaginas);
-        } catch (IOException ex) {
+        } catch (IOException | RegistroInvalidoException | IllegalStateException ex) {
             MensajesUI.error(this, "Error al leer los registros: " + ex.getMessage());
         }
     }

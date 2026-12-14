@@ -27,6 +27,8 @@ public class ArchivoDatos {
 
     public record ResultadoSecuencial(List<Registro> registros, int lecturasEnDisco) {}
 
+    public record PaginaRegistros(List<Registro> registros, int totalCoincidencias) {}
+
     public static final int VERSION_FORMATO = 1;
     private static final byte[] FIRMA = "AFJDATA\0".getBytes(StandardCharsets.US_ASCII);
     private static final int TAMANIO_FIRMA = FIRMA.length;
@@ -264,17 +266,27 @@ public class ArchivoDatos {
         return pagina;
     }
 
-    public List<Registro> busquedaSecuencial(
-            String criterio, boolean coincideExacto, List<Campo> campos) throws IOException {
+    public PaginaRegistros busquedaSecuencialPaginada(
+            String criterio,
+            boolean coincideExacto,
+            int numPagina,
+            int tamPagina,
+            List<Campo> campos)
+            throws IOException {
         verificarAbierto();
-
+        if (numPagina < 1 || tamPagina < 1) {
+            throw new IllegalArgumentException("La pagina y su tamanio deben ser mayores que cero");
+        }
         String filtro = criterio == null ? "" : criterio.trim().toLowerCase();
-        List<Registro> resultado = new ArrayList<>();
+        List<Registro> pagina = new ArrayList<>();
+        int salto = (numPagina - 1) * tamPagina;
+        int coincidencias = 0;
         long offsetActual = TAMANIO_ENCABEZADO;
 
         while (offsetActual < raf.length()) {
             Registro registro = leerEnOffset(offsetActual, campos);
             if (registro.esActivo()) {
+                boolean coincideRegistro = false;
                 for (int i = 0; i < campos.size(); i++) {
                     Object valor = registro.obtenerValor(i);
                     String textoValor = valor == null ? "" : valor.toString().trim().toLowerCase();
@@ -283,14 +295,20 @@ public class ArchivoDatos {
                                     ? textoValor.equals(filtro)
                                     : textoValor.contains(filtro);
                     if (coincide) {
-                        resultado.add(registro);
+                        coincideRegistro = true;
                         break;
                     }
+                }
+                if (coincideRegistro) {
+                    if (coincidencias >= salto && pagina.size() < tamPagina) {
+                        pagina.add(registro);
+                    }
+                    coincidencias++;
                 }
             }
             offsetActual += registro.obtenerLongitudTotal();
         }
-        return resultado;
+        return new PaginaRegistros(pagina, coincidencias);
     }
 
     // Recorre los registros activos en el archivo, luego inserta la llave y offset en el arbol
