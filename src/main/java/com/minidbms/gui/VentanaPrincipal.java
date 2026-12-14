@@ -7,6 +7,7 @@ import com.minidbms.excepcion.CampoInexistenteException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.gui.dialogos.CampoDialogo;
 import com.minidbms.gui.dialogos.RegistroDialogo;
+import com.minidbms.gui.dialogos.VisualizacionDialogo;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
@@ -70,6 +71,9 @@ public class VentanaPrincipal extends JFrame {
     private String rangoInicio = "";
     private String rangoFin = "";
     private boolean rangoPrevio = false;
+
+    // Dialogo visualizador (metricas, comparacion y visualizacion)
+    private VisualizacionDialogo visualizadorDlg;
 
     public VentanaPrincipal(Controlador controlador) {
         this.controlador = controlador;
@@ -725,7 +729,15 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void btnMetricasActionPerformed(ActionEvent evt) {
-        // TODO add your handling code here:
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+        if (visualizadorDlg == null) {
+            visualizadorDlg = new VisualizacionDialogo(this, controlador);
+        }
+        visualizadorDlg.actualizar();
+        visualizadorDlg.setVisible(true);
+        visualizadorDlg.toFront();
     }
 
     private void btnPaginaSigActionPerformed(ActionEvent evt) {
@@ -757,7 +769,33 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void btnCruzarArchivosActionPerformed(ActionEvent evt) {
-        MensajesUI.advertencia(this, "Cruzar archivos pendiente");
+        if (!controlador.hayArchivoAbierto()) {
+            MensajesUI.error(this, "No hay un archivo abierto");
+            return;
+        }
+
+        String nombre = JOptionPane.showInputDialog(this, "Nombre del campo con llave foránea:");
+
+        if (nombre == null) {
+            return;
+        }
+
+        try {
+
+            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre.trim());
+
+            if (campo == null) {
+                MensajesUI.error(this, "El campo no existe");
+                return;
+            }
+
+            controlador.cruzarPorLlaveForanea(campo.obtenerId());
+
+            MensajesUI.info(this, "Cruce realizado. Revise la consola");
+
+        } catch (ArchivoInvalidoException | IOException ex) {
+            MensajesUI.error(this, ex.getMessage());
+        }
     }
 
     private void btnImportarRegistrosActionPerformed(ActionEvent evt) {
@@ -800,6 +838,7 @@ public class VentanaPrincipal extends JFrame {
                     MensajesUI.error(this, errorMsg);
                 }
             }
+            actualizarVisualizador();
         } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
             MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
         }
@@ -847,6 +886,7 @@ public class VentanaPrincipal extends JFrame {
                 actualizarEstructuraRegistros();
                 actualizarTituloApp();
                 MensajesUI.info(this, "Registro insertado exitosamente");
+                actualizarVisualizador();
             } catch (IOException | RegistroInvalidoException ex) {
                 MensajesUI.error(this, "Error al insertar registro: " + ex.getMessage());
             }
@@ -882,6 +922,7 @@ public class VentanaPrincipal extends JFrame {
                 actualizarEstadoPestanias();
                 actualizarTituloApp();
                 MensajesUI.info(this, "El Registro fue modificado exitosamente");
+                actualizarVisualizador();
             } catch (IOException | RegistroInvalidoException ex) {
                 MensajesUI.info(this, "Error al modificar el registro: " + ex.getMessage());
             }
@@ -924,6 +965,7 @@ public class VentanaPrincipal extends JFrame {
             cargarPaginaRegistros(paginaActual);
             actualizarTituloApp();
             MensajesUI.info(this, "Registro borrado correctamente");
+            actualizarVisualizador();
         } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
             MensajesUI.error(this, "Error al borrar el registro: " + ex.getMessage());
         }
@@ -1013,6 +1055,10 @@ public class VentanaPrincipal extends JFrame {
         actualizarEstructuraRegistros();
         actualizarEstadoPestanias();
         actualizarTituloApp("");
+
+        if (visualizadorDlg != null) {
+            visualizadorDlg.dispose();
+        }
     }
 
     private void salirMItemActionPerformed(ActionEvent evt) {
@@ -1065,30 +1111,6 @@ public class VentanaPrincipal extends JFrame {
                         controlador.obtenerLlaveForaneaCampo(campo.obtenerId())
                     });
         }
-    }
-
-    /**
-     * @Deprecated
-     */
-    private void mostrarResultadosBusqueda(List<Registro> resultado) {
-        registrosPagina = resultado;
-        DefaultTableModel modelo = (DefaultTableModel) tablaRegistros.getModel();
-        modelo.setRowCount(0);
-
-        List<Campo> campos = controlador.listarCampos();
-        for (int i = 0; i < resultado.size(); i++) {
-            Registro registro = resultado.get(i);
-            Object[] fila = new Object[campos.size()];
-            for (int j = 0; j < campos.size(); j++) {
-                Object valor = registro.obtenerValor(j);
-                fila[j] = (valor == null) ? "" : valor.toString();
-            }
-            modelo.addRow(fila);
-        }
-
-        lblPaginacion.setText("Resultados encontrados: " + resultado.size());
-        btnPaginaPrev.setEnabled(false);
-        btnPaginaSig.setEnabled(false);
     }
 
     public void actualizarTituloApp() {
@@ -1185,6 +1207,7 @@ public class VentanaPrincipal extends JFrame {
             actualizarEstructuraRegistros();
             actualizarEstadoPestanias();
             MensajesUI.info(this, "Archivo creado exitosamente");
+            actualizarVisualizador();
         } catch (IOException
                 | IllegalStateException
                 | IllegalArgumentException
@@ -1216,6 +1239,7 @@ public class VentanaPrincipal extends JFrame {
                 actualizarEstructuraRegistros();
                 actualizarEstadoPestanias();
                 MensajesUI.info(this, "Archivo abierto exitosamente");
+                actualizarVisualizador();
             } catch (IOException | ArchivoInvalidoException | CampoInexistenteException ex) {
                 MensajesUI.error(this, "Error al abrir el archivo: " + ex.getMessage());
             }
@@ -1413,6 +1437,12 @@ public class VentanaPrincipal extends JFrame {
                                 + "' contiene un carácter no válido: "
                                 + prohibido);
             }
+        }
+    }
+
+    private void actualizarVisualizador() {
+        if (visualizadorDlg != null && visualizadorDlg.isVisible()) {
+            visualizadorDlg.actualizar();
         }
     }
 

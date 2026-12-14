@@ -14,6 +14,8 @@ public class ArbolB {
     private int minLlaves;
     private NodoB raiz;
 
+    private int nodosVisitadosUltimaBusqueda;
+
     public ArbolB() {
         this(6);
     }
@@ -77,6 +79,7 @@ public class ArbolB {
 
     // Busca el primer nodo que coincida con el valor de la llave
     public Clave buscarPorLlave(Object llave) {
+        nodosVisitadosUltimaBusqueda = 0;
         if (raiz == null || llave == null) {
             return null;
         }
@@ -86,6 +89,7 @@ public class ArbolB {
     // Devuelve todas las entradas donde la lleva esta entre el inicio y fin
     public List<Clave> buscarRango(Object inicio, Object fin) {
         List<Clave> resultados = new ArrayList<>();
+        nodosVisitadosUltimaBusqueda = 0;
         if (raiz == null || inicio == null || fin == null) {
             return resultados;
         }
@@ -132,6 +136,7 @@ public class ArbolB {
     }
 
     private Clave buscarPorLlave(NodoB nodo, Object llave) {
+        nodosVisitadosUltimaBusqueda++;
         int i = 0;
         while (i < nodo.obtenerCantidadLlaves()
                 && compararLlaves(llave, nodo.obtenerLlaves()[i].llave()) > 0) {
@@ -148,6 +153,7 @@ public class ArbolB {
     }
 
     private void buscarRango(NodoB nodo, Object inicio, Object fin, List<Clave> resultados) {
+        nodosVisitadosUltimaBusqueda++;
         int i = 0;
         while (i < nodo.obtenerCantidadLlaves()
                 && compararLlaves(nodo.obtenerLlaves()[i].llave(), inicio) < 0) {
@@ -427,5 +433,9 @@ public class ArbolB {
             return Boolean.compare(a, b);
         }
         throw new IllegalArgumentException("Tipo de llave no compatible");
+    }
+
+    public int obtenerNodosVisitadosEnUltimaBusqueda() {
+        return nodosVisitadosUltimaBusqueda;
     }
 }

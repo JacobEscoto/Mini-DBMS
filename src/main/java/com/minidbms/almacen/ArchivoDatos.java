@@ -25,6 +25,8 @@ public class ArchivoDatos {
     // Representacion de cada bloque del archivo de datos
     public record MapaBloque(long offset, int tamanio, boolean activo, String label) {}
 
+    public record ResultadoSecuencial(List<Registro> registros, int lecturasEnDisco) {}
+
     public static final int VERSION_FORMATO = 1;
     private static final byte[] FIRMA = "AFJDATA\0".getBytes(StandardCharsets.US_ASCII);
     private static final int TAMANIO_FIRMA = FIRMA.length;
@@ -338,6 +340,27 @@ public class ArchivoDatos {
             offsetActual += registro.obtenerLongitudTotal();
         }
         return bloques;
+    }
+
+    // Recorre el archivo secuencialmente buscando una coincidencia exacta, cuenta las lecturas
+    public ResultadoSecuencial buscarExactoSecuencial(
+            int posCampo, Object valorBuscado, List<Campo> campos) throws IOException {
+        verificarAbierto();
+        List<Registro> encontrados = new ArrayList<>();
+        int lecturas = 0;
+        long offsetActual = TAMANIO_ENCABEZADO;
+
+        while (offsetActual < raf.length()) {
+            Registro registro = leerEnOffset(offsetActual, campos);
+            if (registro.esActivo()) {
+                lecturas++;
+                if (Objects.equals(valorBuscado, registro.obtenerValor(posCampo))) {
+                    encontrados.add(registro);
+                }
+            }
+            offsetActual += registro.obtenerLongitudTotal();
+        }
+        return new ResultadoSecuencial(encontrados, lecturas);
     }
 
     /**

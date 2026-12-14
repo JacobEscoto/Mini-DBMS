@@ -1,14 +1,17 @@
 package com.minidbms.controlador;
 
 import com.minidbms.almacen.ArchivoDatos;
+import com.minidbms.almacen.ArchivoDatos.MapaBloque;
 import com.minidbms.almacen.ArchivoMetadata;
 import com.minidbms.almacen.CodificadorRegistro;
+import com.minidbms.almacen.CruzadorArchivos;
 import com.minidbms.almacen.Exportador;
 import com.minidbms.almacen.Importador;
 import com.minidbms.almacen.Importador.MetricaImportador;
 import com.minidbms.arbolb.AdminIndices;
 import com.minidbms.arbolb.ArbolB;
 import com.minidbms.arbolb.Clave;
+import com.minidbms.availlist.Hueco;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
@@ -22,6 +25,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Controlador {
+
+    public record MetricaOperacion(
+            String operacion,
+            int registrosLeidosEnDisco,
+            int nodosVisitados,
+            double tiempoMs,
+            int resultadosEncontrados) {}
+
+    private MetricaOperacion ultimaMetrica;
 
     private String ruta;
     private Metadata metadata;
@@ -358,7 +370,18 @@ public class Controlador {
     public List<Registro> buscarRegistros(String criterio, boolean coincideExacto)
             throws IOException {
         exigirArchivoAbierto();
-        return archivoDatos.busquedaSecuencial(criterio, coincideExacto, metadata.obtenerCampos());
+        long inicioNanoS = System.nanoTime();
+        List<Registro> resultados =
+                archivoDatos.busquedaSecuencial(criterio, coincideExacto, metadata.obtenerCampos());
+        double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
+        ultimaMetrica =
+                new MetricaOperacion(
+                        "Búsqueda secuencial",
+                        metadata.obtenerRegistrosActivos(),
+                        0,
+                        tiempoMs,
+                        resultados.size());
+        return resultados;
     }
 
     public Registro buscarPorLlavePrimaria(String textoLlave)
@@ -378,11 +401,23 @@ public class Controlador {
             throw new RegistroInvalidoException("Llave no válida para " + campoPk.obtenerTipo());
         }
 
+        long inicioNanoS = System.nanoTime();
         Clave clave = adminIndices.buscarPorLlave(pkId, valorLlave);
-        if (clave == null) {
-            return null;
-        }
-        return archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos());
+        ArbolB arbol = obtenerArbolPrimario();
+        int nodos = arbol != null ? arbol.obtenerNodosVisitadosEnUltimaBusqueda() : 0;
+        Registro encontrado =
+                clave == null
+                        ? null
+                        : archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos());
+        double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
+        ultimaMetrica =
+                new MetricaOperacion(
+                        "Búsqueda de Llave Primaria en Árbol B",
+                        encontrado != null ? 1 : 0,
+                        nodos,
+                        tiempoMs,
+                        encontrado != null ? 1 : 0);
+        return encontrado;
     }
 
     public List<Registro> buscarPorRango(String textoInicio, String textoFin)
@@ -409,14 +444,26 @@ public class Controlador {
                     "Rango no válido para tipo " + campoPk.obtenerTipo());
         }
 
+        long inicioNanoS = System.nanoTime();
         List<Clave> claves = adminIndices.buscarRango(pkId, inicio, fin);
+        ArbolB arbol = obtenerArbolPrimario();
+        int nodos = arbol != null ? arbol.obtenerNodosVisitadosEnUltimaBusqueda() : 0;
         List<Registro> resultados = new ArrayList<>();
         for (Clave clave : claves) {
             resultados.add(archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos()));
         }
+        double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
+        ultimaMetrica =
+                new MetricaOperacion(
+                        "Búsqueda por Rango en Árbol B",
+                        resultados.size(),
+                        nodos,
+                        tiempoMs,
+                        resultados.size());
         return resultados;
     }
 
+    // Método para importar Registros desde archivo JSON o CSV
     public MetricaImportador importarRegistros(File archivo)
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
@@ -522,6 +569,21 @@ public class Controlador {
         return registro;
     }
 
+    public long obtenerTamanioArchivoDatos() throws IOException {
+        exigirArchivoAbierto();
+        return archivoDatos.obtenerTamanioArchivo();
+    }
+
+    public List<Hueco> obtenerHuecosAvailList() throws IOException {
+        exigirArchivoAbierto();
+        return archivoDatos.obtenerAvailList().listarHuecos();
+    }
+
+    public List<MapaBloque> obtenerMapaArchivo() throws IOException {
+        exigirArchivoAbierto();
+        return archivoDatos.obtenerMapaBloques(metadata);
+    }
+
     public ArbolB obtenerArbolPrimario() {
         exigirArchivoAbierto();
         return adminIndices.obtenerArbol(metadata.obtenerLlavePrimariaId());
@@ -539,8 +601,53 @@ public class Controlador {
         return metadata;
     }
 
+    public MetricaOperacion obtenerUltimaMetrica() {
+        return ultimaMetrica;
+    }
+
     public boolean hayModificaciones() {
         return modificado;
+    }
+
+    public void cruzarArchivos(File archivo, int campoId1, int campoId2)
+            throws IOException, ArchivoInvalidoException {
+
+        exigirArchivoAbierto();
+
+        Metadata metadata2 = archivoMetadata.leer(archivo);
+
+        File archivoDat = obtenerArchivoDat(archivo, metadata2);
+
+        if (!archivoDat.isFile() || archivoDat.length() == 0) {
+            throw new IOException("El archivo de datos no existe o está vacío");
+        }
+
+        ArchivoDatos archivo2 = new ArchivoDatos();
+
+        try {
+            archivo2.abrir(archivoDat, metadata2);
+
+            CruzadorArchivos.cruzar(
+                    archivoDatos, metadata, campoId1, archivo2, metadata2, campoId2);
+
+        } finally {
+            archivo2.cerrar();
+        }
+    }
+
+    public void cruzarPorLlaveForanea(int campoId) throws IOException, ArchivoInvalidoException {
+
+        exigirArchivoAbierto();
+
+        LlaveForanea fk = metadata.buscarLlaveForaneaPorCampo(campoId);
+
+        if (fk == null) {
+            throw new IllegalArgumentException("El campo no tiene llave foránea");
+        }
+
+        File archivo = new File(obtenerCarpetaActual(), fk.archivoRef() + ".mdbd");
+
+        cruzarArchivos(archivo, fk.campoId(), fk.campoIdRef());
     }
 
     private void exigirArchivoAbierto() {
