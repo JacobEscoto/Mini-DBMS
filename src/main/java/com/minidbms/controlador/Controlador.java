@@ -41,6 +41,8 @@ public class Controlador {
 
     private MetricaOperacion ultimaMetrica;
 
+    private int ultimoCampoIndiceBuscado = -1;
+
     private String ruta;
     private Metadata metadata;
     private final ArchivoMetadata archivoMetadata = new ArchivoMetadata();
@@ -133,6 +135,7 @@ public class Controlador {
         this.ruta = null;
         this.metadata = null;
         this.modificado = false;
+        this.ultimoCampoIndiceBuscado = -1;
         archivoDatos.cerrar();
     }
 
@@ -402,6 +405,7 @@ public class Controlador {
             String criterio, boolean coincideExacto, int numPagina, int tamPagina)
             throws IOException {
         exigirArchivoAbierto();
+        this.ultimoCampoIndiceBuscado = -1;
         long inicioNano = System.nanoTime();
         PaginaRegistros resultado =
                 archivoDatos.busquedaSecuencialPaginada(
@@ -464,6 +468,10 @@ public class Controlador {
         return buscarPorRangoEnIndice(pkId, textoInicio, textoFin, numPagina, tamPagina);
     }
 
+    public void limpiarUltimoIndiceBuscado() {
+        this.ultimoCampoIndiceBuscado = -1;
+    }
+
     public PaginaRegistros buscarPorRangoEnIndice(
             int campoId, String textoInicio, String textoFin, int numPagina, int tamPagina)
             throws RegistroInvalidoException, IOException {
@@ -472,6 +480,7 @@ public class Controlador {
         if (campo == null) {
             throw new IllegalArgumentException("El campo no existe");
         }
+        this.ultimoCampoIndiceBuscado = campoId;
         ArbolB arbol = adminIndices.obtenerArbol(campoId);
         if (arbol == null) {
             throw new IllegalStateException(
@@ -526,6 +535,7 @@ public class Controlador {
             int campoId, String textoValor, int numPagina, int tamPagina)
             throws RegistroInvalidoException, IOException {
         exigirArchivoAbierto();
+        this.ultimoCampoIndiceBuscado = -1;
         Campo campo = metadata.buscarCampoPorId(campoId);
         if (campo == null) {
             throw new IllegalArgumentException("El campo no existe");
@@ -696,6 +706,7 @@ public class Controlador {
         if (campo == null) {
             throw new IllegalArgumentException("El campo no existe");
         }
+        this.ultimoCampoIndiceBuscado = campoId;
         ArbolB arbol = adminIndices.obtenerArbol(campoId);
         if (arbol == null) {
             throw new IllegalStateException(
@@ -754,6 +765,11 @@ public class Controlador {
     public ArbolB obtenerArbolPrimario() {
         exigirArchivoAbierto();
         return adminIndices.obtenerArbol(metadata.obtenerLlavePrimariaId());
+    }
+
+    public ArbolB obtenerArbolPorCampo(int campoId) {
+        exigirArchivoAbierto();
+        return adminIndices.obtenerArbol(campoId);
     }
 
     public boolean tieneIndice(int campoId) {
@@ -1063,6 +1079,10 @@ public class Controlador {
         if (!hayArchivoAbierto()) {
             throw new IllegalStateException("No hay un archivo abierto");
         }
+    }
+
+    public int obtenerUltimoCampoIndiceBuscado() {
+        return ultimoCampoIndiceBuscado;
     }
 
     public void compactarArchivo()

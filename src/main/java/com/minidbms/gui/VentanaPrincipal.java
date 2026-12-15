@@ -881,7 +881,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void btnBuscarRegistroActionPerformed(ActionEvent evt) {
-        String textoBusqueda = txtBuscadorRegistros.getText().toUpperCase();
+        String textoBusqueda = txtBuscadorRegistros.getText();
         if (!radioPorRango.isSelected() && (textoBusqueda == null || textoBusqueda.isBlank())) {
             MensajesUI.error(this, "Debe escribir un valor a buscar en el campo de busqueda");
             txtBuscadorRegistros.requestFocus();
@@ -901,10 +901,14 @@ public class VentanaPrincipal extends JFrame {
         tipoFiltroActivo = radioPorRango.isSelected() ? 2 : 1;
 
         btnLimpiarBusqueda.setEnabled(true);
-        cargarPaginaRegistros(1);
+        boolean cargaCorrecta = cargarPaginaRegistros(1);
 
-        if (totalRegistrosVista == 0) {
+        if (cargaCorrecta && totalRegistrosVista == 0) {
             MensajesUI.info(this, "No se encontraron registros que coincidan con la busqueda");
+        }
+        if (!cargaCorrecta) {
+            cargarPaginaRegistros(1);
+            btnLimpiarBusquedaActionPerformed(null);
         }
     }
 
@@ -916,6 +920,7 @@ public class VentanaPrincipal extends JFrame {
         campoFiltroIndexado = false;
         rangoInicio = "";
         rangoFin = "";
+        controlador.limpiarUltimoIndiceBuscado();
         txtBuscadorRegistros.setText("");
         if (comboCampoBusqueda.getItemCount() > 0) {
             comboCampoBusqueda.setSelectedIndex(0);
@@ -986,9 +991,16 @@ public class VentanaPrincipal extends JFrame {
         paginaActual = 1;
         panelPortada.setVisible(true);
         panelOperaciones.setVisible(false);
+
         actualizarTablaCampos();
         actualizarEstructuraRegistros();
         actualizarEstadoPestanias();
+
+        int indexCampos = panelPestanias.indexOfTab("Campos");
+        if (indexCampos >= 0) {
+            panelPestanias.setSelectedIndex(indexCampos);
+        }
+
         actualizarTituloApp("");
 
         if (visualizadorDlg != null) {
@@ -1224,6 +1236,10 @@ public class VentanaPrincipal extends JFrame {
             actualizarTablaCampos();
             actualizarEstructuraRegistros();
             actualizarEstadoPestanias();
+            int indexCampos = panelPestanias.indexOfTab("Campos");
+            if (indexCampos >= 0) {
+                panelPestanias.setSelectedIndex(indexCampos);
+            }
             MensajesUI.info(this, "Archivo creado exitosamente");
             actualizarVisualizador();
         } catch (IOException
@@ -1256,6 +1272,10 @@ public class VentanaPrincipal extends JFrame {
                 actualizarTablaCampos();
                 actualizarEstructuraRegistros();
                 actualizarEstadoPestanias();
+                int indexCampos = panelPestanias.indexOfTab("Campos");
+                if (indexCampos >= 0) {
+                    panelPestanias.setSelectedIndex(indexCampos);
+                }
                 MensajesUI.info(this, "Archivo abierto exitosamente");
                 actualizarVisualizador();
             } catch (IOException | ArchivoInvalidoException | CampoInexistenteException ex) {
@@ -1367,6 +1387,12 @@ public class VentanaPrincipal extends JFrame {
                 } else {
                     controlador.exportarBusquedaAJson(destino, resultados);
                 }
+            } else {
+                if (esExcel) {
+                    controlador.exportarAExcel(destino);
+                } else {
+                    controlador.exportarAJson(destino);
+                }
             }
             MensajesUI.info(this, "Exportación completada correctamente");
         } catch (IOException | RegistroInvalidoException ex) {
@@ -1450,6 +1476,10 @@ public class VentanaPrincipal extends JFrame {
 
         panelPestanias.setEnabledAt(indexCampos, hayArchivo);
         panelPestanias.setEnabledAt(indexRegistros, hayCampos);
+
+        if (!hayCampos) {
+            panelPestanias.setSelectedIndex(indexCampos);
+        }
 
         boolean puedeModificarCampos = sePuedeModificarCampos();
         btnAgregarCampo.setEnabled(puedeModificarCampos);
@@ -1584,7 +1614,7 @@ public class VentanaPrincipal extends JFrame {
         actualizarComboCamposBusqueda();
     }
 
-    public void cargarPaginaRegistros(int numPagina) {
+    public boolean cargarPaginaRegistros(int numPagina) {
         modeloRegistros.setRowCount(0);
         registrosPagina.clear();
 
@@ -1593,7 +1623,7 @@ public class VentanaPrincipal extends JFrame {
             lblPaginacion.setText("Página 1 de 1 (0 registros)");
             btnPaginaPrev.setEnabled(false);
             btnPaginaSig.setEnabled(false);
-            return;
+            return false;
         }
 
         try {
@@ -1635,7 +1665,7 @@ public class VentanaPrincipal extends JFrame {
                         Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
                 if (paginaSolicitud > totalPag && totalRegistrosVista > 0) {
                     cargarPaginaRegistros(totalPag);
-                    return;
+                    return true;
                 }
                 this.paginaActual = Math.min(paginaSolicitud, totalPag);
                 registrosPagina = pag.registros();
@@ -1670,8 +1700,10 @@ public class VentanaPrincipal extends JFrame {
                             + etiquetaTipo);
             btnPaginaPrev.setEnabled(paginaActual > 1);
             btnPaginaSig.setEnabled(paginaActual < totalPaginas);
+            return true;
         } catch (IOException | RegistroInvalidoException | IllegalStateException ex) {
             MensajesUI.error(this, "Error al leer los registros: " + ex.getMessage());
+            return false;
         }
     }
 
