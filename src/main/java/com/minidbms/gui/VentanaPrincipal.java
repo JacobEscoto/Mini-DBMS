@@ -726,7 +726,8 @@ public class VentanaPrincipal extends JFrame {
 
     private void importarMItemActionPerformed(ActionEvent evt) {
         if (!controlador.hayArchivoAbierto()) {
-            MensajesUI.error(this, "Debe estar abierto un archivo antes de cargar archivos de prueba");
+            MensajesUI.error(
+                    this, "Debe estar abierto un archivo antes de cargar archivos de prueba");
             return;
         }
         JFileChooser selector = new JFileChooser();
@@ -1151,49 +1152,11 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void exportarJsonMItemActionPerformed(ActionEvent evt) {
-        if (!controlador.hayArchivoAbierto()) {
-            MensajesUI.error(this, "Debe estar abierto un archivo antes de exportar");
-            return;
-        }
-
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Exportar a JSON");
-        selector.setFileFilter(new FileNameExtensionFilter("Archivos JSON (*.json)", "json"));
-        selector.setSelectedFile(
-                new File(controlador.obtenerMetadata().obtenerNombreArchivo() + ".json"));
-
-        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        try {
-            controlador.exportarAJson(selector.getSelectedFile());
-            MensajesUI.info(this, "Archivo exportado correctamente");
-        } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
-            MensajesUI.error(this, "Error al exportar a JSON: " + ex.getMessage());
-        }
+        exportarArchivo(false);
     }
 
     private void exportarExcelMItemActionPerformed(ActionEvent evt) {
-        if (!controlador.hayArchivoAbierto()) {
-            MensajesUI.error(this, "Debe estar abierto un archivo antes de exportar");
-            return;
-        }
-
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Exportar a Excel");
-        selector.setFileFilter(new FileNameExtensionFilter("Archivos Excel (*.xlsx)", "xlsx"));
-        selector.setSelectedFile(
-                new File(controlador.obtenerMetadata().obtenerNombreArchivo() + ".xlsx"));
-
-        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        try {
-            controlador.exportarAExcel(selector.getSelectedFile());
-            MensajesUI.info(this, "Archivo exportado correctamente");
-        } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
-            MensajesUI.error(this, "Error al exportar a Excel: " + ex.getMessage());
-        }
+        exportarArchivo(true);
     }
 
     // Eventos de pestañas
@@ -1350,6 +1313,65 @@ public class VentanaPrincipal extends JFrame {
                         opciones,
                         actual != null ? actual : PoliticaReutilizacion.FIRST_FIT);
         return (PoliticaReutilizacion) seleccion;
+    }
+
+    private void exportarArchivo(boolean esExcel) {
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+        boolean exportarBusqueda = false;
+        if (busquedaActiva) {
+            if (totalRegistrosVista == 0) {
+                MensajesUI.error(this, "No hay resultados por exportar de la busqueda actual");
+                return;
+            }
+            Object[] opciones = {
+                "Resultados de la busqueda (" + totalRegistrosVista + ")",
+                "Archivo completo",
+                "Cancelar"
+            };
+            int eleccion =
+                    JOptionPane.showOptionDialog(
+                            this,
+                            "Hay una busqueda. Escoja la opcion para exportar",
+                            "Exportar registros",
+                            JOptionPane.YES_NO_CANCEL_OPTION,
+                            JOptionPane.QUESTION_MESSAGE,
+                            null,
+                            opciones,
+                            opciones[0]);
+            if (eleccion == JOptionPane.CANCEL_OPTION || eleccion == JOptionPane.CLOSED_OPTION) {
+                return;
+            }
+            exportarBusqueda = (eleccion == JOptionPane.YES_OPTION);
+        }
+
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle(esExcel ? "Exportar a Excel" : "Exportar a JSON");
+        selector.setFileFilter(
+                esExcel
+                        ? new FileNameExtensionFilter("Archivos Excel (*.xlsx)", "xlsx")
+                        : new FileNameExtensionFilter("Archivos JSON (*.json)", "json"));
+        selector.setAcceptAllFileFilterUsed(false);
+
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File destino = selector.getSelectedFile();
+        try {
+            if (exportarBusqueda) {
+                List<Registro> resultados = obtenerTodasLosResultadosBusqueda();
+                if (esExcel) {
+                    controlador.exportarBusquedaAExcel(destino, resultados);
+                } else {
+                    controlador.exportarBusquedaAJson(destino, resultados);
+                }
+            }
+            MensajesUI.info(this, "Exportación completada correctamente");
+        } catch (IOException | RegistroInvalidoException ex) {
+            MensajesUI.error(this, "Error al exportar: " + ex.getMessage());
+        }
     }
 
     private void cambiarPoliticaArchivo() {
@@ -1694,6 +1716,26 @@ public class VentanaPrincipal extends JFrame {
                                 btnBorrar.setEnabled(haySeleccion && puedeModificarCampos);
                             }
                         });
+    }
+
+    private List<Registro> obtenerTodasLosResultadosBusqueda()
+            throws IOException, RegistroInvalidoException {
+        int limite = Math.max(1, totalRegistrosVista);
+        PaginaRegistros pagina;
+        if (tipoFiltroActivo == 2) {
+            pagina =
+                    controlador.buscarPorRangoEnIndice(
+                            campoIdFiltroActivo, rangoInicio, rangoFin, 1, limite);
+        } else if (campoIdFiltroActivo == -1) {
+            pagina = controlador.buscarRegistros(criterioBusqueda, false, 1, limite);
+        } else if (campoFiltroIndexado) {
+            pagina = controlador.buscarPorIndice(campoIdFiltroActivo, criterioBusqueda, 1, limite);
+        } else {
+            pagina =
+                    controlador.buscarSecuencialPorCampo(
+                            campoIdFiltroActivo, criterioBusqueda, 1, limite);
+        }
+        return pagina.registros();
     }
 
     public Controlador obtenerControlador() {

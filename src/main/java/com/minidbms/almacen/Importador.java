@@ -84,7 +84,7 @@ public final class Importador {
                     }
 
                     Registro registro = construirRegistro(columnas, campos, numLinea);
-                    archivoDatos.insertar(registro, metadata);
+                    controlador.insertarRegistroImportado(registro);
                     insertados++;
                 } catch (RegistroInvalidoException | RuntimeException ex) {
                     if (lineasRechazadas.size() < MAX_ERRORES) {
@@ -151,8 +151,7 @@ public final class Importador {
                 try {
                     List<String> valores = extraerValoresJson(crudoJson, campos);
                     Registro registro = construirRegistro(valores, campos, registrosTotales);
-                    controlador.validarReferencias(registro);
-                    archivoDatos.insertar(registro, metadata);
+                    controlador.insertarRegistroImportado(registro);
                     insertados++;
                 } catch (RegistroInvalidoException | RuntimeException ex) {
                     if (lineasRechazadas.size() < MAX_ERRORES) {

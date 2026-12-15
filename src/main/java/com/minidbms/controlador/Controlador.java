@@ -77,9 +77,9 @@ public class Controlador {
         String nombreTabla =
                 nombreArchivo.substring(0, nombreArchivo.length() - EXT_METADATA.length());
 
-        Metadata metadata = new Metadata(nombreTabla, 1);
+        Metadata metadataTemp = new Metadata(nombreTabla, 1);
         if (politica != null) {
-            metadata.establecerPoliticaReutilizacion(politica);
+            metadataTemp.establecerPoliticaReutilizacion(politica);
         }
 
         if (!archivoMeta.createNewFile()) {
@@ -87,18 +87,18 @@ public class Controlador {
                     "El archivo " + archivoMeta.getName() + " ya existe en esta carpeta");
         }
 
-        File archivoDat = obtenerArchivoDat(archivoMeta, metadata);
+        File archivoDat = obtenerArchivoDat(archivoMeta, metadataTemp);
         try {
-            archivoMetadata.guardar(archivoMeta, metadata);
-            archivoDatos.abrir(archivoDat, metadata);
-            adminIndices.cargar(archivoDat.getParentFile(), metadata, archivoDatos);
+            archivoMetadata.guardar(archivoMeta, metadataTemp);
+            archivoDatos.abrir(archivoDat, metadataTemp);
+            adminIndices.cargar(archivoDat.getParentFile(), metadataTemp, archivoDatos);
         } catch (IOException | ArchivoInvalidoException | RuntimeException ex) {
             archivoDatos.cerrar();
             archivoMeta.delete();
             archivoDat.delete();
             throw ex;
         }
-        this.metadata = metadata;
+        this.metadata = metadataTemp;
         this.ruta = archivoMeta.getAbsolutePath();
         this.modificado = false;
     }
@@ -107,12 +107,12 @@ public class Controlador {
         if (hayArchivoAbierto()) {
             cerrar();
         }
-        Metadata metadata = archivoMetadata.leer(archivo);
-        File archivoDat = obtenerArchivoDat(archivo, metadata);
-        archivoDatos.abrir(archivoDat, metadata);
-        adminIndices.cargar(archivoDat.getParentFile(), metadata, archivoDatos);
+        Metadata metadataTemp = archivoMetadata.leer(archivo);
+        File archivoDat = obtenerArchivoDat(archivo, metadataTemp);
+        archivoDatos.abrir(archivoDat, metadataTemp);
+        adminIndices.cargar(archivoDat.getParentFile(), metadataTemp, archivoDatos);
 
-        this.metadata = metadata;
+        this.metadata = metadataTemp;
         this.ruta = archivo.getAbsolutePath();
         this.modificado = false;
     }
@@ -350,6 +350,15 @@ public class Controlador {
         adminIndices.alInsertar(registro, offset, metadata);
         modificado = true;
         return registro;
+    }
+
+    public void insertarRegistroImportado(Registro registro)
+            throws RegistroInvalidoException, IOException {
+        exigirArchivoAbierto();
+        adminIndices.validarUnicoSecundaria(registro, -1L, metadata);
+        validarReferencias(registro);
+        long offset = archivoDatos.insertar(registro, metadata);
+        adminIndices.alInsertar(registro, offset, metadata);
     }
 
     public Registro modificarRegistro(long offsetActual, List<String> entradasTexto)
@@ -601,7 +610,6 @@ public class Controlador {
                     "Formato no aceptado. Utilizar archivos .csv o .json");
         }
         if (metrica.filasProcesadas() > 0) {
-            adminIndices.reconstruir(metadata, archivoDatos);
             modificado = true;
         }
         return metrica;
@@ -621,6 +629,22 @@ public class Controlador {
                 obtenerDestinoExportacion(
                         archivo, ".xlsx", "Se debe seleccionar un archivo para exportar a Excel");
         Exportador.convertir(Exportador.TipoExportacion.XLSX, destino, archivoDatos, metadata);
+    }
+
+    public void exportarBusquedaAJson(File archivo, List<Registro> registros) throws IOException {
+        exigirArchivoAbierto();
+        File destino =
+                obtenerDestinoExportacion(
+                        archivo, ".json", "Se debe seleccionar un archivo para exportar a JSON");
+        Exportador.exportarLista(Exportador.TipoExportacion.JSON, destino, registros, metadata);
+    }
+
+    public void exportarBusquedaAExcel(File archivo, List<Registro> registros) throws IOException {
+        exigirArchivoAbierto();
+        File destino =
+                obtenerDestinoExportacion(
+                        archivo, ".xlsx", "Se debe seleccionar un archivo para exportar a Excel");
+        Exportador.exportarLista(Exportador.TipoExportacion.XLSX, destino, registros, metadata);
     }
 
     // Operaciones de índices

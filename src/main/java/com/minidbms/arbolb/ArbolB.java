@@ -15,6 +15,7 @@ public class ArbolB {
     private NodoB raiz;
 
     private int nodosVisitadosUltimaBusqueda;
+    private int totalCoincidenciasUltimaBusqueda;
 
     public ArbolB() {
         this(6);
@@ -100,6 +101,20 @@ public class ArbolB {
         return resultados;
     }
 
+    public List<Clave> buscarRangoPaginado(Object inicio, Object fin, int saltar, int limite) {
+        List<Clave> resultados = new ArrayList<>();
+        nodosVisitadosUltimaBusqueda = 0;
+        totalCoincidenciasUltimaBusqueda = 0;
+        if (raiz == null || inicio == null || fin == null) {
+            return resultados;
+        }
+        if (compararLlaves(inicio, fin) > 0) {
+            return resultados;
+        }
+        buscarRangoPaginado(raiz, inicio, fin, Math.max(0, saltar), limite, resultados);
+        return resultados;
+    }
+
     public void eliminar(Clave k) {
         if (raiz == null) {
             return;
@@ -170,6 +185,35 @@ public class ArbolB {
             resultados.add(actual);
             if (!nodo.esHoja()) {
                 buscarRango(nodo.obtenerHijos()[i + 1], inicio, fin, resultados);
+            }
+            i++;
+        }
+    }
+
+    private void buscarRangoPaginado(
+            NodoB nodo, Object inicio, Object fin, int saltar, int limite, List<Clave> resultados) {
+        nodosVisitadosUltimaBusqueda++;
+        int i = 0;
+        while (i < nodo.obtenerCantidadLlaves()
+                && compararLlaves(nodo.obtenerLlaves()[i].llave(), inicio) < 0) {
+            i++;
+        }
+        if (!nodo.esHoja()) {
+            buscarRangoPaginado(nodo.obtenerHijos()[i], inicio, fin, saltar, limite, resultados);
+        }
+        while (i < nodo.obtenerCantidadLlaves()) {
+            Clave actual = nodo.obtenerLlaves()[i];
+            if (compararLlaves(actual.llave(), fin) > 0) {
+                break;
+            }
+            if (totalCoincidenciasUltimaBusqueda >= saltar && resultados.size() < limite) {
+                resultados.add(actual);
+            }
+            totalCoincidenciasUltimaBusqueda++;
+
+            if (!nodo.esHoja()) {
+                buscarRangoPaginado(
+                        nodo.obtenerHijos()[i + 1], inicio, fin, saltar, limite, resultados);
             }
             i++;
         }
@@ -395,17 +439,6 @@ public class ArbolB {
         }
     }
 
-    public void imprimirArbol() {
-        if (raiz == null) {
-            System.out.println("El árbol está vacío.");
-            return;
-        }
-
-        System.out.println("**************************************");
-        raiz.imprimirEstructura(0);
-        System.out.println("**************************************");
-    }
-
     // Compara dos clave por el valor de la llave y si son iguales desempata por offset
     private int comparar(Clave a, Clave b) {
         int resultado = compararLlaves(a.llave(), b.llave());
@@ -437,5 +470,9 @@ public class ArbolB {
 
     public int obtenerNodosVisitadosEnUltimaBusqueda() {
         return nodosVisitadosUltimaBusqueda;
+    }
+
+    public int obtenerTotalCoincidenciasUltimaBusqueda() {
+        return totalCoincidenciasUltimaBusqueda;
     }
 }

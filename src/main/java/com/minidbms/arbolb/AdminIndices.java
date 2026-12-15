@@ -165,6 +165,12 @@ public class AdminIndices {
         return arbol != null ? arbol.buscarRango(inicio, fin) : List.of();
     }
 
+    public List<Clave> buscarRangoPaginado(
+            int campoId, Object inicio, Object fin, int saltar, int limite) {
+        ArbolB arbol = indices.get(campoId);
+        return arbol != null ? arbol.buscarRangoPaginado(inicio, fin, saltar, limite) : List.of();
+    }
+
     public ArbolB obtenerArbol(int campoId) {
         return indices.get(campoId);
     }

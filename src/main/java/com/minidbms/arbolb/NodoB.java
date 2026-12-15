@@ -48,20 +48,6 @@ public class NodoB {
         this.cantidadLlaves = cantidadLlaves;
     }
 
-    public void imprimirEstructura(int nivel) {
-        String sangria = "    ".repeat(nivel);
-
-        System.out.println(sangria + "Nivel " + nivel + ": " + toString());
-
-        if (!esHoja) {
-            for (int i = 0; i <= cantidadLlaves; i++) {
-                if (hijos[i] != null) {
-                    hijos[i].imprimirEstructura(nivel + 1);
-                }
-            }
-        }
-    }
-
     @Override
     public String toString() {
         String texto = "[";
