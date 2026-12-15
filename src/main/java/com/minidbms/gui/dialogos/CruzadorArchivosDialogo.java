@@ -354,21 +354,10 @@ public class CruzadorArchivosDialogo extends JDialog {
                             + " ("
                             + resultado.totalResultados()
                             + " resultados)");
-            tablaMetricas.setText(
-                    "Tiempo: "
-                            + resultado.tiempoMs()
-                            + " ms"
-                            + " | Lecturas: "
-                            + resultado.registrosLeidos()
-                            + " | Nodos: "
-                            + resultado.nodosVisitados()
-                            + " | Resultados: "
-                            + resultado.totalResultados());
+            
 
             btnPrev.setEnabled(paginaActual > 1);
             btnSig.setEnabled(paginaActual < totalPaginas);
-
-            actualizarMetricas(resultado);
 
             panelTabs.setSelectedIndex(1);
 
@@ -422,25 +411,14 @@ public class CruzadorArchivosDialogo extends JDialog {
 
     private void actualizarMetricas(ResultadoCruce resultado) {
 
-        DefaultTableModel modelo = (DefaultTableModel) tablaResultados.getModel();
-
-        modelo.setRowCount(0);
-        modelo.setColumnCount(0);
-
-        modelo.addColumn("Métrica");
-        modelo.addColumn("Valor");
-
-        modelo.addRow(
-                new Object[] {
-                    "Tiempo de ejecución", String.format("%.2f", resultado.tiempoMs()) + " ms"
-                });
-
-        modelo.addRow(new Object[] {"Registros leídos", resultado.registrosLeidos()});
-
-        modelo.addRow(new Object[] {"Nodos visitados", resultado.nodosVisitados()});
-
-        modelo.addRow(new Object[] {"Resultados encontrados", resultado.totalResultados()});
-    }
+    tablaMetricas.setText(
+            "Tiempo: "
+            + String.format("%.2f", resultado.tiempoMs())
+            + " ms"
+            + " | Lecturas: " + resultado.registrosLeidos()
+            + " | Nodos: " + resultado.nodosVisitados()
+            + " | Resultados: " + resultado.totalResultados());
+}
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCruzarArchivos;
