@@ -7,6 +7,7 @@ import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.gui.dialogos.CampoDialogo;
+import com.minidbms.gui.dialogos.CruzadorArchivosDialogo;
 import com.minidbms.gui.dialogos.IndicesDialogo;
 import com.minidbms.gui.dialogos.RegistroDialogo;
 import com.minidbms.gui.dialogos.VisualizacionDialogo;
@@ -271,7 +272,7 @@ public class VentanaPrincipal extends JFrame {
                 BorderFactory.createCompoundBorder(
                         BorderFactory.createEmptyBorder(1, 1, 1, 1),
                         BorderFactory.createEmptyBorder(4, 10, 4, 10)));
-        btnNuevoArchivo.setCursor(new Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnNuevoArchivo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnNuevoArchivo.setPreferredSize(new Dimension(240, 40));
         btnNuevoArchivo.addActionListener(this::btnNuevoArchivoActionPerformed);
         panelPortadaBotones.add(btnNuevoArchivo);
@@ -284,7 +285,7 @@ public class VentanaPrincipal extends JFrame {
                 javax.swing.BorderFactory.createCompoundBorder(
                         javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1),
                         javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10)));
-        btnAbrirArchivo.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnAbrirArchivo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAbrirArchivo.setMargin(new java.awt.Insets(2, 40, 2, 14));
         btnAbrirArchivo.setPreferredSize(new java.awt.Dimension(240, 40));
         btnAbrirArchivo.addActionListener(this::btnAbrirArchivoActionPerformed);
@@ -1114,29 +1115,9 @@ public class VentanaPrincipal extends JFrame {
             MensajesUI.error(this, "No hay un archivo abierto");
             return;
         }
-
-        String nombre = JOptionPane.showInputDialog(this, "Nombre del campo con llave foránea:");
-
-        if (nombre == null) {
-            return;
-        }
-
-        try {
-
-            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre.trim());
-
-            if (campo == null) {
-                MensajesUI.error(this, "El campo no existe");
-                return;
-            }
-
-            controlador.cruzarPorLlaveForanea(campo.obtenerId());
-
-            MensajesUI.info(this, "Cruce realizado. Revise la consola");
-
-        } catch (ArchivoInvalidoException | IOException ex) {
-            MensajesUI.error(this, ex.getMessage());
-        }
+        CruzadorArchivosDialogo cruzadorDlg = new CruzadorArchivosDialogo(this);
+        cruzadorDlg.pack();
+        cruzadorDlg.setVisible(true);
     }
 
     private void btnMetricasActionPerformed(ActionEvent evt) {
