@@ -308,53 +308,43 @@ public class CruzadorArchivosDialogo extends JDialog {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void btnCruzarArchivosActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnCruzarArchivosActionPerformed
+    private void btnCruzarArchivosActionPerformed(ActionEvent evt) {
         cargarPaginaCruce(1);
-    } // GEN-LAST:event_btnCruzarArchivosActionPerformed
+    }
 
-    private void btnPrevActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnPrevActionPerformed
+    private void btnPrevActionPerformed(ActionEvent evt) {
         if (paginaActual > 1) {
             cargarPaginaCruce(paginaActual - 1);
         }
-    } // GEN-LAST:event_btnPrevActionPerformed
+    }
 
-    private void btnSigActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnSigActionPerformed
+    private void btnSigActionPerformed(ActionEvent evt) {
         if (paginaActual < totalPaginas) {
             cargarPaginaCruce(paginaActual + 1);
         }
-    } // GEN-LAST:event_btnSigActionPerformed
+    }
 
     private void cargarPaginaCruce(int pagina) {
-
         Controlador controlador = padre.obtenerControlador();
-
         if (!controlador.hayArchivoAbierto()) {
             dispose();
             return;
         }
-
         if (segundoArchivo == null || metadata2 == null) {
             MensajesUI.error(padre, "Seleccione el segundo archivo");
             return;
         }
-
         String nombre1 = (String) comboCampo1.getSelectedItem();
         String nombre2 = (String) comboCampo2.getSelectedItem();
 
         Campo campo1 = controlador.obtenerMetadata().buscarCampoPorNombre(nombre1);
-
         Campo campo2 = metadata2.buscarCampoPorNombre(nombre2);
-
         if (campo1 == null || campo2 == null) {
             MensajesUI.error(padre, "Seleccione ambos campos");
             return;
         }
 
         try {
-
             ResultadoCruce resultado =
                     controlador.cruzarArchivosPaginado(
                             segundoArchivo,
@@ -363,31 +353,23 @@ public class CruzadorArchivosDialogo extends JDialog {
                             chkSinCoincidencia.isSelected(),
                             pagina,
                             TAMANIO_PAGINA);
-
             DefaultTableModel modelo = (DefaultTableModel) tablaResultados.getModel();
-
             modelo.setRowCount(0);
             modelo.setColumnCount(0);
-
             for (Campo campo : controlador.listarCampos()) {
                 modelo.addColumn(txtPrimerArchivo.getText() + "." + campo.obtenerNombre());
             }
-
             for (Campo campo : metadata2.obtenerCampos()) {
                 modelo.addColumn(txtSegundoArchivo.getText() + "." + campo.obtenerNombre());
             }
-
             for (Object[] fila : resultado.filas()) {
                 modelo.addRow(fila);
             }
-
             paginaActual = pagina;
-
             totalPaginas =
                     Math.max(
                             1,
                             (int) Math.ceil((double) resultado.totalResultados() / TAMANIO_PAGINA));
-
             lblResultados.setText(
                     "Pagina "
                             + paginaActual
@@ -399,7 +381,7 @@ public class CruzadorArchivosDialogo extends JDialog {
 
             btnPrev.setEnabled(paginaActual > 1);
             btnSig.setEnabled(paginaActual < totalPaginas);
-
+            actualizarMetricas(resultado);
             panelTabs.setSelectedIndex(1);
 
         } catch (IOException | ArchivoInvalidoException | IllegalArgumentException ex) {
@@ -451,7 +433,6 @@ public class CruzadorArchivosDialogo extends JDialog {
     }
 
     private void actualizarMetricas(ResultadoCruce resultado) {
-
         tablaMetricas.setText(
                 "Tiempo: "
                         + String.format("%.2f", resultado.tiempoMs())

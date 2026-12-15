@@ -79,11 +79,39 @@ public class VisualizacionDialogo extends JDialog {
         Controlador.MetricaOperacion metrica = controlador.obtenerUltimaMetrica();
 
         if (metrica != null) {
-            lblOperacion.setText("Última operación: " + metrica.operacion());
-            lblEjecucion.setText("Tiempo: " + String.format("%.2f", metrica.tiempoMs()) + "ms");
-            lblLeidos.setText("Registros leidos: " + metrica.registrosLeidosEnDisco());
+            lblOperacion1.setText("Última operación: " + metrica.operacion());
+            lblEjecucion.setText(
+                    "Tiempo de ejecución: " + String.format("%.2f", metrica.tiempoMs()) + " ms");
+            lblLeidos.setText("Registros leídos: " + metrica.registrosLeidosEnDisco());
             lblVisitados.setText("Nodos visitados: " + metrica.nodosVisitados());
             lblResultados.setText("Resultados: " + metrica.resultadosEncontrados());
+        } else {
+            lblOperacion1.setText("Última operación: (Ninguna)");
+            lblEjecucion.setText("Tiempo de ejecución: -");
+            lblLeidos.setText("Registros leídos: -");
+            lblVisitados.setText("Nodos visitados: -");
+            lblResultados.setText("Resultados: -");
+        }
+
+        try {
+            long tamanioTotal = controlador.obtenerTamanioArchivoDatos();
+            int activos = controlador.obtenerMetadata().obtenerRegistrosActivos();
+            int cantHuecos = controlador.obtenerHuecosAvailList().size();
+            long bytesLibres = controlador.obtenerMetadata().obtenerBytesLibres();
+            double fragmentacion = (tamanioTotal > 0) ? (bytesLibres * 100.0) / tamanioTotal : 0.0;
+
+            lblEstadoActual.setText("Estado actual del archivo:");
+            lblTamanioArchivo.setText("Tamaño total: " + tamanioTotal + " bytes");
+            lblRegistrosActivos.setText("Registros activos: " + activos);
+            lblCantHuecos.setText("Cantidad de Huecos: " + cantHuecos);
+            lblBytesLibres.setText("Bytes Libres: " + bytesLibres + " bytes");
+            lblFragmentacion.setText(
+                    "Fragmentación: " + String.format("%.2f", fragmentacion) + "%");
+            lblPoliticaActual.setText(
+                    "Política Actual: "
+                            + controlador.obtenerMetadata().obtenerPoliticaReutilizacion());
+        } catch (IOException ex) {
+            MensajesUI.error(padre, "Error al cargar las métricas del archivo: " + ex.getMessage());
         }
     }
 
@@ -178,8 +206,8 @@ public class VisualizacionDialogo extends JDialog {
         panelPadre = new javax.swing.JPanel();
         tabsInspeccion = new javax.swing.JTabbedPane();
         panelMetricasYComparacion = new javax.swing.JPanel();
-        lblOperacion = new javax.swing.JLabel();
         panelResultadosMetrica = new javax.swing.JPanel();
+        lblOperacion1 = new javax.swing.JLabel();
         lblEjecucion = new javax.swing.JLabel();
         filler1 =
                 new javax.swing.Box.Filler(
@@ -199,6 +227,39 @@ public class VisualizacionDialogo extends JDialog {
                         new java.awt.Dimension(0, 10),
                         new java.awt.Dimension(32767, 10));
         lblResultados = new javax.swing.JLabel();
+        lblEstadoActual = new javax.swing.JLabel();
+        lblTamanioArchivo = new javax.swing.JLabel();
+        filler4 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(32767, 10));
+        lblRegistrosActivos = new javax.swing.JLabel();
+        filler5 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(32767, 10));
+        lblCantHuecos = new javax.swing.JLabel();
+        filler6 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(32767, 10));
+        lblBytesLibres = new javax.swing.JLabel();
+        filler7 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(32767, 10));
+        lblFragmentacion = new javax.swing.JLabel();
+        filler8 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(0, 10),
+                        new java.awt.Dimension(32767, 10));
+        lblPoliticaActual = new javax.swing.JLabel();
+        panelComparacion = new javax.swing.JPanel();
         panelArbolVisualizador = new javax.swing.JPanel();
         scrollArbolVisual = new javax.swing.JScrollPane();
         txtArbolVisual = new javax.swing.JTextArea();
@@ -216,6 +277,7 @@ public class VisualizacionDialogo extends JDialog {
 
         panelPadre.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
         panelPadre.setLayout(new java.awt.BorderLayout());
+        getContentPane().add(panelPadre, java.awt.BorderLayout.PAGE_START);
 
         tabsInspeccion.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
         tabsInspeccion.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
@@ -226,42 +288,109 @@ public class VisualizacionDialogo extends JDialog {
         panelMetricasYComparacion.setOpaque(false);
         panelMetricasYComparacion.setLayout(new java.awt.BorderLayout());
 
-        lblOperacion.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
-        lblOperacion.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
-        lblOperacion.setText("Última operación:");
-        lblOperacion.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
-        panelMetricasYComparacion.add(lblOperacion, java.awt.BorderLayout.NORTH);
-
         panelResultadosMetrica.setBackground(PaletaColores.FONDO_PESTANIAS.color());
         panelResultadosMetrica.setBorder(
                 javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
         panelResultadosMetrica.setLayout(
                 new javax.swing.BoxLayout(panelResultadosMetrica, javax.swing.BoxLayout.Y_AXIS));
 
+        lblOperacion1.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
+        lblOperacion1.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
+        lblOperacion1.setText("Última operación:");
+        lblOperacion1.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
+        panelResultadosMetrica.add(lblOperacion1);
+
         lblEjecucion.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         lblEjecucion.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         lblEjecucion.setText("Tiempo de ejecución:");
+        lblEjecucion.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
         panelResultadosMetrica.add(lblEjecucion);
         panelResultadosMetrica.add(filler1);
 
         lblLeidos.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         lblLeidos.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         lblLeidos.setText("Registros leídos:");
+        lblLeidos.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
         panelResultadosMetrica.add(lblLeidos);
         panelResultadosMetrica.add(filler2);
 
         lblVisitados.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         lblVisitados.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         lblVisitados.setText("Nodos visitados:");
+        lblVisitados.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
         panelResultadosMetrica.add(lblVisitados);
         panelResultadosMetrica.add(filler3);
 
         lblResultados.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         lblResultados.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         lblResultados.setText("Resultados:");
+        lblResultados.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
         panelResultadosMetrica.add(lblResultados);
 
-        panelMetricasYComparacion.add(panelResultadosMetrica, java.awt.BorderLayout.CENTER);
+        lblEstadoActual.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
+        lblEstadoActual.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
+        lblEstadoActual.setText("Estado actual del archivo:");
+        lblEstadoActual.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
+        panelResultadosMetrica.add(lblEstadoActual);
+
+        lblTamanioArchivo.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblTamanioArchivo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        lblTamanioArchivo.setText("Tamaño total:");
+        lblTamanioArchivo.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
+        panelResultadosMetrica.add(lblTamanioArchivo);
+        panelResultadosMetrica.add(filler4);
+
+        lblRegistrosActivos.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblRegistrosActivos.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        lblRegistrosActivos.setText("Registros activos:");
+        lblRegistrosActivos.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
+        panelResultadosMetrica.add(lblRegistrosActivos);
+        panelResultadosMetrica.add(filler5);
+
+        lblCantHuecos.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblCantHuecos.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        lblCantHuecos.setText("Cantidad de Huecos:");
+        lblCantHuecos.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
+        panelResultadosMetrica.add(lblCantHuecos);
+        panelResultadosMetrica.add(filler6);
+
+        lblBytesLibres.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblBytesLibres.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        lblBytesLibres.setText("Bytes Libres:");
+        lblBytesLibres.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
+        panelResultadosMetrica.add(lblBytesLibres);
+        panelResultadosMetrica.add(filler7);
+
+        lblFragmentacion.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblFragmentacion.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        lblFragmentacion.setText("Fragmentación:");
+        lblFragmentacion.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
+        panelResultadosMetrica.add(lblFragmentacion);
+        panelResultadosMetrica.add(filler8);
+
+        lblPoliticaActual.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblPoliticaActual.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        lblPoliticaActual.setText("Política Actual:");
+        lblPoliticaActual.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 0));
+        panelResultadosMetrica.add(lblPoliticaActual);
+
+        panelMetricasYComparacion.add(panelResultadosMetrica, java.awt.BorderLayout.WEST);
+
+        panelComparacion.setBackground(PaletaColores.FONDO_PESTANIAS.color());
+
+        javax.swing.GroupLayout panelComparacionLayout =
+                new javax.swing.GroupLayout(panelComparacion);
+        panelComparacion.setLayout(panelComparacionLayout);
+        panelComparacionLayout.setHorizontalGroup(
+                panelComparacionLayout
+                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGap(0, 551, Short.MAX_VALUE));
+        panelComparacionLayout.setVerticalGroup(
+                panelComparacionLayout
+                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGap(0, 423, Short.MAX_VALUE));
+
+        panelMetricasYComparacion.add(panelComparacion, java.awt.BorderLayout.CENTER);
 
         tabsInspeccion.addTab("Métricas y Comparación", panelMetricasYComparacion);
 
@@ -332,13 +461,11 @@ public class VisualizacionDialogo extends JDialog {
         panelMapaArchivoLayout.setVerticalGroup(
                 panelMapaArchivoLayout
                         .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGap(0, 459, Short.MAX_VALUE));
+                        .addGap(0, 423, Short.MAX_VALUE));
 
         tabsInspeccion.addTab("Mapa del Archivo", panelMapaArchivo);
 
-        panelPadre.add(tabsInspeccion, java.awt.BorderLayout.CENTER);
-
-        getContentPane().add(panelPadre, java.awt.BorderLayout.PAGE_START);
+        getContentPane().add(tabsInspeccion, java.awt.BorderLayout.CENTER);
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
@@ -347,16 +474,29 @@ public class VisualizacionDialogo extends JDialog {
     private javax.swing.Box.Filler filler1;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler3;
+    private javax.swing.Box.Filler filler4;
+    private javax.swing.Box.Filler filler5;
+    private javax.swing.Box.Filler filler6;
+    private javax.swing.Box.Filler filler7;
+    private javax.swing.Box.Filler filler8;
+    private javax.swing.JLabel lblBytesLibres;
+    private javax.swing.JLabel lblCantHuecos;
     private javax.swing.JLabel lblEjecucion;
+    private javax.swing.JLabel lblEstadoActual;
+    private javax.swing.JLabel lblFragmentacion;
     private javax.swing.JLabel lblHuecosLibres;
     private javax.swing.JLabel lblInicioAvail;
     private javax.swing.JLabel lblLeidos;
     private javax.swing.JLabel lblMetricaArbol;
-    private javax.swing.JLabel lblOperacion;
+    private javax.swing.JLabel lblOperacion1;
+    private javax.swing.JLabel lblPoliticaActual;
+    private javax.swing.JLabel lblRegistrosActivos;
     private javax.swing.JLabel lblResultados;
+    private javax.swing.JLabel lblTamanioArchivo;
     private javax.swing.JLabel lblVisitados;
     private javax.swing.JPanel panelArbolVisualizador;
     private javax.swing.JPanel panelAvailVisualizador;
+    private javax.swing.JPanel panelComparacion;
     private javax.swing.JPanel panelDatosAvail;
     private javax.swing.JPanel panelMapaArchivo;
     private javax.swing.JPanel panelMetricasYComparacion;
