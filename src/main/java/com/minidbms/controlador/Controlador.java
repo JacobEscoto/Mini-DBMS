@@ -7,6 +7,7 @@ import com.minidbms.almacen.ArchivoDatos.ResultadoSecuencial;
 import com.minidbms.almacen.ArchivoMetadata;
 import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.almacen.CruzadorArchivos;
+import com.minidbms.almacen.CruzadorArchivos.ResultadoCruce;
 import com.minidbms.almacen.Exportador;
 import com.minidbms.almacen.Importador;
 import com.minidbms.almacen.Importador.MetricaImportador;
@@ -786,6 +787,69 @@ public class Controlador {
             archivo2.abrir(archivoDat, metadata2);
             CruzadorArchivos.cruzar(
                     archivoDatos, metadata, campoId1, archivo2, metadata2, campoId2);
+        } finally {
+            archivo2.cerrar();
+        }
+    }
+
+    public ResultadoCruce cruzarArchivosPaginado(
+            File archivo,
+            int campoId1,
+            int campoId2,
+            boolean incluirSinCoincidencia,
+            int pagina,
+            int tamanioPagina)
+            throws IOException, ArchivoInvalidoException {
+
+        exigirArchivoAbierto();
+
+        Metadata metadata2 = archivoMetadata.leer(archivo);
+
+        File archivoDat = obtenerArchivoDat(archivo, metadata2);
+
+        if (!archivoDat.isFile() || archivoDat.length() == 0) {
+            throw new ArchivoInvalidoException("El archivo de datos no existe o esta vacio");
+        }
+
+        ArchivoDatos archivo2 = new ArchivoDatos();
+
+        try {
+
+            archivo2.abrir(archivoDat, metadata2);
+
+            AdminIndices indices2 = new AdminIndices();
+
+            indices2.cargar(archivo.getAbsoluteFile().getParentFile(), metadata2, archivo2);
+
+            ArbolB arbol = indices2.obtenerArbol(campoId2);
+
+            if (arbol == null) {
+                throw new IllegalArgumentException("El segundo campo necesita un indice");
+            }
+
+            ResultadoCruce resultado =
+                    CruzadorArchivos.cruzarPaginado(
+                            archivoDatos,
+                            metadata,
+                            campoId1,
+                            archivo2,
+                            metadata2,
+                            campoId2,
+                            arbol,
+                            incluirSinCoincidencia,
+                            pagina,
+                            tamanioPagina);
+
+            ultimaMetrica =
+                    new MetricaOperacion(
+                            "Cruce de archivos",
+                            resultado.registrosLeidos(),
+                            resultado.nodosVisitados(),
+                            resultado.tiempoMs(),
+                            resultado.totalResultados());
+
+            return resultado;
+
         } finally {
             archivo2.cerrar();
         }

@@ -6,8 +6,8 @@ import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.Registro;
 import java.io.IOException;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
 public class CruzadorArchivos {
 
@@ -16,8 +16,7 @@ public class CruzadorArchivos {
             int totalResultados,
             int registrosLeidos,
             int nodosVisitados,
-            double tiempoMs) {
-    }
+            double tiempoMs) {}
 
     public static ResultadoCruce cruzarPaginado(
             ArchivoDatos archivo1,
@@ -29,7 +28,8 @@ public class CruzadorArchivos {
             ArbolB arbol,
             boolean incluirSinCoincidencia,
             int pagina,
-            int tamanioPagina) throws IOException {
+            int tamanioPagina)
+            throws IOException {
 
         long inicio = System.nanoTime();
 
@@ -41,8 +41,7 @@ public class CruzadorArchivos {
         }
 
         if (campo1.obtenerTipo() != campo2.obtenerTipo()) {
-            throw new IllegalArgumentException(
-                    "Los campos tienen tipos diferentes");
+            throw new IllegalArgumentException("Los campos tienen tipos diferentes");
         }
 
         if (pagina < 1 || tamanioPagina < 1) {
@@ -58,8 +57,7 @@ public class CruzadorArchivos {
         int nodosVisitados = 0;
         long offset = ArchivoDatos.TAMANIO_ENCABEZADO;
         while (offset < archivo1.obtenerTamanioArchivo()) {
-            Registro registro1 = archivo1.leerEnOffset(
-                    offset, metadata1.obtenerCampos());
+            Registro registro1 = archivo1.leerEnOffset(offset, metadata1.obtenerCampos());
             registrosLeidos++;
             offset += registro1.obtenerLongitudTotal();
             if (!registro1.esActivo()) {
@@ -68,21 +66,20 @@ public class CruzadorArchivos {
             Object valor = registro1.obtenerValor(posicion1);
             boolean encontrado = false;
             if (valor != null) {
-                List<Clave> coincidencias
-                        = arbol.buscarRango(valor, valor);
-                nodosVisitados
-                        += arbol.obtenerNodosVisitadosEnUltimaBusqueda();
+                List<Clave> coincidencias = arbol.buscarRango(valor, valor);
+                nodosVisitados += arbol.obtenerNodosVisitadosEnUltimaBusqueda();
                 for (Clave clave : coincidencias) {
-                    Registro registro2 = archivo2.leerEnOffset(
-                            clave.offset(), metadata2.obtenerCampos());
+                    Registro registro2 =
+                            archivo2.leerEnOffset(clave.offset(), metadata2.obtenerCampos());
                     registrosLeidos++;
                     if (registro2.esActivo()) {
                         encontrado = true;
                         if (total >= desde && total < hasta) {
-                            filas.add(combinarRegistros(
-                                    registro1,
-                                    registro2,
-                                    metadata2.obtenerCantidadCampos()));
+                            filas.add(
+                                    combinarRegistros(
+                                            registro1,
+                                            registro2,
+                                            metadata2.obtenerCantidadCampos()));
                         }
                         total++;
                     }
@@ -91,45 +88,33 @@ public class CruzadorArchivos {
 
             if (!encontrado && incluirSinCoincidencia) {
                 if (total >= desde && total < hasta) {
-                    filas.add(combinarRegistros(
-                            registro1,
-                            null,
-                            metadata2.obtenerCantidadCampos()));
+                    filas.add(
+                            combinarRegistros(registro1, null, metadata2.obtenerCantidadCampos()));
                 }
                 total++;
             }
         }
-        double tiempoMs
-                = (System.nanoTime() - inicio) / 1000000.0;
-        return new ResultadoCruce(
-                filas,
-                total,
-                registrosLeidos,
-                nodosVisitados,
-                tiempoMs);
+        double tiempoMs = (System.nanoTime() - inicio) / 1000000.0;
+        return new ResultadoCruce(filas, total, registrosLeidos, nodosVisitados, tiempoMs);
     }
 
     private static Object[] combinarRegistros(
-            Registro registro1,
-            Registro registro2,
-            int cantidadCampos2) {
+            Registro registro1, Registro registro2, int cantidadCampos2) {
         Object[] valores1 = registro1.obtenerValores();
-        Object[] fila
-                = new Object[valores1.length + cantidadCampos2];
+        Object[] fila = new Object[valores1.length + cantidadCampos2];
         for (int i = 0; i < valores1.length; i++) {
             fila[i] = valores1[i];
         }
         for (int i = 0; i < cantidadCampos2; i++) {
             if (registro2 != null) {
-                fila[valores1.length + i]
-                        = registro2.obtenerValor(i);
+                fila[valores1.length + i] = registro2.obtenerValor(i);
             } else {
                 fila[valores1.length + i] = "Sin coincidencia";
             }
         }
         return fila;
     }
-    
+
     public static void cruzar(
             ArchivoDatos archivo1,
             Metadata metadata1,
@@ -172,8 +157,8 @@ public class CruzadorArchivos {
 
                     for (Clave clave : coincidencias) {
 
-                        Registro registro2
-                                = archivo2.leerEnOffset(clave.offset(), metadata2.obtenerCampos());
+                        Registro registro2 =
+                                archivo2.leerEnOffset(clave.offset(), metadata2.obtenerCampos());
 
                         if (registro2.esActivo()) {
                             System.out.println(registro1 + " | " + registro2);
