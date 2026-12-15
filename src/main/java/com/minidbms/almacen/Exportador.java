@@ -56,10 +56,10 @@ public final class Exportador {
             String nombrePk = campoPk != null ? campoPk.obtenerNombre() : "";
 
             bw.write("{\n");
-            bw.write("  \"archivo\": \"" + metadata.obtenerNombreArchivo() + "\",\n");
+            bw.write("  \"archivo\": \"" + validarJson(metadata.obtenerNombreArchivo()) + "\",\n");
             bw.write(
                     "  \"llavePrimaria\": "
-                            + (nombrePk.isEmpty() ? "null" : "\"" + nombrePk + "\"")
+                            + (nombrePk.isEmpty() ? "null" : "\"" + validarJson(nombrePk) + "\"")
                             + ",\n");
 
             List<LlaveForanea> fks = metadata.obtenerLlavesForaneas();
@@ -76,9 +76,9 @@ public final class Exportador {
                 }
                 bw.write(
                         "{\"campo\": \""
-                                + nombreCampo
+                                + validarJson(nombreCampo)
                                 + "\", \"archivoRef\": \""
-                                + fk.archivoRef()
+                                + validarJson(fk.archivoRef())
                                 + "\", \"campoIdRef\": "
                                 + fk.campoIdRef()
                                 + "}");
@@ -106,7 +106,7 @@ public final class Exportador {
                         if (i > 0) {
                             bw.write(", ");
                         }
-                        bw.write("\"" + campo.obtenerNombre() + "\": ");
+                        bw.write("\"" + validarJson(campo.obtenerNombre()) + "\": ");
 
                         if (valor == null) {
                             bw.write("null");
@@ -115,7 +115,7 @@ public final class Exportador {
                                 || campo.obtenerTipo() == TipoCampo.BOOLEANO) {
                             bw.write(valor.toString());
                         } else {
-                            bw.write("\"" + valor.toString() + "\"");
+                            bw.write("\"" + validarJson(valor.toString()) + "\"");
                         }
                     }
                     bw.write("}");
@@ -127,6 +127,24 @@ public final class Exportador {
             bw.write("\n  ]\n");
             bw.write("}\n");
         }
+    }
+
+    private static String validarJson(String linea) {
+        if (linea == null) {
+            return "";
+        }
+        String normalizado = "";
+        for (int i = 0; i < linea.length(); i++) {
+            char caracter = linea.charAt(i);
+            switch (caracter) {
+                case '"' -> normalizado += "\\\"";
+                case '\\' -> normalizado += "\\\\";
+                case '\n' -> normalizado += "\\n";
+                case '\t' -> normalizado += "\\t";
+                default -> normalizado += caracter;
+            }
+        }
+        return normalizado;
     }
 
     private static void aExcel(File destino, ArchivoDatos archivoDatos, Metadata metadata)
