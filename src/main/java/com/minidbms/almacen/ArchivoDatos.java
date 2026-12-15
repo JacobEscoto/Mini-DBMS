@@ -112,7 +112,6 @@ public class ArchivoDatos implements Closeable {
         int tamanioBloqueAsignar = Math.max(tamanioRegistro, Hueco.TAMANIO_MIN_ESTRUCTURA);
 
         PoliticaReutilizacion politica = metadata.obtenerPoliticaReutilizacion();
-        validarLlavePrimariaUnica(registro, metadata, -1);
         Reserva reserva = availList.reservarBloque(tamanioBloqueAsignar, politica);
 
         long offsetDest;
@@ -150,8 +149,6 @@ public class ArchivoDatos implements Closeable {
         if (!registroActual.esActivo()) {
             throw new IllegalStateException("No se puede modificar un registro eliminado");
         }
-
-        validarLlavePrimariaUnica(registro, metadata, offsetActual);
 
         availList.establecerTamanioMinimoHueco(metadata.obtenerTamanioMinimoHueco());
         registro.establecerActivo(true);
@@ -495,31 +492,6 @@ public class ArchivoDatos implements Closeable {
 
     public boolean estaAbierto() {
         return raf != null;
-    }
-
-    private void validarLlavePrimariaUnica(
-            Registro registro, Metadata metadata, long offsetExclusion)
-            throws IOException, RegistroInvalidoException {
-        int posPrimaria = metadata.obtenerPosicionLlavePrimaria();
-        Object valorPrimaria = registro.obtenerValor(posPrimaria);
-
-        if (valorPrimaria == null || (valorPrimaria instanceof String texto && texto.isBlank())) {
-            throw new RegistroInvalidoException("La llave primaria no puede estar vacía");
-        }
-
-        List<Campo> campos = metadata.obtenerCampos();
-        long offsetActual = TAMANIO_ENCABEZADO;
-
-        while (offsetActual < raf.length()) {
-            Registro existente = leerEnOffset(offsetActual, campos);
-            if (existente.esActivo()
-                    && existente.obtenerOffset() != offsetExclusion
-                    && Objects.equals(valorPrimaria, existente.obtenerValor(posPrimaria))) {
-                throw new RegistroInvalidoException(
-                        "Ya existe un registro con la llave primaria: " + valorPrimaria);
-            }
-            offsetActual += existente.obtenerLongitudTotal();
-        }
     }
 
     private void verificarAbierto() {

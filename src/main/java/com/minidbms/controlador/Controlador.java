@@ -136,6 +136,7 @@ public class Controlador {
         this.ruta = null;
         this.metadata = null;
         this.modificado = false;
+        this.ultimaMetrica = null;
         this.ultimoCampoIndiceBuscado = -1;
         archivoDatos.cerrar();
     }
@@ -348,6 +349,7 @@ public class Controlador {
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        adminIndices.validarLlavePrimariaUnica(registro, -1L, metadata);
         adminIndices.validarUnicoSecundaria(registro, -1L, metadata);
         validarReferencias(registro);
         long offset = archivoDatos.insertar(registro, metadata);
@@ -359,6 +361,7 @@ public class Controlador {
     public void insertarRegistroImportado(Registro registro)
             throws RegistroInvalidoException, IOException {
         exigirArchivoAbierto();
+        adminIndices.validarLlavePrimariaUnica(registro, -1L, metadata);
         adminIndices.validarUnicoSecundaria(registro, -1L, metadata);
         validarReferencias(registro);
         long offset = archivoDatos.insertar(registro, metadata);
@@ -370,6 +373,7 @@ public class Controlador {
         exigirArchivoAbierto();
         Registro regAnterior = archivoDatos.leerEnOffset(offsetActual, metadata.obtenerCampos());
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        adminIndices.validarLlavePrimariaUnica(registro, offsetActual, metadata);
         adminIndices.validarUnicoSecundaria(registro, offsetActual, metadata);
         validarReferencias(registro); // valida llave foranea
 
@@ -776,6 +780,27 @@ public class Controlador {
     public boolean tieneIndice(int campoId) {
         exigirArchivoAbierto();
         return adminIndices.obtenerArbol(campoId) != null;
+    }
+
+    public MetricaOperacion[] compararBusquedaIndiceVsSecuencial(int campoId, String valor)
+            throws IOException, RegistroInvalidoException {
+        exigirArchivoAbierto();
+        Campo campo = metadata.buscarCampoPorId(campoId);
+        if (campo == null) {
+            throw new IllegalArgumentException("El campo no existe");
+        }
+        if (!tieneIndice(campoId)) {
+            throw new IllegalStateException("El campo seleccionado no tiene índice");
+        }
+
+        buscarPorIndice(campoId, valor, 1, Integer.MAX_VALUE);
+        MetricaOperacion metricaIndice = this.ultimaMetrica;
+
+        buscarSecuencialPorCampo(campoId, valor, 1, Integer.MAX_VALUE);
+        MetricaOperacion metricaSecuencial = this.ultimaMetrica;
+
+        this.ultimaMetrica = metricaIndice;
+        return new MetricaOperacion[] {metricaIndice, metricaSecuencial};
     }
 
     public void actualizarIndiceSecundario(int campoId, int orden, boolean unico)

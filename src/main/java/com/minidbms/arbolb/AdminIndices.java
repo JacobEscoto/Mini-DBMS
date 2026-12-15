@@ -123,6 +123,30 @@ public class AdminIndices {
         }
     }
 
+    public void validarLlavePrimariaUnica(Registro registro, long offsetExcluir, Metadata metadata)
+            throws RegistroInvalidoException {
+        int pkId = metadata.obtenerLlavePrimariaId();
+        if (pkId == -1) {
+            throw new RegistroInvalidoException("No existe una llave primaria");
+        }
+        int posicion = metadata.obtenerPosicionLlavePrimaria();
+        Object valor = registro.obtenerValor(posicion);
+
+        if (valor == null || (valor instanceof String texto && texto.isBlank())) {
+            throw new RegistroInvalidoException("La llave primaria no puede estar vacía");
+        }
+
+        if (obtenerArbol(pkId) == null) {
+            throw new RegistroInvalidoException("El índice primario no está disponible");
+        }
+
+        Clave existente = buscarPorLlave(pkId, valor);
+        if (existente != null && existente.offset() != offsetExcluir) {
+            throw new RegistroInvalidoException(
+                    "Ya existe un registro con la llave primaria: " + valor);
+        }
+    }
+
     // insertar la llave y offset de registro en indices activos
     public void alInsertar(Registro registro, long offset, Metadata metadata) {
         for (Map.Entry<Integer, ArbolB> entrada : indices.entrySet()) {
