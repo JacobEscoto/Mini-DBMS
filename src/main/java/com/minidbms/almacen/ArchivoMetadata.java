@@ -137,7 +137,7 @@ public class ArchivoMetadata {
     }
 
     private String nombreIndiceLlavePrimaria(Metadata metadata, Campo campo) {
-        return metadata.obtenerNombreArchivo() + "-pk_" + campo.obtenerNombre() + ".idx";
+        return metadata.obtenerNombreArchivo() + "-pk_" + campo.obtenerNombre() + ".mdbidx";
     }
 
     public void guardar(File archivo, Metadata metadata)

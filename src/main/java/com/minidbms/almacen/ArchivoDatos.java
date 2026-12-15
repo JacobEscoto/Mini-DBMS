@@ -15,12 +15,12 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 
 public class ArchivoDatos {
 
@@ -65,8 +65,8 @@ public class ArchivoDatos {
             }
         }
 
-        this.availList
-                = new AvailList(raf, TAMANIO_ENCABEZADO, metadata.obtenerTamanioMinimoHueco());
+        this.availList =
+                new AvailList(raf, TAMANIO_ENCABEZADO, metadata.obtenerTamanioMinimoHueco());
     }
 
     private void escribirEncabezadoInicial() throws IOException {
@@ -154,18 +154,18 @@ public class ArchivoDatos {
 
         availList.establecerTamanioMinimoHueco(metadata.obtenerTamanioMinimoHueco());
         registro.establecerActivo(true);
-        int tamanioNuevo
-                = Math.max(
+        int tamanioNuevo =
+                Math.max(
                         CodificadorRegistro.calcularTamanioMinimo(registro, campos),
                         Hueco.TAMANIO_MIN_ESTRUCTURA);
         int tamanioActual = registroActual.obtenerLongitudTotal();
 
         if (tamanioNuevo <= tamanioActual) {
             int sobrante = tamanioActual - tamanioNuevo;
-            int tamanioFinal
-                    = sobrante >= availList.obtenerTamanioMinimoHueco()
-                    ? tamanioNuevo
-                    : tamanioActual;
+            int tamanioFinal =
+                    sobrante >= availList.obtenerTamanioMinimoHueco()
+                            ? tamanioNuevo
+                            : tamanioActual;
             byte[] bloqueBytes = CodificadorRegistro.codificar(registro, campos, tamanioFinal);
 
             raf.seek(offsetActual);
@@ -179,8 +179,8 @@ public class ArchivoDatos {
             return offsetActual;
         }
 
-        Reserva reserva
-                = availList.reservarBloque(tamanioNuevo, metadata.obtenerPoliticaReutilizacion());
+        Reserva reserva =
+                availList.reservarBloque(tamanioNuevo, metadata.obtenerPoliticaReutilizacion());
         long nuevoOffset = reserva == null ? raf.length() : reserva.offset();
         int tamanioFinal = reserva == null ? tamanioNuevo : reserva.tamanioBloque();
         byte[] bloqueBytes = CodificadorRegistro.codificar(registro, campos, tamanioFinal);
@@ -319,8 +319,8 @@ public class ArchivoDatos {
                 for (int i = 0; i < campos.size(); i++) {
                     Object valor = registro.obtenerValor(i);
                     String textoValor = valor == null ? "" : valor.toString().trim().toLowerCase();
-                    boolean coincide
-                            = coincideExacto
+                    boolean coincide =
+                            coincideExacto
                                     ? textoValor.equals(filtro)
                                     : textoValor.contains(filtro);
                     if (coincide) {
@@ -411,8 +411,7 @@ public class ArchivoDatos {
     }
 
     /**
-     * Sincroniza la metadata con los valores recientes de cabeza de la avail
-     * list y bytes libres.
+     * Sincroniza la metadata con los valores recientes de cabeza de la avail list y bytes libres.
      */
     private void sincronizarMetadata(Metadata metadata) throws IOException {
         metadata.establecerInicioAvailList(availList.leerInicio());
@@ -420,22 +419,20 @@ public class ArchivoDatos {
     }
 
     public void compactar(File archivo, Metadata metadata)
-            throws IOException, ArchivoInvalidoException,
-            RegistroInvalidoException {
+            throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
 
         verificarAbierto();
 
-        File temporal = File.createTempFile(
-                "compactacion-", ".dat",
-                archivo.getAbsoluteFile().getParentFile());
+        File temporal =
+                File.createTempFile(
+                        "compactacion-", ".dat", archivo.getAbsoluteFile().getParentFile());
 
         List<Campo> campos = metadata.obtenerCampos();
 
         int activos = 0;
 
         try {
-            try (RandomAccessFile nuevo
-                    = new RandomAccessFile(temporal, "rw")) {
+            try (RandomAccessFile nuevo = new RandomAccessFile(temporal, "rw")) {
 
                 nuevo.write(FIRMA);
                 nuevo.writeInt(VERSION_FORMATO);
@@ -445,21 +442,18 @@ public class ArchivoDatos {
 
                 while (offset < raf.length()) {
 
-                    Registro registro
-                            = leerEnOffset(offset, campos);
+                    Registro registro = leerEnOffset(offset, campos);
 
                     offset += registro.obtenerLongitudTotal();
 
                     if (registro.esActivo()) {
 
-                        int tamanio = Math.max(
-                                CodificadorRegistro.calcularTamanioMinimo(
-                                        registro, campos),
-                                Hueco.TAMANIO_MIN_ESTRUCTURA);
+                        int tamanio =
+                                Math.max(
+                                        CodificadorRegistro.calcularTamanioMinimo(registro, campos),
+                                        Hueco.TAMANIO_MIN_ESTRUCTURA);
 
-                        byte[] bytes
-                                = CodificadorRegistro.codificar(
-                                        registro, campos, tamanio);
+                        byte[] bytes = CodificadorRegistro.codificar(registro, campos, tamanio);
 
                         nuevo.write(bytes);
 
@@ -472,9 +466,7 @@ public class ArchivoDatos {
 
             try {
                 Files.move(
-                        temporal.toPath(),
-                        archivo.toPath(),
-                        StandardCopyOption.REPLACE_EXISTING);
+                        temporal.toPath(), archivo.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 abrir(archivo, metadata);
             }
