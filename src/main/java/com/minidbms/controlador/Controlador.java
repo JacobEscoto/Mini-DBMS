@@ -3,6 +3,7 @@ package com.minidbms.controlador;
 import com.minidbms.almacen.ArchivoDatos;
 import com.minidbms.almacen.ArchivoDatos.MapaBloque;
 import com.minidbms.almacen.ArchivoDatos.PaginaRegistros;
+import com.minidbms.almacen.ArchivoDatos.ResultadoSecuencial;
 import com.minidbms.almacen.ArchivoMetadata;
 import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.almacen.CruzadorArchivos;
@@ -329,6 +330,7 @@ public class Controlador {
         exigirArchivoAbierto();
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
         adminIndices.validarUnicoSecundaria(registro, -1L, metadata);
+        validarReferencias(registro);
         long offset = archivoDatos.insertar(registro, metadata);
         adminIndices.alInsertar(registro, offset, metadata);
         modificado = true;
@@ -341,6 +343,18 @@ public class Controlador {
         Registro regAnterior = archivoDatos.leerEnOffset(offsetActual, metadata.obtenerCampos());
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
         adminIndices.validarUnicoSecundaria(registro, offsetActual, metadata);
+        validarReferencias(registro); // valida llave foranea
+
+        int pkId = metadata.obtenerLlavePrimariaId();
+        if (pkId != -1) {
+            int posPk = metadata.obtenerPosicionLlavePrimaria();
+            Object pkAnterior = regAnterior.obtenerValor(posPk);
+            Object pkNueva = registro.obtenerValor(posPk);
+            if (!pkAnterior.equals(pkNueva)) {
+                sinRefEnHijos(pkAnterior);
+            }
+        }
+
         long offsetNuevo = archivoDatos.modificar(registro, offsetActual, metadata);
         adminIndices.alModificar(regAnterior, offsetActual, registro, offsetNuevo, metadata);
         modificado = true;
@@ -350,6 +364,11 @@ public class Controlador {
     public void eliminarRegistro(long offset) throws IOException {
         exigirArchivoAbierto();
         Registro registro = archivoDatos.leerEnOffset(offset, metadata.obtenerCampos());
+        int pkId = metadata.obtenerLlavePrimariaId();
+        if (pkId != -1) {
+            Object valorPk = registro.obtenerValor(metadata.obtenerPosicionLlavePrimaria());
+            sinRefEnHijos(valorPk);
+        }
         archivoDatos.eliminar(offset, metadata);
         adminIndices.alEliminar(registro, offset, metadata);
         modificado = true;
@@ -359,13 +378,13 @@ public class Controlador {
             String criterio, boolean coincideExacto, int numPagina, int tamPagina)
             throws IOException {
         exigirArchivoAbierto();
-        long inicioNanoS = System.nanoTime();
-        PaginaRegistros resultado
-                = archivoDatos.busquedaSecuencialPaginada(
+        long inicioNano = System.nanoTime();
+        PaginaRegistros resultado =
+                archivoDatos.busquedaSecuencialPaginada(
                         criterio, coincideExacto, numPagina, tamPagina, metadata.obtenerCampos());
-        double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
-        ultimaMetrica
-                = new MetricaOperacion(
+        double tiempoMs = (System.nanoTime() - inicioNano) / 1_000_000.0;
+        ultimaMetrica =
+                new MetricaOperacion(
                         "Búsqueda secuencial",
                         metadata.obtenerRegistrosActivos(),
                         0,
@@ -391,7 +410,7 @@ public class Controlador {
             throw new RegistroInvalidoException("Llave no válida para " + campoPk.obtenerTipo());
         }
 
-        long inicioNanoS = System.nanoTime();
+        long inicioNano = System.nanoTime();
         Clave clave = adminIndices.buscarPorLlave(pkId, valorLlave);
         ArbolB arbol = obtenerArbolPrimario();
         int nodos = arbol != null ? arbol.obtenerNodosVisitadosEnUltimaBusqueda() : 0;
@@ -399,9 +418,9 @@ public class Controlador {
                 = clave == null
                         ? null
                         : archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos());
-        double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
-        ultimaMetrica
-                = new MetricaOperacion(
+        double tiempoMs = (System.nanoTime() - inicioNano) / 1_000_000.0;
+        ultimaMetrica =
+                new MetricaOperacion(
                         "Búsqueda de Llave Primaria en Árbol B",
                         encontrado != null ? 1 : 0,
                         nodos,
@@ -444,8 +463,15 @@ public class Controlador {
                     || textoFin.isBlank()) {
                 throw new RegistroInvalidoException("Debe especificar ambos valores por rango");
             }
-            inicio = CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), textoInicio);
-            fin = CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), textoFin);
+            inicio =
+                    CodificadorRegistro.convertirDesdeTexto(
+                            campo.obtenerTipo(), textoInicio.trim());
+            fin = CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), textoFin.trim());
+
+            if (((Comparable) inicio).compareTo(fin) > 0) {
+                throw new RegistroInvalidoException(
+                        "El valor inicial no puede ser mayor que el valor final");
+            }
         } catch (RuntimeException ex) {
             throw new RegistroInvalidoException("Rango no válido para tipo " + campo.obtenerTipo());
         }
@@ -469,6 +495,75 @@ public class Controlador {
                         tiempoMs,
                         claves.size());
         return new PaginaRegistros(pagina, claves.size());
+    }
+
+    public PaginaRegistros buscarSecuencialPorCampo(
+            int campoId, String textoValor, int numPagina, int tamPagina)
+            throws RegistroInvalidoException, IOException {
+        exigirArchivoAbierto();
+        Campo campo = metadata.buscarCampoPorId(campoId);
+        if (campo == null) {
+            throw new IllegalArgumentException("El campo no existe");
+        }
+        if (textoValor == null || textoValor.isBlank()) {
+            return new PaginaRegistros(List.of(), 0);
+        }
+        String criterio = textoValor.trim();
+        Object valorTipado = null;
+        if (campo.obtenerTipo() != TipoCampo.TEXTO) {
+            try {
+                valorTipado =
+                        CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), criterio);
+            } catch (RuntimeException ex) {
+                throw new RegistroInvalidoException("valor no valido para " + campo.obtenerTipo());
+            }
+        }
+
+        int pos = metadata.obtenerPosicionCampo(campoId);
+        int desde = Math.max(0, (numPagina - 1) * tamPagina);
+        int hasta = desde + tamPagina;
+
+        long inicioNano = System.nanoTime();
+        List<Registro> pagina = new ArrayList<>();
+        int totalCoincidencias = 0;
+        int registrosLeidos = 0;
+
+        long offset = ArchivoDatos.TAMANIO_ENCABEZADO;
+        long tamanioArchivo = archivoDatos.obtenerTamanioArchivo();
+        while (offset < tamanioArchivo) {
+            Registro reg = archivoDatos.leerEnOffset(offset, metadata.obtenerCampos());
+            registrosLeidos++;
+            if (reg.esActivo()) {
+                Object val = reg.obtenerValor(pos);
+                boolean coincide = false;
+                if (val != null) {
+                    if (campo.obtenerTipo() == TipoCampo.TEXTO) {
+                        coincide = val.toString().equalsIgnoreCase(criterio);
+                    } else if (val instanceof Comparable comp && valorTipado != null) {
+                        coincide = comp.compareTo(valorTipado) == 0;
+                    } else {
+                        coincide = val.equals(valorTipado);
+                    }
+                }
+                if (coincide) {
+                    if (totalCoincidencias >= desde && totalCoincidencias < hasta) {
+                        pagina.add(reg);
+                    }
+                    totalCoincidencias++;
+                }
+            }
+            offset += reg.obtenerLongitudTotal();
+        }
+
+        double tiempoMs = (System.nanoTime() - inicioNano) / 1_000_000.0;
+        ultimaMetrica =
+                new MetricaOperacion(
+                        "Búsqueda secuencial (" + campo.obtenerNombre() + ")",
+                        registrosLeidos,
+                        0,
+                        tiempoMs,
+                        totalCoincidencias);
+        return new PaginaRegistros(pagina, totalCoincidencias);
     }
 
     // Importación y exportación
@@ -758,7 +853,7 @@ public class Controlador {
         }
     }
 
-    // Comparte la validación del archivo y la resolución de extensión entre las exportaciones.
+    // Comparte la validación del archivo y la resolución de extensión entre las exportaciones
     private File obtenerDestinoExportacion(File archivo, String extension, String mensaje) {
         if (archivo == null) {
             throw new IllegalArgumentException(mensaje);
@@ -766,6 +861,123 @@ public class Controlador {
         return archivo.getName().endsWith(extension)
                 ? archivo
                 : new File(archivo.getAbsolutePath() + extension);
+    }
+
+    public void validarReferencias(Registro registro)
+            throws RegistroInvalidoException, IOException {
+        List<LlaveForanea> fks = metadata.obtenerLlavesForaneas();
+        for (int i = 0; i < fks.size(); i++) {
+            LlaveForanea fk = fks.get(i);
+            int pos = metadata.obtenerPosicionCampo(fk.campoId());
+            Object valorFk = registro.obtenerValor(pos);
+            if (valorFk == null) {
+                continue;
+            }
+
+            File archivoPadre = new File(obtenerCarpetaActual(), fk.archivoRef() + EXT_METADATA);
+            if (!archivoPadre.isFile()) {
+                throw new RegistroInvalidoException(
+                        "No existe el archivo referenciado: " + fk.archivoRef());
+            }
+
+            Metadata metadata2;
+            try {
+                metadata2 = archivoMetadata.leer(archivoPadre);
+            } catch (ArchivoInvalidoException ex) {
+                throw new RegistroInvalidoException("Archivo referenciado no valido");
+            }
+
+            File datPadre = obtenerArchivoDat(archivoPadre, metadata2);
+            int posPkPadre = metadata2.obtenerPosicionCampo(fk.campoIdRef());
+            boolean existe = false;
+
+            if (datPadre.isFile() && datPadre.length() > ArchivoDatos.TAMANIO_ENCABEZADO) {
+                ArchivoDatos datosPadre = new ArchivoDatos();
+                try {
+                    datosPadre.abrir(datPadre, metadata2);
+                    ResultadoSecuencial resultado =
+                            datosPadre.buscarExactoSecuencial(
+                                    posPkPadre, valorFk, metadata2.obtenerCampos());
+                    existe = !resultado.registros().isEmpty();
+                } catch (ArchivoInvalidoException ex) {
+                    throw new RegistroInvalidoException(
+                            "error leyendo datos de " + fk.archivoRef());
+                } finally {
+                    datosPadre.cerrar();
+                }
+            }
+
+            if (!existe) {
+                Campo campoLocal = metadata.buscarCampoPorId(fk.campoId());
+                throw new RegistroInvalidoException(
+                        "El valor "
+                                + valorFk
+                                + " en "
+                                + campoLocal.obtenerNombre()
+                                + " no existe en "
+                                + fk.archivoRef());
+            }
+        }
+    }
+
+    private void sinRefEnHijos(Object valorPk) throws IOException {
+        if (valorPk == null) {
+            return;
+        }
+        File[] archivos = obtenerCarpetaActual().listFiles();
+        if (archivos == null) {
+            return;
+        }
+
+        String archivoActual = metadata.obtenerNombreArchivo();
+
+        for (int i = 0; i < archivos.length; i++) {
+            File archivo = archivos[i];
+            if (!archivo.isFile() || !archivo.getName().endsWith(EXT_METADATA)) {
+                continue;
+            }
+            if (archivo.getName().equalsIgnoreCase(archivoActual + EXT_METADATA)) {
+                continue;
+            }
+
+            Metadata metadataHija;
+            try {
+                metadataHija = archivoMetadata.leer(archivo);
+            } catch (ArchivoInvalidoException ex) {
+                continue;
+            }
+
+            List<LlaveForanea> fksHija = metadataHija.obtenerLlavesForaneas();
+            for (int j = 0; j < fksHija.size(); j++) {
+                LlaveForanea fk = fksHija.get(j);
+                if (!fk.archivoRef().equalsIgnoreCase(archivoActual)) {
+                    continue;
+                }
+
+                File datHijo = obtenerArchivoDat(archivo, metadataHija);
+                if (!datHijo.isFile() || datHijo.length() <= ArchivoDatos.TAMANIO_ENCABEZADO) {
+                    continue;
+                }
+
+                int posFk = metadataHija.obtenerPosicionCampo(fk.campoId());
+                ArchivoDatos datosHijo = new ArchivoDatos();
+                try {
+                    datosHijo.abrir(datHijo, metadataHija);
+                    ResultadoSecuencial resultado =
+                            datosHijo.buscarExactoSecuencial(
+                                    posFk, valorPk, metadataHija.obtenerCampos());
+                    if (!resultado.registros().isEmpty()) {
+                        throw new IllegalStateException(
+                                "No se puede borrar o cambiar "
+                                        + valorPk
+                                        + " porque se utiliza en "
+                                        + metadataHija.obtenerNombreArchivo());
+                    }
+                } catch (ArchivoInvalidoException ex) {
+                    datosHijo.cerrar();
+                }
+            }
+        }
     }
 
     private void exigirArchivoAbierto() {

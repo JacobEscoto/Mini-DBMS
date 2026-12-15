@@ -68,15 +68,19 @@ public class VentanaPrincipal extends JFrame {
             };
 
     private List<Registro> registrosPagina = new ArrayList<>();
+
     private boolean busquedaActiva = false;
     private String criterioBusqueda = "";
-    private int tipoFiltroActivo = 0; // 1: PK; 2: Rango; 3: Sin filtro;
+    private int tipoFiltroActivo = 0; // 1: Exacta; 2: Rango;
+    private int campoIdFiltroActivo = -1;
+    private boolean campoFiltroIndexado = false;
     private int totalRegistrosVista = 0;
+
+    private int paginaActual = 1;
 
     private final ButtonGroup grupoFiltrosBusqueda = new ButtonGroup();
     private String rangoInicio = "";
     private String rangoFin = "";
-    private boolean rangoPrevio = false;
 
     // Dialogo visualizador (metricas, comparacion y visualizacion)
     private VisualizacionDialogo visualizadorDlg;
@@ -86,12 +90,14 @@ public class VentanaPrincipal extends JFrame {
         super(NOMBRE_APLICACION);
 
         initComponents();
+
+        radioExacta.setSelected(true);
+
         configurarSeleccionDeTabla(tablaCampos, btnModificarCampo, btnBorrarCampo);
         configurarSeleccionDeTabla(tablaRegistros, btnModificarRegistro, btnBorrarRegistro);
 
-        grupoFiltrosBusqueda.add(radioLlavePrimaria);
+        grupoFiltrosBusqueda.add(radioExacta);
         grupoFiltrosBusqueda.add(radioPorRango);
-        grupoFiltrosBusqueda.add(radioGeneral);
 
         setLocationRelativeTo(null);
 
@@ -171,9 +177,10 @@ public class VentanaPrincipal extends JFrame {
         btnLimpiarBusqueda = new javax.swing.JButton();
         panelFiltrosBusqueda = new javax.swing.JPanel();
         lblFiltroBusqueda = new javax.swing.JLabel();
-        radioLlavePrimaria = new javax.swing.JRadioButton();
+        radioExacta = new javax.swing.JRadioButton();
         radioPorRango = new javax.swing.JRadioButton();
-        radioGeneral = new javax.swing.JRadioButton();
+        lblCampoBusqueda = new javax.swing.JLabel();
+        comboCampoBusqueda = new javax.swing.JComboBox<>();
         panelWrapperBorrar = new javax.swing.JPanel();
         btnBorrarRegistro = new javax.swing.JButton();
         registrosTablaScroll = new javax.swing.JScrollPane();
@@ -467,22 +474,31 @@ public class VentanaPrincipal extends JFrame {
         lblFiltroBusqueda.setPreferredSize(new java.awt.Dimension(75, 17));
         panelFiltrosBusqueda.add(lblFiltroBusqueda);
 
-        radioLlavePrimaria.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        radioLlavePrimaria.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        radioLlavePrimaria.setText("Llave primaria");
-        panelFiltrosBusqueda.add(radioLlavePrimaria);
+        radioExacta.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        radioExacta.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        radioExacta.setText("Exacta");
+        radioExacta.addActionListener(this::radioExactaActionPerformed);
+        panelFiltrosBusqueda.add(radioExacta);
 
         radioPorRango.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         radioPorRango.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         radioPorRango.setText("Por rango");
-        radioPorRango.addChangeListener(this::radioPorRangoStateChanged);
+        radioPorRango.addActionListener(this::radioPorRangoActionPerformed);
         panelFiltrosBusqueda.add(radioPorRango);
 
-        radioGeneral.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        radioGeneral.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        radioGeneral.setSelected(true);
-        radioGeneral.setText("Sin filtro");
-        panelFiltrosBusqueda.add(radioGeneral);
+        lblCampoBusqueda.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblCampoBusqueda.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
+        lblCampoBusqueda.setHorizontalAlignment(javax.swing.SwingConstants.TRAILING);
+        lblCampoBusqueda.setText("Campo:");
+        lblCampoBusqueda.setMaximumSize(new java.awt.Dimension(120, 17));
+        lblCampoBusqueda.setPreferredSize(new java.awt.Dimension(75, 17));
+        panelFiltrosBusqueda.add(lblCampoBusqueda);
+
+        comboCampoBusqueda.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
+        comboCampoBusqueda.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        comboCampoBusqueda.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        comboCampoBusqueda.addActionListener(this::comboCampoBusquedaActionPerformed);
+        panelFiltrosBusqueda.add(comboCampoBusqueda);
 
         panelBuscadorRegistros.add(panelFiltrosBusqueda, java.awt.BorderLayout.SOUTH);
 
@@ -729,186 +745,32 @@ public class VentanaPrincipal extends JFrame {
     }
     }//GEN-LAST:event_jMenuItem1ActionPerformed
 
-    private void btnVerIndicesActionPerformed(ActionEvent evt) {
-        IndicesDialogo dlg = new IndicesDialogo(this);
-        dlg.pack();
-        dlg.setVisible(true);
-    }
-
-    private void radioPorRangoStateChanged(ChangeEvent evt) {
-        boolean seleccionado = radioPorRango.isSelected();
-        if (seleccionado && !rangoPrevio) {
-            rangoPrevio = true;
-            solicitarRangoEnBusqueda();
-        } else if (!seleccionado) {
-            rangoPrevio = false;
-            txtBuscadorRegistros.setEditable(true);
+    // Record para los items del combobox de busqueda
+    private record OpcionCampoBusqueda(int campoId, boolean indexado, String etiqueta) {
+        @Override
+        public String toString() {
+            return etiqueta;
         }
     }
 
-    private void exportarExcelMItemActionPerformed(ActionEvent evt) {
-        if (!controlador.hayArchivoAbierto()) {
-            MensajesUI.error(this, "Debe estar abierto un archivo antes de exportar");
-            return;
-        }
+    // Filtro de búsqueda
 
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Exportar a Excel");
-        selector.setFileFilter(new FileNameExtensionFilter("Archivos Excel (*.xlsx)", "xlsx"));
-        selector.setSelectedFile(
-                new File(controlador.obtenerMetadata().obtenerNombreArchivo() + ".xlsx"));
-
-        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        try {
-            controlador.exportarAExcel(selector.getSelectedFile());
-            MensajesUI.info(this, "Archivo exportado correctamente");
-        } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
-            MensajesUI.error(this, "Error al exportar a Excel: " + ex.getMessage());
-        }
+    private void radioExactaActionPerformed(ActionEvent evt) {
+        actualizarControlesFiltro();
     }
 
-    private void exportarJsonMItemActionPerformed(ActionEvent evt) {
-        if (!controlador.hayArchivoAbierto()) {
-            MensajesUI.error(this, "Debe estar abierto un archivo antes de exportar");
-            return;
-        }
-
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Exportar a JSON");
-        selector.setFileFilter(new FileNameExtensionFilter("Archivos JSON (*.json)", "json"));
-        selector.setSelectedFile(
-                new File(controlador.obtenerMetadata().obtenerNombreArchivo() + ".json"));
-
-        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        try {
-            controlador.exportarAJson(selector.getSelectedFile());
-            MensajesUI.info(this, "Archivo exportado correctamente");
-        } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
-            MensajesUI.error(this, "Error al exportar a JSON: " + ex.getMessage());
-        }
+    private void radioPorRangoActionPerformed(ActionEvent evt) {
+        actualizarControlesFiltro();
+        solicitarRangoEnBusqueda();
     }
 
-    private void btnMetricasActionPerformed(ActionEvent evt) {
-        if (!controlador.hayArchivoAbierto()) {
-            return;
+    private void comboCampoBusquedaActionPerformed(ActionEvent evt) {
+        if (radioPorRango.isSelected()) {
+            rangoInicio = "";
+            rangoFin = "";
+            txtBuscadorRegistros.setText("");
         }
-        if (visualizadorDlg == null) {
-            visualizadorDlg = new VisualizacionDialogo(this, controlador);
-        }
-        visualizadorDlg.actualizar();
-        visualizadorDlg.setVisible(true);
-        visualizadorDlg.toFront();
-    }
-
-    private void btnPaginaSigActionPerformed(ActionEvent evt) {
-        int totalPag = Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
-        if (paginaActual < totalPag) {
-            cargarPaginaRegistros(paginaActual + 1);
-        }
-    }
-
-    private void btnPaginaPrevActionPerformed(ActionEvent evt) {
-        if (paginaActual > 1) {
-            cargarPaginaRegistros(paginaActual - 1);
-        }
-    }
-
-    private void btnLimpiarBusquedaActionPerformed(ActionEvent evt) {
-        busquedaActiva = false;
-        criterioBusqueda = "";
-        tipoFiltroActivo = 0;
-        rangoInicio = "";
-        rangoFin = "";
-        txtBuscadorRegistros.setEditable(false);
-        txtBuscadorRegistros.setText("");
-        radioGeneral.setSelected(true);
-        cargarPaginaRegistros(1);
-        btnLimpiarBusqueda.setEnabled(false);
-    }
-
-    private void btnCruzarArchivosActionPerformed(ActionEvent evt) {
-        if (!controlador.hayArchivoAbierto()) {
-            MensajesUI.error(this, "No hay un archivo abierto");
-            return;
-        }
-
-        String nombre = JOptionPane.showInputDialog(this, "Nombre del campo con llave foránea:");
-
-        if (nombre == null) {
-            return;
-        }
-
-        try {
-
-            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre.trim());
-
-            if (campo == null) {
-                MensajesUI.error(this, "El campo no existe");
-                return;
-            }
-
-            controlador.cruzarPorLlaveForanea(campo.obtenerId());
-
-            MensajesUI.info(this, "Cruce realizado. Revise la consola");
-
-        } catch (ArchivoInvalidoException | IOException ex) {
-            MensajesUI.error(this, ex.getMessage());
-        }
-    }
-
-    private void btnImportarRegistrosActionPerformed(ActionEvent evt) {
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Importar registros desde CSV/JSON");
-        selector.setFileFilter(
-                new FileNameExtensionFilter("Archivos CSV y JSON (*.csv, *.json)", "csv", "json"));
-        selector.setAcceptAllFileFilterUsed(false);
-
-        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-
-        File archivo = selector.getSelectedFile();
-
-        Cursor cursorPrev = getCursor();
-        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        try {
-            MetricaImportador metrica = controlador.importarRegistros(archivo);
-            actualizarEstadoPestanias();
-            actualizarEstructuraRegistros();
-            actualizarTituloApp();
-            if (metrica.obtenerFilasRechazadas() == 0) {
-                MensajesUI.info(
-                        this,
-                        "Se importaron " + metrica.filasProcesadas() + " registros exitosamente");
-            } else {
-                String errorMsg =
-                        "Insertados: "
-                                + metrica.filasProcesadas()
-                                + " de "
-                                + metrica.filasTotales();
-                errorMsg += " | Rechazados: " + metrica.obtenerFilasRechazadas();
-                errorMsg += "\n\nErrores:\n";
-
-                for (Map.Entry<Integer, String> error : metrica.lineasError().entrySet()) {
-                    errorMsg += "- Linea " + error.getKey() + ": " + error.getValue() + "\n";
-                }
-
-                if (metrica.filasProcesadas() > 0) {
-                    MensajesUI.advertencia(this, errorMsg);
-                } else {
-                    MensajesUI.error(this, errorMsg);
-                }
-            }
-            actualizarVisualizador();
-        } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
-            MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
-        } finally {
-            setCursor(cursorPrev);
-        }
+        actualizarControlesFiltro();
     }
 
     private void btnBuscarRegistroActionPerformed(ActionEvent evt) {
@@ -923,15 +785,13 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
 
+        OpcionCampoBusqueda seleccionado =
+                (OpcionCampoBusqueda) comboCampoBusqueda.getSelectedItem();
         busquedaActiva = true;
         criterioBusqueda = textoBusqueda == null ? "" : textoBusqueda.trim();
-        if (radioLlavePrimaria.isSelected()) {
-            tipoFiltroActivo = 1;
-        } else if (radioPorRango.isSelected()) {
-            tipoFiltroActivo = 2;
-        } else {
-            tipoFiltroActivo = 3;
-        }
+        campoIdFiltroActivo = seleccionado != null ? seleccionado.campoId() : -1;
+        campoFiltroIndexado = seleccionado != null && seleccionado.indexado();
+        tipoFiltroActivo = radioPorRango.isSelected() ? 2 : 1;
 
         btnLimpiarBusqueda.setEnabled(true);
         cargarPaginaRegistros(1);
@@ -940,6 +800,152 @@ public class VentanaPrincipal extends JFrame {
             MensajesUI.info(this, "No se encontraron registros que coincidan con la busqueda");
         }
     }
+
+    private void btnLimpiarBusquedaActionPerformed(ActionEvent evt) {
+        busquedaActiva = false;
+        criterioBusqueda = "";
+        tipoFiltroActivo = 0;
+        campoIdFiltroActivo = -1;
+        campoFiltroIndexado = false;
+        rangoInicio = "";
+        rangoFin = "";
+        txtBuscadorRegistros.setText("");
+        if (comboCampoBusqueda.getItemCount() > 0) {
+            comboCampoBusqueda.setSelectedIndex(0);
+        }
+        radioExacta.setSelected(true);
+        actualizarControlesFiltro();
+        cargarPaginaRegistros(1);
+        btnLimpiarBusqueda.setEnabled(false);
+    }
+
+    private void btnPaginaPrevActionPerformed(ActionEvent evt) {
+        if (paginaActual > 1) {
+            cargarPaginaRegistros(paginaActual - 1);
+        }
+    }
+
+    private void btnPaginaSigActionPerformed(ActionEvent evt) {
+        int totalPag = Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
+        if (paginaActual < totalPag) {
+            cargarPaginaRegistros(paginaActual + 1);
+        }
+    }
+
+    // Operaciones de archivo
+
+    private void btnNuevoArchivoActionPerformed(ActionEvent evt) {
+        nuevoArchivo();
+    }
+
+    private void btnAbrirArchivoActionPerformed(ActionEvent evt) {
+        abrirArchivo();
+    }
+
+    private void crearArchivoMItemActionPerformed(ActionEvent evt) {
+        nuevoArchivo();
+    }
+
+    private void abrirArchivoMItemActionPerformed(ActionEvent evt) {
+        abrirArchivo();
+    }
+
+    private void guardarArchivoMItemActionPerformed(ActionEvent evt) {
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+        try {
+            controlador.guardar();
+            MensajesUI.info(this, "Archivo guardado correctamente");
+            actualizarTituloApp();
+        } catch (IOException | IllegalStateException ex) {
+            MensajesUI.error(this, "Error al guardar: " + ex.getMessage());
+        }
+    }
+
+    private void cerrarArchivoMItemActionPerformed(ActionEvent evt) {
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+        if (!confirmarModificaciones()) {
+            return;
+        }
+        try {
+            controlador.cerrar();
+        } catch (IOException ex) {
+            MensajesUI.error(this, "Error al cerrar archivo: " + ex.getMessage());
+        }
+        busquedaActiva = false;
+        paginaActual = 1;
+        panelPortada.setVisible(true);
+        panelOperaciones.setVisible(false);
+        actualizarTablaCampos();
+        actualizarEstructuraRegistros();
+        actualizarEstadoPestanias();
+        actualizarTituloApp("");
+
+        if (visualizadorDlg != null) {
+            visualizadorDlg.dispose();
+        }
+    }
+
+    private void salirMItemActionPerformed(ActionEvent evt) {
+        salir();
+    }
+
+    // Operaciones de campos e índices
+
+    private void btnAgregarCampoActionPerformed(ActionEvent evt) {
+        CampoDialogo dialogo = new CampoDialogo(this, true);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+    }
+
+    private void btnModificarCampoActionPerformed(ActionEvent evt) {
+        Campo campo = obtenerCampoSeleccionado("modificar");
+        if (campo == null) {
+            return;
+        }
+        CampoDialogo dlg = new CampoDialogo(this, true, campo);
+        dlg.setVisible(true);
+    }
+
+    private void btnBorrarCampoActionPerformed(ActionEvent evt) {
+        Campo campo = obtenerCampoSeleccionado("borrar");
+        if (campo == null) {
+            return;
+        }
+        int borrarOk =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        "Se borrará el campo \""
+                                + campo.obtenerNombre()
+                                + "\". Esta acción no se puede deshacer. ¿Confirma?",
+                        "Confirmación de eliminación",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+        if (borrarOk != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            controlador.borrarCampo(campo.obtenerId());
+            actualizarTablaCampos();
+            actualizarEstadoPestanias();
+            actualizarTituloApp();
+            MensajesUI.info(this, "Campo borrado correctamente");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            MensajesUI.error(this, ex.getMessage());
+        }
+    }
+
+    private void btnVerIndicesActionPerformed(ActionEvent evt) {
+        IndicesDialogo dlg = new IndicesDialogo(this);
+        dlg.pack();
+        dlg.setVisible(true);
+        actualizarComboCamposBusqueda();
+    }
+
+    // Operaciones de registros y herramientas
 
     private void btnInsertarRegistroActionPerformed(ActionEvent evt) {
         RegistroDialogo dialogo = new RegistroDialogo(this, true, controlador.obtenerMetadata());
@@ -1016,99 +1022,146 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    private void btnAgregarCampoActionPerformed(ActionEvent evt) {
-        CampoDialogo dialogo = new CampoDialogo(this, true);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
+    private void btnImportarRegistrosActionPerformed(ActionEvent evt) {
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Importar registros desde CSV/JSON");
+        selector.setFileFilter(
+                new FileNameExtensionFilter("Archivos CSV y JSON (*.csv, *.json)", "csv", "json"));
+        selector.setAcceptAllFileFilterUsed(false);
+
+        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File archivo = selector.getSelectedFile();
+
+        Cursor cursorPrev = getCursor();
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            MetricaImportador metrica = controlador.importarRegistros(archivo);
+            actualizarEstadoPestanias();
+            actualizarEstructuraRegistros();
+            actualizarTituloApp();
+            if (metrica.obtenerFilasRechazadas() == 0) {
+                MensajesUI.info(
+                        this,
+                        "Se importaron " + metrica.filasProcesadas() + " registros exitosamente");
+            } else {
+                String errorMsg =
+                        "Insertados: "
+                                + metrica.filasProcesadas()
+                                + " de "
+                                + metrica.filasTotales();
+                errorMsg += " | Rechazados: " + metrica.obtenerFilasRechazadas();
+                errorMsg += "\n\nErrores:\n";
+
+                for (Map.Entry<Integer, String> error : metrica.lineasError().entrySet()) {
+                    errorMsg += "- Linea " + error.getKey() + ": " + error.getValue() + "\n";
+                }
+
+                if (metrica.filasProcesadas() > 0) {
+                    MensajesUI.advertencia(this, errorMsg);
+                } else {
+                    MensajesUI.error(this, errorMsg);
+                }
+            }
+            actualizarVisualizador();
+        } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
+            MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
+        } finally {
+            setCursor(cursorPrev);
+        }
     }
 
-    private void btnBorrarCampoActionPerformed(ActionEvent evt) {
-        Campo campo = obtenerCampoSeleccionado("borrar");
-        if (campo == null) {
+    private void btnCruzarArchivosActionPerformed(ActionEvent evt) {
+        if (!controlador.hayArchivoAbierto()) {
+            MensajesUI.error(this, "No hay un archivo abierto");
             return;
         }
-        int borrarOk =
-                JOptionPane.showConfirmDialog(
-                        this,
-                        "Se borrará el campo \""
-                                + campo.obtenerNombre()
-                                + "\". Esta acción no se puede deshacer. ¿Confirma?",
-                        "Confirmación de eliminación",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE);
-        if (borrarOk != JOptionPane.YES_OPTION) {
+
+        String nombre = JOptionPane.showInputDialog(this, "Nombre del campo con llave foránea:");
+
+        if (nombre == null) {
             return;
         }
+
         try {
-            controlador.borrarCampo(campo.obtenerId());
-            actualizarTablaCampos();
-            actualizarEstadoPestanias();
-            actualizarTituloApp();
-            MensajesUI.info(this, "Campo borrado correctamente");
-        } catch (IllegalArgumentException | IllegalStateException ex) {
+
+            Campo campo = controlador.obtenerMetadata().buscarCampoPorNombre(nombre.trim());
+
+            if (campo == null) {
+                MensajesUI.error(this, "El campo no existe");
+                return;
+            }
+
+            controlador.cruzarPorLlaveForanea(campo.obtenerId());
+
+            MensajesUI.info(this, "Cruce realizado. Revise la consola");
+
+        } catch (ArchivoInvalidoException | IOException ex) {
             MensajesUI.error(this, ex.getMessage());
         }
     }
 
-    private void btnModificarCampoActionPerformed(ActionEvent evt) {
-        Campo campo = obtenerCampoSeleccionado("modificar");
-        if (campo == null) {
-            return;
-        }
-        CampoDialogo dlg = new CampoDialogo(this, true, campo);
-        dlg.setVisible(true);
-    }
-
-    private void btnNuevoArchivoActionPerformed(ActionEvent evt) {
-        nuevoArchivo();
-    }
-
-    private void btnAbrirArchivoActionPerformed(ActionEvent evt) {
-        abrirArchivo();
-    }
-
-    private void guardarArchivoMItemActionPerformed(ActionEvent evt) {
+    private void btnMetricasActionPerformed(ActionEvent evt) {
         if (!controlador.hayArchivoAbierto()) {
             return;
         }
-        try {
-            controlador.guardar();
-            MensajesUI.info(this, "Archivo guardado correctamente");
-            actualizarTituloApp();
-        } catch (IOException | IllegalStateException ex) {
-            MensajesUI.error(this, "Error al guardar: " + ex.getMessage());
+        if (visualizadorDlg == null) {
+            visualizadorDlg = new VisualizacionDialogo(this, controlador);
         }
+        visualizadorDlg.actualizar();
+        visualizadorDlg.setVisible(true);
+        visualizadorDlg.toFront();
     }
 
-    private void cerrarArchivoMItemActionPerformed(ActionEvent evt) {
+    private void exportarJsonMItemActionPerformed(ActionEvent evt) {
         if (!controlador.hayArchivoAbierto()) {
+            MensajesUI.error(this, "Debe estar abierto un archivo antes de exportar");
             return;
         }
-        if (!confirmarModificaciones()) {
+
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Exportar a JSON");
+        selector.setFileFilter(new FileNameExtensionFilter("Archivos JSON (*.json)", "json"));
+        selector.setSelectedFile(
+                new File(controlador.obtenerMetadata().obtenerNombreArchivo() + ".json"));
+
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
         try {
-            controlador.cerrar();
-        } catch (IOException ex) {
-            MensajesUI.error(this, "Error al cerrar archivo: " + ex.getMessage());
-        }
-        busquedaActiva = false;
-        paginaActual = 1;
-        panelPortada.setVisible(true);
-        panelOperaciones.setVisible(false);
-        actualizarTablaCampos();
-        actualizarEstructuraRegistros();
-        actualizarEstadoPestanias();
-        actualizarTituloApp("");
-
-        if (visualizadorDlg != null) {
-            visualizadorDlg.dispose();
+            controlador.exportarAJson(selector.getSelectedFile());
+            MensajesUI.info(this, "Archivo exportado correctamente");
+        } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
+            MensajesUI.error(this, "Error al exportar a JSON: " + ex.getMessage());
         }
     }
 
-    private void salirMItemActionPerformed(ActionEvent evt) {
-        salir();
+    private void exportarExcelMItemActionPerformed(ActionEvent evt) {
+        if (!controlador.hayArchivoAbierto()) {
+            MensajesUI.error(this, "Debe estar abierto un archivo antes de exportar");
+            return;
+        }
+
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Exportar a Excel");
+        selector.setFileFilter(new FileNameExtensionFilter("Archivos Excel (*.xlsx)", "xlsx"));
+        selector.setSelectedFile(
+                new File(controlador.obtenerMetadata().obtenerNombreArchivo() + ".xlsx"));
+
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        try {
+            controlador.exportarAExcel(selector.getSelectedFile());
+            MensajesUI.info(this, "Archivo exportado correctamente");
+        } catch (IOException | IllegalArgumentException | IllegalStateException ex) {
+            MensajesUI.error(this, "Error al exportar a Excel: " + ex.getMessage());
+        }
     }
+
+    // Eventos de pestañas
 
     private void panelPestaniasStateChanged(ChangeEvent evt) {
         int indexCampos = panelPestanias.indexOfTab("Campos");
@@ -1127,91 +1180,7 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    private void abrirArchivoMItemActionPerformed(ActionEvent evt) {
-        abrirArchivo();
-    }
-
-    private void crearArchivoMItemActionPerformed(ActionEvent evt) {
-        nuevoArchivo();
-    }
-
-    public void actualizarTablaCampos() {
-        DefaultTableModel modelo = (DefaultTableModel) tablaCampos.getModel();
-        modelo.setRowCount(0);
-        if (!controlador.hayArchivoAbierto()) {
-            return;
-        }
-        List<Campo> campos = controlador.listarCampos();
-        for (Campo campo : campos) {
-            modelo.addRow(
-                    new Object[] {
-                        (campo.obtenerId() == controlador.obtenerMetadata().obtenerLlavePrimariaId()
-                                ? "🗹"
-                                : "☐"),
-                        campo.obtenerNombre(),
-                        campo.obtenerTipo() == TipoCampo.TEXTO
-                                ? campo.obtenerTipo() + "[" + campo.obtenerLongitudMaxima() + "]"
-                                : campo.obtenerTipo(),
-                        campo.esObligatorio() ? "🗹" : "☐",
-                        campo.obtenerValorPredeterminado(),
-                        controlador.obtenerLlaveForaneaCampo(campo.obtenerId())
-                    });
-        }
-    }
-
-    public void actualizarTituloApp() {
-        if (!controlador.hayArchivoAbierto()) {
-            this.setTitle(NOMBRE_APLICACION);
-            return;
-        }
-        actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
-    }
-
-    public void actualizarTituloApp(String titulo) {
-        if (titulo == null || titulo.trim().isEmpty()) {
-            this.setTitle(NOMBRE_APLICACION);
-            return;
-        }
-        String simboloSinGuardar = controlador.hayModificaciones() ? " •" : "";
-        this.setTitle(NOMBRE_APLICACION + " | " + titulo + simboloSinGuardar);
-    }
-
-    private void configurarSeleccionDeTabla(JTable tabla, JButton btnModificar, JButton btnBorrar) {
-        btnModificar.setEnabled(false);
-        btnBorrar.setEnabled(false);
-
-        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.getSelectionModel()
-                .addListSelectionListener(
-                        evt -> {
-                            if (!evt.getValueIsAdjusting()) {
-                                boolean haySeleccion = tabla.getSelectedRow() != -1;
-                                boolean puedeModificarCampos =
-                                        tabla != tablaCampos || sePuedeModificarCampos();
-                                btnModificar.setEnabled(haySeleccion && puedeModificarCampos);
-                                btnBorrar.setEnabled(haySeleccion && puedeModificarCampos);
-                            }
-                        });
-    }
-
-    private boolean confirmarModificaciones() {
-        if (!controlador.hayModificaciones()) {
-            return true;
-        }
-        int opcion = MensajesUI.confirmarModificaciones(this);
-        if (opcion == JOptionPane.YES_OPTION) {
-
-            try {
-                controlador.guardar();
-                MensajesUI.info(this, "Archivo guardado correctamente");
-                return true;
-            } catch (IOException | IllegalStateException ex) {
-                MensajesUI.error(this, "No se pudo guardar: " + ex.getMessage());
-                return false;
-            }
-        }
-        return opcion == JOptionPane.NO_OPTION;
-    }
+    // Gestión del archivo y salida
 
     private void nuevoArchivo() {
         if (!confirmarModificaciones()) {
@@ -1292,147 +1261,80 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    public Controlador obtenerControlador() {
-        return controlador;
+    private boolean confirmarModificaciones() {
+        if (!controlador.hayModificaciones()) {
+            return true;
+        }
+        int opcion = MensajesUI.confirmarModificaciones(this);
+        if (opcion == JOptionPane.YES_OPTION) {
+
+            try {
+                controlador.guardar();
+                MensajesUI.info(this, "Archivo guardado correctamente");
+                return true;
+            } catch (IOException | IllegalStateException ex) {
+                MensajesUI.error(this, "No se pudo guardar: " + ex.getMessage());
+                return false;
+            }
+        }
+        return opcion == JOptionPane.NO_OPTION;
     }
 
-    private void solicitarRangoEnBusqueda() {
-        JTextField txtDesde = new JTextField(rangoInicio, 15);
-        JTextField txtHasta = new JTextField(rangoFin, 15);
-
-        JPanel panelRango = new JPanel(new GridLayout(2, 2, 8, 8));
-        panelRango.add(new JLabel("Llave inicial:"));
-        panelRango.add(txtDesde);
-        panelRango.add(new JLabel("Llave final:"));
-        panelRango.add(txtHasta);
-
-        int opcion =
-                JOptionPane.showConfirmDialog(
-                        this,
-                        panelRango,
-                        "Buscar por rango",
-                        JOptionPane.OK_CANCEL_OPTION,
-                        JOptionPane.PLAIN_MESSAGE);
-        if (opcion != JOptionPane.OK_OPTION) {
-            radioGeneral.setSelected(true);
+    private void validarNombreArchivo(String nombreArchivo) {
+        final String CHARS_PROHIBIDOS = "<>:\"/\\|?*";
+        if (nombreArchivo == null) {
             return;
         }
-        String desde = txtDesde.getText().trim();
-        String hasta = txtHasta.getText().trim();
-        if (desde.isEmpty() || hasta.isEmpty()) {
-            MensajesUI.error(this, "Se debe ingresar ambos limites del rango");
-            radioGeneral.setSelected(true);
-            return;
+
+        for (int i = 0; i < CHARS_PROHIBIDOS.length(); i++) {
+            char prohibido = CHARS_PROHIBIDOS.charAt(i);
+            if (nombreArchivo.indexOf(prohibido) != -1) {
+                throw new IllegalArgumentException(
+                        "El nombre de archivo '"
+                                + nombreArchivo
+                                + "' contiene un carácter no válido: "
+                                + prohibido);
+            }
         }
-        rangoInicio = desde;
-        rangoFin = hasta;
-        txtBuscadorRegistros.setText(desde + " .. " + hasta);
-        txtBuscadorRegistros.setEditable(false);
-        btnBuscarRegistroActionPerformed(null);
     }
 
-    public void actualizarEstructuraRegistros() {
-        modeloRegistros.setRowCount(0);
-        modeloRegistros.setColumnCount(0);
-        registrosPagina.clear();
-
-        if (!controlador.hayArchivoAbierto()) {
+    private void salir() {
+        if (!confirmarModificaciones()) {
             return;
         }
-
-        Metadata metadata = controlador.obtenerMetadata();
-        int pkId = metadata.obtenerLlavePrimariaId();
-
-        for (Campo campo : metadata.obtenerCampos()) {
-            String titulo =
-                    (campo.obtenerId() == pkId)
-                            ? campo.obtenerNombre() + " (PK)"
-                            : campo.obtenerNombre();
-            modeloRegistros.addColumn(titulo);
-        }
-
-        cargarPaginaRegistros(paginaActual);
-    }
-
-    private int paginaActual = 1;
-
-    public void cargarPaginaRegistros(int numPagina) {
-        modeloRegistros.setRowCount(0);
-        registrosPagina.clear();
-
-        if (!controlador.hayArchivoAbierto()) {
-            totalRegistrosVista = 0;
-            lblPaginacion.setText("Página 1 de 1 (0 registros)");
-            btnPaginaPrev.setEnabled(false);
-            btnPaginaSig.setEnabled(false);
-            return;
-        }
-
         try {
-            int paginaSolicitud = Math.max(1, numPagina);
-            String etiquetaTipo = busquedaActiva ? " resultados)" : " registros)";
-
-            if (busquedaActiva) {
-                if (tipoFiltroActivo == 1) {
-                    Registro encontrado = controlador.buscarPorLlavePrimaria(criterioBusqueda);
-                    registrosPagina = encontrado != null ? List.of(encontrado) : List.of();
-                    totalRegistrosVista = registrosPagina.size();
-                    this.paginaActual = 1;
-                } else {
-                    PaginaRegistros pag =
-                            (tipoFiltroActivo == 2)
-                                    ? controlador.buscarPorRango(
-                                            rangoInicio, rangoFin, paginaSolicitud, TAMANIO_PAGINA)
-                                    : controlador.buscarRegistros(
-                                            criterioBusqueda,
-                                            false,
-                                            paginaSolicitud,
-                                            TAMANIO_PAGINA);
-                    totalRegistrosVista = pag.totalCoincidencias();
-                    int totalPag =
-                            Math.max(
-                                    1,
-                                    (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
-                    if (paginaSolicitud > totalPag && totalRegistrosVista > 0) {
-                        cargarPaginaRegistros(totalPag);
-                        return;
-                    }
-                    this.paginaActual = Math.min(paginaSolicitud, totalPag);
-                    registrosPagina = pag.registros();
-                }
-            } else {
-                totalRegistrosVista = controlador.obtenerMetadata().obtenerRegistrosActivos();
-                int totalPag =
-                        Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
-                this.paginaActual = Math.min(paginaSolicitud, totalPag);
-                registrosPagina =
-                        controlador.obtenerPaginaRegistros(this.paginaActual, TAMANIO_PAGINA);
-            }
-
-            for (Registro registro : registrosPagina) {
-                Object[] valores = registro.obtenerValores();
-                Object[] fila = new Object[valores.length];
-                for (int i = 0; i < valores.length; i++) {
-                    fila[i] = (valores[i] != null) ? valores[i] : "";
-                }
-                modeloRegistros.addRow(fila);
-            }
-
-            int totalPaginas =
-                    Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
-            lblPaginacion.setText(
-                    "Página "
-                            + paginaActual
-                            + " de "
-                            + totalPaginas
-                            + " ("
-                            + totalRegistrosVista
-                            + etiquetaTipo);
-            btnPaginaPrev.setEnabled(paginaActual > 1);
-            btnPaginaSig.setEnabled(paginaActual < totalPaginas);
-        } catch (IOException | RegistroInvalidoException | IllegalStateException ex) {
-            MensajesUI.error(this, "Error al leer los registros: " + ex.getMessage());
+            controlador.cerrar();
+            System.exit(0);
+        } catch (IOException ex) {
+            MensajesUI.error(this, "Error al cerrar la aplicación: " + ex.getMessage());
         }
+    }
+
+    // Actualización de campos y estado
+
+    public void actualizarTablaCampos() {
+        DefaultTableModel modelo = (DefaultTableModel) tablaCampos.getModel();
+        modelo.setRowCount(0);
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+        List<Campo> campos = controlador.listarCampos();
+        for (Campo campo : campos) {
+            modelo.addRow(
+                    new Object[] {
+                        (campo.obtenerId() == controlador.obtenerMetadata().obtenerLlavePrimariaId()
+                                ? "🗹"
+                                : "☐"),
+                        campo.obtenerNombre(),
+                        campo.obtenerTipo() == TipoCampo.TEXTO
+                                ? campo.obtenerTipo() + "[" + campo.obtenerLongitudMaxima() + "]"
+                                : campo.obtenerTipo(),
+                        campo.esObligatorio() ? "🗹" : "☐",
+                        campo.obtenerValorPredeterminado(),
+                        controlador.obtenerLlaveForaneaCampo(campo.obtenerId())
+                    });
+        }
+        actualizarComboCamposBusqueda();
     }
 
     private Campo obtenerCampoSeleccionado(String accion) {
@@ -1472,40 +1374,262 @@ public class VentanaPrincipal extends JFrame {
                 && controlador.obtenerMetadata().obtenerRegistrosActivos() == 0;
     }
 
-    private void salir() {
-        if (!confirmarModificaciones()) {
+    // Búsqueda y filtros
+
+    private void actualizarComboCamposBusqueda() {
+        if (comboCampoBusqueda == null) {
             return;
         }
+        OpcionCampoBusqueda previa = (OpcionCampoBusqueda) comboCampoBusqueda.getSelectedItem();
+        comboCampoBusqueda.removeAllItems();
+        comboCampoBusqueda.addItem(new OpcionCampoBusqueda(-1, false, "Todos los campos"));
+
+        if (controlador.hayArchivoAbierto()) {
+            Metadata meta = controlador.obtenerMetadata();
+            int pkId = meta.obtenerLlavePrimariaId();
+            for (Campo campo : meta.obtenerCampos()) {
+                boolean esPk = campo.obtenerId() == pkId;
+                boolean tieneIdx = controlador.tieneIndice(campo.obtenerId());
+                String etiqueta =
+                        campo.obtenerNombre()
+                                + (esPk ? "[PK]" : (tieneIdx ? "[Indice]" : "[Sin indice]"));
+                comboCampoBusqueda.addItem(
+                        new OpcionCampoBusqueda(campo.obtenerId(), tieneIdx, etiqueta));
+            }
+        }
+
+        if (previa != null) {
+            for (int i = 0; i < comboCampoBusqueda.getItemCount(); i++) {
+                if (comboCampoBusqueda.getItemAt(i).campoId() == previa.campoId()) {
+                    comboCampoBusqueda.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+        actualizarControlesFiltro();
+    }
+
+    private void actualizarControlesFiltro() {
+        OpcionCampoBusqueda seleccionado =
+                (OpcionCampoBusqueda) comboCampoBusqueda.getSelectedItem();
+        boolean soportaRango = seleccionado != null && seleccionado.indexado();
+        radioPorRango.setEnabled(soportaRango);
+
+        if (!soportaRango && radioPorRango.isSelected()) {
+            radioExacta.setSelected(true);
+            rangoInicio = "";
+            rangoFin = "";
+            txtBuscadorRegistros.setText("");
+        }
+        txtBuscadorRegistros.setEditable(!radioPorRango.isSelected());
+    }
+
+    private void solicitarRangoEnBusqueda() {
+        OpcionCampoBusqueda seleccionado =
+                (OpcionCampoBusqueda) comboCampoBusqueda.getSelectedItem();
+        if (seleccionado == null || !seleccionado.indexado()) {
+            radioExacta.setSelected(true);
+            actualizarControlesFiltro();
+            return;
+        }
+
+        JTextField txtDesde = new JTextField(rangoInicio, 15);
+        JTextField txtHasta = new JTextField(rangoFin, 15);
+
+        JPanel panelRango = new JPanel(new GridLayout(2, 2, 8, 8));
+        panelRango.add(new JLabel("Valor inicial (" + seleccionado.etiqueta() + "):"));
+        panelRango.add(txtDesde);
+        panelRango.add(new JLabel("Valor final (" + seleccionado.etiqueta() + "): "));
+        panelRango.add(txtHasta);
+
+        int opcion =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        panelRango,
+                        "Buscar por rango",
+                        JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.PLAIN_MESSAGE);
+        if (opcion != JOptionPane.OK_OPTION) {
+            radioExacta.setSelected(true);
+            actualizarControlesFiltro();
+            return;
+        }
+        String desde = txtDesde.getText().trim();
+        String hasta = txtHasta.getText().trim();
+        if (desde.isEmpty() || hasta.isEmpty()) {
+            MensajesUI.error(this, "Se debe ingresar ambos limites del rango");
+            radioExacta.setSelected(true);
+            return;
+        }
+        rangoInicio = desde;
+        rangoFin = hasta;
+        txtBuscadorRegistros.setText(desde + " .. " + hasta);
+        txtBuscadorRegistros.setEditable(false);
+        btnBuscarRegistroActionPerformed(null);
+    }
+
+    // Visualización de registros
+
+    public void actualizarEstructuraRegistros() {
+        modeloRegistros.setRowCount(0);
+        modeloRegistros.setColumnCount(0);
+        registrosPagina.clear();
+
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+
+        Metadata metadata = controlador.obtenerMetadata();
+        int pkId = metadata.obtenerLlavePrimariaId();
+
+        for (Campo campo : metadata.obtenerCampos()) {
+            String titulo =
+                    (campo.obtenerId() == pkId)
+                            ? campo.obtenerNombre() + " (PK)"
+                            : campo.obtenerNombre();
+            modeloRegistros.addColumn(titulo);
+        }
+
+        cargarPaginaRegistros(paginaActual);
+        actualizarComboCamposBusqueda();
+    }
+
+    public void cargarPaginaRegistros(int numPagina) {
+        modeloRegistros.setRowCount(0);
+        registrosPagina.clear();
+
+        if (!controlador.hayArchivoAbierto()) {
+            totalRegistrosVista = 0;
+            lblPaginacion.setText("Página 1 de 1 (0 registros)");
+            btnPaginaPrev.setEnabled(false);
+            btnPaginaSig.setEnabled(false);
+            return;
+        }
+
         try {
-            controlador.cerrar();
-            System.exit(0);
-        } catch (IOException ex) {
-            MensajesUI.error(this, "Error al cerrar la aplicación: " + ex.getMessage());
+            int paginaSolicitud = Math.max(1, numPagina);
+            String etiquetaTipo = busquedaActiva ? " resultados)" : " registros)";
+
+            if (busquedaActiva) {
+                PaginaRegistros pag;
+                if (tipoFiltroActivo == 2) {
+                    pag =
+                            controlador.buscarPorRangoEnIndice(
+                                    campoIdFiltroActivo,
+                                    rangoInicio,
+                                    rangoFin,
+                                    paginaSolicitud,
+                                    TAMANIO_PAGINA);
+                } else if (campoIdFiltroActivo == -1) {
+                    pag =
+                            controlador.buscarRegistros(
+                                    criterioBusqueda, false, paginaSolicitud, TAMANIO_PAGINA);
+                } else if (campoFiltroIndexado) {
+                    pag =
+                            controlador.buscarPorIndice(
+                                    campoIdFiltroActivo,
+                                    criterioBusqueda,
+                                    paginaSolicitud,
+                                    TAMANIO_PAGINA);
+                } else {
+                    pag =
+                            controlador.buscarSecuencialPorCampo(
+                                    campoIdFiltroActivo,
+                                    criterioBusqueda,
+                                    paginaSolicitud,
+                                    TAMANIO_PAGINA);
+                }
+
+                totalRegistrosVista = pag.totalCoincidencias();
+                int totalPag =
+                        Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
+                if (paginaSolicitud > totalPag && totalRegistrosVista > 0) {
+                    cargarPaginaRegistros(totalPag);
+                    return;
+                }
+                this.paginaActual = Math.min(paginaSolicitud, totalPag);
+                registrosPagina = pag.registros();
+                actualizarVisualizador();
+            } else {
+                totalRegistrosVista = controlador.obtenerMetadata().obtenerRegistrosActivos();
+                int totalPag =
+                        Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
+                this.paginaActual = Math.min(paginaSolicitud, totalPag);
+                registrosPagina =
+                        controlador.obtenerPaginaRegistros(this.paginaActual, TAMANIO_PAGINA);
+            }
+
+            for (Registro registro : registrosPagina) {
+                Object[] valores = registro.obtenerValores();
+                Object[] fila = new Object[valores.length];
+                for (int i = 0; i < valores.length; i++) {
+                    fila[i] = (valores[i] != null) ? valores[i] : "";
+                }
+                modeloRegistros.addRow(fila);
+            }
+
+            int totalPaginas =
+                    Math.max(1, (int) Math.ceil((double) totalRegistrosVista / TAMANIO_PAGINA));
+            lblPaginacion.setText(
+                    "Página "
+                            + paginaActual
+                            + " de "
+                            + totalPaginas
+                            + " ("
+                            + totalRegistrosVista
+                            + etiquetaTipo);
+            btnPaginaPrev.setEnabled(paginaActual > 1);
+            btnPaginaSig.setEnabled(paginaActual < totalPaginas);
+        } catch (IOException | RegistroInvalidoException | IllegalStateException ex) {
+            MensajesUI.error(this, "Error al leer los registros: " + ex.getMessage());
         }
     }
 
-    private void validarNombreArchivo(String nombreArchivo) {
-        final String CHARS_PROHIBIDOS = "<>:\"/\\|?*";
-        if (nombreArchivo == null) {
+    // Estado y utilidades de interfaz
+
+    public void actualizarTituloApp() {
+        if (!controlador.hayArchivoAbierto()) {
+            this.setTitle(NOMBRE_APLICACION);
             return;
         }
+        actualizarTituloApp(controlador.obtenerMetadata().obtenerNombreArchivo());
+    }
 
-        for (int i = 0; i < CHARS_PROHIBIDOS.length(); i++) {
-            char prohibido = CHARS_PROHIBIDOS.charAt(i);
-            if (nombreArchivo.indexOf(prohibido) != -1) {
-                throw new IllegalArgumentException(
-                        "El nombre de archivo '"
-                                + nombreArchivo
-                                + "' contiene un carácter no válido: "
-                                + prohibido);
-            }
+    public void actualizarTituloApp(String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            this.setTitle(NOMBRE_APLICACION);
+            return;
         }
+        String simboloSinGuardar = controlador.hayModificaciones() ? " •" : "";
+        this.setTitle(NOMBRE_APLICACION + " | " + titulo + simboloSinGuardar);
     }
 
     private void actualizarVisualizador() {
         if (visualizadorDlg != null && visualizadorDlg.isVisible()) {
             visualizadorDlg.actualizar();
         }
+    }
+
+    private void configurarSeleccionDeTabla(JTable tabla, JButton btnModificar, JButton btnBorrar) {
+        btnModificar.setEnabled(false);
+        btnBorrar.setEnabled(false);
+
+        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabla.getSelectionModel()
+                .addListSelectionListener(
+                        evt -> {
+                            if (!evt.getValueIsAdjusting()) {
+                                boolean haySeleccion = tabla.getSelectedRow() != -1;
+                                boolean puedeModificarCampos =
+                                        tabla != tablaCampos || sePuedeModificarCampos();
+                                btnModificar.setEnabled(haySeleccion && puedeModificarCampos);
+                                btnBorrar.setEnabled(haySeleccion && puedeModificarCampos);
+                            }
+                        });
+    }
+
+    public Controlador obtenerControlador() {
+        return controlador;
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -1528,6 +1652,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton btnPaginaSig;
     private javax.swing.JButton btnVerIndices;
     private javax.swing.JMenuItem cerrarArchivoMItem;
+    private javax.swing.JComboBox<OpcionCampoBusqueda> comboCampoBusqueda;
     private javax.swing.JMenuItem crearArchivoMItem;
     private javax.swing.JMenuItem exportarExcelMItem;
     private javax.swing.JMenuItem exportarJsonMItem;
@@ -1536,6 +1661,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JLabel lblBienvenida;
     private javax.swing.JLabel lblBienvenida1;
     private javax.swing.JLabel lblBuscarRegistro;
+    private javax.swing.JLabel lblCampoBusqueda;
     private javax.swing.JLabel lblFiltroBusqueda;
     private javax.swing.JLabel lblPaginacion;
     private javax.swing.JLabel lblPortadaIcono;
@@ -1563,8 +1689,7 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JPanel panelPortadaBotones;
     private javax.swing.JPanel panelRegistros;
     private javax.swing.JPanel panelWrapperBorrar;
-    private javax.swing.JRadioButton radioGeneral;
-    private javax.swing.JRadioButton radioLlavePrimaria;
+    private javax.swing.JRadioButton radioExacta;
     private javax.swing.JRadioButton radioPorRango;
     private javax.swing.JScrollPane registrosTablaScroll;
     private javax.swing.JMenuItem salirMItem;

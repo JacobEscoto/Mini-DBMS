@@ -52,6 +52,28 @@ public class AdminIndices {
 
     // Guarda en disco los arboles B de la tabla actual
     public void guardar(File folder, Metadata metadata) throws IOException {
+        // elimina archivos de indice huerfanos (no existen en metadata)
+        String prefix = metadata.obtenerNombreArchivo() + "_";
+        File[] existentes =
+                folder.listFiles(
+                        (dir, name) -> name.startsWith(prefix) && name.endsWith(EXT_INDICE));
+        if (existentes != null) {
+            for (File file : existentes) {
+                String numStr =
+                        file.getName()
+                                .substring(
+                                        prefix.length(),
+                                        file.getName().length() - EXT_INDICE.length());
+                try {
+                    int idArchivo = Integer.parseInt(numStr);
+                    if (!indices.containsKey(idArchivo)) {
+                        file.delete();
+                    }
+                } catch (NumberFormatException ex) {
+                }
+            }
+        }
+
         for (Map.Entry<Integer, ArbolB> entrada : indices.entrySet()) {
             int campoId = entrada.getKey();
             Campo campo = metadata.buscarCampoPorId(campoId);
@@ -75,10 +97,6 @@ public class AdminIndices {
 
     public void eliminarIndice(File folder, Metadata metadata, int campoId) {
         indices.remove(campoId);
-        File archivoIndice = obtenerArchivoIndice(folder, metadata, campoId);
-        if (archivoIndice.exists()) {
-            archivoIndice.delete();
-        }
     }
 
     public void validarUnicoSecundaria(Registro registro, long offsetExcluir, Metadata metadata)
