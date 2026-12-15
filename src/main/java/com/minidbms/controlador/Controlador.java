@@ -577,9 +577,9 @@ public class Controlador {
         MetricaImportador metrica;
 
         if (nombre.endsWith(".csv")) {
-            metrica = Importador.cargarCsv(archivo, archivoDatos, metadata);
+            metrica = Importador.cargarCsv(archivo, archivoDatos, metadata, this);
         } else if (nombre.endsWith(".json")) {
-            metrica = Importador.cargarJson(archivo, archivoDatos, metadata);
+            metrica = Importador.cargarJson(archivo, archivoDatos, metadata, this);
         } else {
             throw new IllegalArgumentException(
                     "Formato no aceptado. Utilizar archivos .csv o .json");
@@ -874,36 +874,57 @@ public class Controlador {
                 continue;
             }
 
-            File archivoPadre = new File(obtenerCarpetaActual(), fk.archivoRef() + EXT_METADATA);
-            if (!archivoPadre.isFile()) {
-                throw new RegistroInvalidoException(
-                        "No existe el archivo referenciado: " + fk.archivoRef());
-            }
-
-            Metadata metadata2;
-            try {
-                metadata2 = archivoMetadata.leer(archivoPadre);
-            } catch (ArchivoInvalidoException ex) {
-                throw new RegistroInvalidoException("Archivo referenciado no valido");
-            }
-
-            File datPadre = obtenerArchivoDat(archivoPadre, metadata2);
-            int posPkPadre = metadata2.obtenerPosicionCampo(fk.campoIdRef());
             boolean existe = false;
 
-            if (datPadre.isFile() && datPadre.length() > ArchivoDatos.TAMANIO_ENCABEZADO) {
-                ArchivoDatos datosPadre = new ArchivoDatos();
+            if (fk.archivoRef().equalsIgnoreCase(metadata.obtenerNombreArchivo())) {
+                if (adminIndices.obtenerArbol(fk.campoIdRef()) != null) {
+                    existe = adminIndices.buscarPorLlave(fk.campoIdRef(), valorFk) != null;
+                } else {
+                    int posRef = metadata.obtenerPosicionCampo(fk.campoIdRef());
+                    ResultadoSecuencial res =
+                            archivoDatos.buscarExactoSecuencial(
+                                    posRef, valorFk, metadata.obtenerCampos());
+                    existe = !res.registros().isEmpty();
+                }
+            } else {
+                File carpeta = obtenerCarpetaActual();
+                File archivoPadre = new File(carpeta, fk.archivoRef() + EXT_METADATA);
+                if (!archivoPadre.isFile()) {
+                    throw new RegistroInvalidoException(
+                            "No existe el archivo referenciado: " + fk.archivoRef());
+                }
+
+                Metadata metadataPadre;
                 try {
-                    datosPadre.abrir(datPadre, metadata2);
-                    ResultadoSecuencial resultado =
-                            datosPadre.buscarExactoSecuencial(
-                                    posPkPadre, valorFk, metadata2.obtenerCampos());
-                    existe = !resultado.registros().isEmpty();
+                    metadataPadre = archivoMetadata.leer(archivoPadre);
                 } catch (ArchivoInvalidoException ex) {
                     throw new RegistroInvalidoException(
-                            "error leyendo datos de " + fk.archivoRef());
-                } finally {
-                    datosPadre.cerrar();
+                            "Archivo referenciado corrupto o no válido: " + fk.archivoRef());
+                }
+
+                File datPadre = obtenerArchivoDat(archivoPadre, metadataPadre);
+                if (!datPadre.isFile()) {
+                    throw new RegistroInvalidoException(
+                            "No existe el archivo de datos de: " + fk.archivoRef());
+                }
+
+                try (ArchivoDatos datosPadre = new ArchivoDatos()) {
+                    datosPadre.abrir(datPadre, metadataPadre);
+                    AdminIndices indicesPadre = new AdminIndices();
+                    indicesPadre.cargar(carpeta, metadataPadre, datosPadre);
+
+                    if (indicesPadre.obtenerArbol(fk.campoIdRef()) != null) {
+                        existe = indicesPadre.buscarPorLlave(fk.campoIdRef(), valorFk) != null;
+                    } else if (datPadre.length() > ArchivoDatos.TAMANIO_ENCABEZADO) {
+                        int posPkPadre = metadataPadre.obtenerPosicionCampo(fk.campoIdRef());
+                        ResultadoSecuencial resultado =
+                                datosPadre.buscarExactoSecuencial(
+                                        posPkPadre, valorFk, metadataPadre.obtenerCampos());
+                        existe = !resultado.registros().isEmpty();
+                    }
+                } catch (ArchivoInvalidoException ex) {
+                    throw new RegistroInvalidoException(
+                            "Error leyendo datos de " + fk.archivoRef() + ": " + ex.getMessage());
                 }
             }
 
@@ -924,15 +945,15 @@ public class Controlador {
         if (valorPk == null) {
             return;
         }
-        File[] archivos = obtenerCarpetaActual().listFiles();
+        File carpeta = obtenerCarpetaActual();
+        File[] archivos = carpeta.listFiles();
         if (archivos == null) {
             return;
         }
 
         String archivoActual = metadata.obtenerNombreArchivo();
 
-        for (int i = 0; i < archivos.length; i++) {
-            File archivo = archivos[i];
+        for (File archivo : archivos) {
             if (!archivo.isFile() || !archivo.getName().endsWith(EXT_METADATA)) {
                 continue;
             }
@@ -944,7 +965,9 @@ public class Controlador {
             try {
                 metadataHija = archivoMetadata.leer(archivo);
             } catch (ArchivoInvalidoException ex) {
-                continue;
+                throw new IllegalStateException(
+                        "No se puede verificar integridad referencial: metadata corrupta en "
+                                + archivo.getName());
             }
 
             List<LlaveForanea> fksHija = metadataHija.obtenerLlavesForaneas();
@@ -955,18 +978,31 @@ public class Controlador {
                 }
 
                 File datHijo = obtenerArchivoDat(archivo, metadataHija);
-                if (!datHijo.isFile() || datHijo.length() <= ArchivoDatos.TAMANIO_ENCABEZADO) {
-                    continue;
+                if (!datHijo.isFile()) {
+                    throw new IllegalStateException(
+                            "No se puede verificar integridad referencial: falta el archivo de datos "
+                                    + datHijo.getName());
                 }
 
-                int posFk = metadataHija.obtenerPosicionCampo(fk.campoId());
-                ArchivoDatos datosHijo = new ArchivoDatos();
-                try {
+                try (ArchivoDatos datosHijo = new ArchivoDatos()) {
                     datosHijo.abrir(datHijo, metadataHija);
-                    ResultadoSecuencial resultado =
-                            datosHijo.buscarExactoSecuencial(
-                                    posFk, valorPk, metadataHija.obtenerCampos());
-                    if (!resultado.registros().isEmpty()) {
+                    boolean enUso = false;
+
+                    if (metadataHija.buscarIndicePorCampo(fk.campoId()) != null) {
+                        AdminIndices indicesHijo = new AdminIndices();
+                        indicesHijo.cargar(carpeta, metadataHija, datosHijo);
+                        if (indicesHijo.obtenerArbol(fk.campoId()) != null) {
+                            enUso = indicesHijo.buscarPorLlave(fk.campoId(), valorPk) != null;
+                        }
+                    } else if (datHijo.length() > ArchivoDatos.TAMANIO_ENCABEZADO) {
+                        int posFk = metadataHija.obtenerPosicionCampo(fk.campoId());
+                        ResultadoSecuencial resultado =
+                                datosHijo.buscarExactoSecuencial(
+                                        posFk, valorPk, metadataHija.obtenerCampos());
+                        enUso = !resultado.registros().isEmpty();
+                    }
+
+                    if (enUso) {
                         throw new IllegalStateException(
                                 "No se puede borrar o cambiar "
                                         + valorPk
@@ -974,7 +1010,9 @@ public class Controlador {
                                         + metadataHija.obtenerNombreArchivo());
                     }
                 } catch (ArchivoInvalidoException ex) {
-                    datosHijo.cerrar();
+                    throw new IllegalStateException(
+                            "No se puede verificar integridad referencial: archivo de datos corrupto en "
+                                    + datHijo.getName());
                 }
             }
         }
@@ -988,17 +1026,11 @@ public class Controlador {
 
     public void compactarArchivo()
             throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
-
         exigirArchivoAbierto();
-
         File archivo = obtenerArchivoDat(new File(ruta), metadata);
-
         archivoDatos.compactar(archivo, metadata);
-
         adminIndices.reconstruir(metadata, archivoDatos);
-
         modificado = true;
-
         guardar();
     }
 }

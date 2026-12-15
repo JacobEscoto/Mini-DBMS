@@ -11,6 +11,7 @@ import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
 import com.minidbms.modelo.PoliticaReutilizacion;
 import com.minidbms.modelo.Registro;
+import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -22,7 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-public class ArchivoDatos {
+public class ArchivoDatos implements Closeable {
 
     // Representacion de cada bloque del archivo de datos
     public record MapaBloque(long offset, int tamanio, boolean activo, String label) {}
@@ -420,50 +421,35 @@ public class ArchivoDatos {
 
     public void compactar(File archivo, Metadata metadata)
             throws IOException, ArchivoInvalidoException, RegistroInvalidoException {
-
         verificarAbierto();
-
         File temporal =
                 File.createTempFile(
                         "compactacion-", ".dat", archivo.getAbsoluteFile().getParentFile());
-
         List<Campo> campos = metadata.obtenerCampos();
-
         int activos = 0;
 
         try {
             try (RandomAccessFile nuevo = new RandomAccessFile(temporal, "rw")) {
-
                 nuevo.write(FIRMA);
                 nuevo.writeInt(VERSION_FORMATO);
                 nuevo.writeLong(Hueco.NULO);
-
                 long offset = TAMANIO_ENCABEZADO;
 
                 while (offset < raf.length()) {
-
                     Registro registro = leerEnOffset(offset, campos);
-
                     offset += registro.obtenerLongitudTotal();
-
                     if (registro.esActivo()) {
-
                         int tamanio =
                                 Math.max(
                                         CodificadorRegistro.calcularTamanioMinimo(registro, campos),
                                         Hueco.TAMANIO_MIN_ESTRUCTURA);
-
                         byte[] bytes = CodificadorRegistro.codificar(registro, campos, tamanio);
-
                         nuevo.write(bytes);
-
                         activos++;
                     }
                 }
             }
-
             cerrar();
-
             try {
                 Files.move(
                         temporal.toPath(), archivo.toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -490,6 +476,11 @@ public class ArchivoDatos {
             raf = null;
             availList = null;
         }
+    }
+
+    @Override
+    public void close() throws IOException {
+        cerrar();
     }
 
     public AvailList obtenerAvailList() {

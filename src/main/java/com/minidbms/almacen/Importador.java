@@ -1,5 +1,6 @@
 package com.minidbms.almacen;
 
+import com.minidbms.controlador.Controlador;
 import com.minidbms.excepcion.RegistroInvalidoException;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
@@ -34,7 +35,7 @@ public final class Importador {
     private Importador() {}
 
     public static MetricaImportador cargarCsv(
-            File archivo, ArchivoDatos archivoDatos, Metadata metadata)
+            File archivo, ArchivoDatos archivoDatos, Metadata metadata, Controlador controlador)
             throws RegistroInvalidoException, IOException {
         List<Campo> campos = metadata.obtenerCampos();
         if (campos.isEmpty()) {
@@ -97,7 +98,7 @@ public final class Importador {
     }
 
     public static MetricaImportador cargarJson(
-            File archivo, ArchivoDatos archivoDatos, Metadata metadata)
+            File archivo, ArchivoDatos archivoDatos, Metadata metadata, Controlador controlador)
             throws RegistroInvalidoException, IOException {
         List<Campo> campos = metadata.obtenerCampos();
         if (campos.isEmpty()) {
@@ -150,6 +151,7 @@ public final class Importador {
                 try {
                     List<String> valores = extraerValoresJson(crudoJson, campos);
                     Registro registro = construirRegistro(valores, campos, registrosTotales);
+                    controlador.validarReferencias(registro);
                     archivoDatos.insertar(registro, metadata);
                     insertados++;
                 } catch (RegistroInvalidoException | RuntimeException ex) {
