@@ -5,12 +5,12 @@ Sistema gestor de bases de datos en Java que almacena registros en disco, reutil
 ## Estructura de Proyecto
 - `com.minidbms`: Arranque principal de la aplicación.
 - `com.minidbms.modelo`: Entidades del dominio (`Metadata`, `Campo`, `Registro`, etc.).
-- `com.minidbms.almacen`: Serialización binaria de registros y E/S en disco.
+- `com.minidbms.almacen`: Serialización binaria de metadata, registos e índices y E/S en disco.
 - `com.minidbms.availlist`: Gestión de espacios libres y fusión de huecos contiguos.
 - `com.minidbms.arbolb`: Implementación del Árbol B.
 - `com.minidbms.gui`: Interfaz gráfica en Swing, acciones y utilidades visuales.
 - `com.minidbms.controlador`: Controlador que se comunica entre el GUI y paquetes de modelo y almacen
-- `com.minidbms.utilidad` y `com.minidbms.excepcion`: Validadores y excepciones personalizadas.
+- `com.minidbms.excepcion`: Validadores y excepciones personalizadas.
 
 ## Formato del Archivo de Datos
 
