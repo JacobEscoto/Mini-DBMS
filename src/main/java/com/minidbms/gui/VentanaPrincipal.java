@@ -752,7 +752,11 @@ public class VentanaPrincipal extends JFrame {
             if (metrica.obtenerFilasRechazadas() == 0) {
                 MensajesUI.info(
                         this,
-                        "Se importaron " + metrica.filasProcesadas() + " registros exitosamente");
+                        "Se importaron "
+                                + metrica.filasProcesadas()
+                                + " registros exitosamente en "
+                                + metrica.tiempoMs()
+                                + " ms");
             } else {
                 String errorMsg =
                         "Insertados: "
@@ -1553,8 +1557,14 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
 
+        Campo campo = controlador.obtenerMetadata().buscarCampoPorId(seleccionado.campoId());
+        String toolTip =
+                (campo.obtenerTipo() == TipoCampo.FECHA) ? "Formato de fecha: YYYY-MM-DD" : "";
+
         JTextField txtDesde = new JTextField(rangoInicio, 15);
         JTextField txtHasta = new JTextField(rangoFin, 15);
+        txtDesde.setToolTipText(toolTip);
+        txtHasta.setToolTipText(toolTip);
 
         JPanel panelRango = new JPanel(new GridLayout(2, 2, 8, 8));
         panelRango.add(new JLabel("Valor inicial (" + seleccionado.etiqueta() + "):"));

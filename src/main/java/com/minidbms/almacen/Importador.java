@@ -25,7 +25,10 @@ public final class Importador {
     private static final int MAX_ERRORES = 10;
 
     public record MetricaImportador(
-            int filasProcesadas, int filasTotales, Map<Integer, String> lineasError) {
+            int filasProcesadas,
+            int filasTotales,
+            Map<Integer, String> lineasError,
+            double tiempoMs) {
         public int obtenerFilasRechazadas() {
             return filasTotales - filasProcesadas;
         }
@@ -37,6 +40,7 @@ public final class Importador {
     public static MetricaImportador cargarCsv(
             File archivo, ArchivoDatos archivoDatos, Metadata metadata, Controlador controlador)
             throws RegistroInvalidoException, IOException {
+        long inicio = System.nanoTime();
         List<Campo> campos = metadata.obtenerCampos();
         if (campos.isEmpty()) {
             throw new RegistroInvalidoException(
@@ -94,12 +98,14 @@ public final class Importador {
             }
         }
 
-        return new MetricaImportador(insertados, filasTotales, lineasRechazadas);
+        double tiempoMs = (System.nanoTime() - inicio) / 1_000_000.0;
+        return new MetricaImportador(insertados, filasTotales, lineasRechazadas, tiempoMs);
     }
 
     public static MetricaImportador cargarJson(
             File archivo, ArchivoDatos archivoDatos, Metadata metadata, Controlador controlador)
             throws RegistroInvalidoException, IOException {
+        long inicio = System.nanoTime();
         List<Campo> campos = metadata.obtenerCampos();
         if (campos.isEmpty()) {
             throw new RegistroInvalidoException(
@@ -160,8 +166,8 @@ public final class Importador {
                 }
             }
         }
-
-        return new MetricaImportador(insertados, registrosTotales, lineasRechazadas);
+        double tiempoMs = (System.nanoTime() - inicio) / 1_000_000.0;
+        return new MetricaImportador(insertados, registrosTotales, lineasRechazadas, tiempoMs);
     }
 
     private static List<String> dividirLineaCsv(String lineaCsv) throws RegistroInvalidoException {

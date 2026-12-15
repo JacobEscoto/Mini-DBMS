@@ -578,7 +578,7 @@ public class Controlador {
                 boolean coincide = false;
                 if (val != null) {
                     if (campo.obtenerTipo() == TipoCampo.TEXTO) {
-                        coincide = val.toString().equalsIgnoreCase(criterio);
+                        coincide = val.toString().equals(criterio);
                     } else if (val instanceof Comparable comp && valorTipado != null) {
                         coincide = comp.compareTo(valorTipado) == 0;
                     } else {
@@ -785,21 +785,23 @@ public class Controlador {
     public MetricaOperacion[] compararBusquedaIndiceVsSecuencial(int campoId, String valor)
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
-        Campo campo = metadata.buscarCampoPorId(campoId);
-        if (campo == null) {
-            throw new IllegalArgumentException("El campo no existe");
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalArgumentException("Debe introducir un valor");
         }
         if (!tieneIndice(campoId)) {
             throw new IllegalStateException("El campo seleccionado no tiene índice");
         }
 
-        buscarPorIndice(campoId, valor, 1, Integer.MAX_VALUE);
-        MetricaOperacion metricaIndice = this.ultimaMetrica;
+        int tamanioPagina = 10;
 
-        buscarSecuencialPorCampo(campoId, valor, 1, Integer.MAX_VALUE);
-        MetricaOperacion metricaSecuencial = this.ultimaMetrica;
+        buscarPorIndice(campoId, valor, 1, tamanioPagina);
+        MetricaOperacion metricaIndice = ultimaMetrica;
+        buscarSecuencialPorCampo(campoId, valor, 1, tamanioPagina);
 
-        this.ultimaMetrica = metricaIndice;
+        MetricaOperacion metricaSecuencial = ultimaMetrica;
+        ultimaMetrica = metricaIndice;
+        ultimoCampoIndiceBuscado = campoId;
+
         return new MetricaOperacion[] {metricaIndice, metricaSecuencial};
     }
 
