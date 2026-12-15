@@ -1,11 +1,15 @@
 package com.minidbms.gui.dialogos;
 
+import com.minidbms.arbolb.ArbolB;
+import com.minidbms.arbolb.NodoB;
 import com.minidbms.availlist.Hueco;
 import com.minidbms.controlador.Controlador;
 import com.minidbms.gui.VentanaPrincipal;
 import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
+import java.awt.Font;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JDialog;
 import javax.swing.table.DefaultTableModel;
@@ -34,6 +38,9 @@ public class VisualizacionDialogo extends JDialog {
 
         tablaAvail.setModel(modeloAvail);
         tablaAvail.getTableHeader().setReorderingAllowed(false);
+        txtArbolVisual.setEditable(false);
+        txtArbolVisual.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
+        txtArbolVisual.setFont(new Font("Monospaced", Font.PLAIN, 14));
     }
 
     public void actualizar() {
@@ -60,6 +67,87 @@ public class VisualizacionDialogo extends JDialog {
             MensajesUI.error(
                     padre, "Error al cargar la visualización del Avail List: " + ex.getMessage());
         }
+        actualizarArbol();
+    }
+
+    private void actualizarArbol() {
+        if (!controlador.hayArchivoAbierto()) {
+            lblMetricaArbol.setText("Arbol B: (Sin archivo abierto)");
+            txtArbolVisual.setText("");
+            return;
+        }
+
+        int campoId = controlador.obtenerUltimoCampoIndiceBuscado();
+        ArbolB arbol = (campoId != -1) ? controlador.obtenerArbolPorCampo(campoId) : null;
+        if (arbol == null) {
+            campoId = controlador.obtenerMetadata().obtenerLlavePrimariaId();
+            arbol = controlador.obtenerArbolPrimario();
+        }
+
+        if (arbol == null) {
+            lblMetricaArbol.setText("Arbol B: (No hay índice disponible)");
+            txtArbolVisual.setText("Defina una llave primaria o índice para generar el Árbol B.");
+            return;
+        }
+
+        String nombreCampo =
+                controlador.obtenerMetadata().buscarCampoPorId(campoId).obtenerNombre();
+
+        if (arbol.obtenerRaiz() == null) {
+            lblMetricaArbol.setText(
+                    "Arbol B ["
+                            + nombreCampo
+                            + "]: (Grado: "
+                            + arbol.obtenerGrado()
+                            + " | Llaves: 0)");
+            txtArbolVisual.setText("El árbol está vacío.");
+            return;
+        }
+
+        int totalClaves = arbol.obtenerTodasLasClaves().size();
+        lblMetricaArbol.setText(
+                "Arbol B ["
+                        + nombreCampo
+                        + "]: (Grado: "
+                        + arbol.obtenerGrado()
+                        + " | Llaves: "
+                        + totalClaves
+                        + ")");
+
+        txtArbolVisual.setText(escribirPorNiveles(arbol.obtenerRaiz()));
+        txtArbolVisual.setCaretPosition(0);
+    }
+
+    private String escribirPorNiveles(NodoB raiz) {
+        String str = "";
+        List<NodoB> nivelActual = new ArrayList<>();
+        nivelActual.add(raiz);
+        int nivel = 0;
+
+        while (!nivelActual.isEmpty()) {
+            str += "Nivel " + nivel + ": ";
+            List<NodoB> siguienteNivel = new ArrayList<>();
+
+            for (int i = 0; i < nivelActual.size(); i++) {
+                NodoB nodo = nivelActual.get(i);
+                str += nodo.toString() + " ";
+
+                if (!nodo.esHoja()) {
+                    for (int j = 0; j <= nodo.obtenerCantidadLlaves(); j++) {
+                        NodoB hijo = nodo.obtenerHijos()[j];
+                        if (hijo != null) {
+                            siguienteNivel.add(hijo);
+                        }
+                    }
+                }
+            }
+
+            str += "\n";
+            nivelActual = siguienteNivel;
+            nivel++;
+        }
+
+        return str;
     }
 
     /**
@@ -70,9 +158,13 @@ public class VisualizacionDialogo extends JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        panelPadre = new javax.swing.JPanel();
         tabsInspeccion = new javax.swing.JTabbedPane();
         panelMetricasYComparacion = new javax.swing.JPanel();
         panelArbolVisualizador = new javax.swing.JPanel();
+        scrollArbolVisual = new javax.swing.JScrollPane();
+        txtArbolVisual = new javax.swing.JTextArea();
+        lblMetricaArbol = new javax.swing.JLabel();
         panelAvailVisualizador = new javax.swing.JPanel();
         panelDatosAvail = new javax.swing.JPanel();
         lblInicioAvail = new javax.swing.JLabel();
@@ -84,43 +176,46 @@ public class VisualizacionDialogo extends JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setBackground(PaletaColores.FONDO_PRIMARIO.color());
 
+        panelPadre.setLayout(new java.awt.BorderLayout());
+
         tabsInspeccion.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
         tabsInspeccion.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         tabsInspeccion.setTabPlacement(javax.swing.JTabbedPane.LEFT);
         tabsInspeccion.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
 
-        javax.swing.GroupLayout panelMetricasYComparacionLayout =
-                new javax.swing.GroupLayout(panelMetricasYComparacion);
+        javax.swing.GroupLayout panelMetricasYComparacionLayout = new javax.swing.GroupLayout(panelMetricasYComparacion);
         panelMetricasYComparacion.setLayout(panelMetricasYComparacionLayout);
         panelMetricasYComparacionLayout.setHorizontalGroup(
-                panelMetricasYComparacionLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGap(0, 831, Short.MAX_VALUE));
+            panelMetricasYComparacionLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 778, Short.MAX_VALUE)
+        );
         panelMetricasYComparacionLayout.setVerticalGroup(
-                panelMetricasYComparacionLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGap(0, 423, Short.MAX_VALUE));
+            panelMetricasYComparacionLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 459, Short.MAX_VALUE)
+        );
 
         tabsInspeccion.addTab("Métricas y Comparación", panelMetricasYComparacion);
 
-        javax.swing.GroupLayout panelArbolVisualizadorLayout =
-                new javax.swing.GroupLayout(panelArbolVisualizador);
-        panelArbolVisualizador.setLayout(panelArbolVisualizadorLayout);
-        panelArbolVisualizadorLayout.setHorizontalGroup(
-                panelArbolVisualizadorLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGap(0, 831, Short.MAX_VALUE));
-        panelArbolVisualizadorLayout.setVerticalGroup(
-                panelArbolVisualizadorLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGap(0, 423, Short.MAX_VALUE));
+        panelArbolVisualizador.setOpaque(false);
+        panelArbolVisualizador.setLayout(new java.awt.BorderLayout());
+
+        txtArbolVisual.setColumns(20);
+        txtArbolVisual.setRows(5);
+        txtArbolVisual.setWrapStyleWord(true);
+        scrollArbolVisual.setViewportView(txtArbolVisual);
+
+        panelArbolVisualizador.add(scrollArbolVisual, java.awt.BorderLayout.CENTER);
+
+        lblMetricaArbol.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
+        lblMetricaArbol.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        lblMetricaArbol.setText("Arbol B: (Grado: | Llaves: )");
+        lblMetricaArbol.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        panelArbolVisualizador.add(lblMetricaArbol, java.awt.BorderLayout.PAGE_START);
 
         tabsInspeccion.addTab("Visualizar Árbol B", panelArbolVisualizador);
 
         panelAvailVisualizador.setBackground(PaletaColores.FONDO_PESTANIAS.color());
-        panelAvailVisualizador.setBorder(
-                javax.swing.BorderFactory.createMatteBorder(
-                        0, 1, 0, 0, PaletaColores.BORDE_SUTIL.color()));
+        panelAvailVisualizador.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 1, 0, 0, PaletaColores.BORDE_SUTIL.color()));
         panelAvailVisualizador.setLayout(new java.awt.BorderLayout());
 
         panelDatosAvail.setOpaque(false);
@@ -141,50 +236,57 @@ public class VisualizacionDialogo extends JDialog {
 
         panelAvailVisualizador.add(panelDatosAvail, java.awt.BorderLayout.PAGE_START);
 
-        tablaAvail.setModel(
-                new javax.swing.table.DefaultTableModel(
-                        new Object[][] {
-                            {null, null, null, null},
-                            {null, null, null, null},
-                            {null, null, null, null},
-                            {null, null, null, null}
-                        },
-                        new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
+        tablaAvail.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
         scrollAvail.setViewportView(tablaAvail);
 
         panelAvailVisualizador.add(scrollAvail, java.awt.BorderLayout.CENTER);
 
         tabsInspeccion.addTab("Visualizar Avail List", panelAvailVisualizador);
 
-        javax.swing.GroupLayout panelMapaArchivoLayout =
-                new javax.swing.GroupLayout(panelMapaArchivo);
+        javax.swing.GroupLayout panelMapaArchivoLayout = new javax.swing.GroupLayout(panelMapaArchivo);
         panelMapaArchivo.setLayout(panelMapaArchivoLayout);
         panelMapaArchivoLayout.setHorizontalGroup(
-                panelMapaArchivoLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGap(0, 831, Short.MAX_VALUE));
+            panelMapaArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 778, Short.MAX_VALUE)
+        );
         panelMapaArchivoLayout.setVerticalGroup(
-                panelMapaArchivoLayout
-                        .createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGap(0, 423, Short.MAX_VALUE));
+            panelMapaArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 459, Short.MAX_VALUE)
+        );
 
         tabsInspeccion.addTab("Mapa del Archivo", panelMapaArchivo);
 
-        getContentPane().add(tabsInspeccion, java.awt.BorderLayout.CENTER);
+        panelPadre.add(tabsInspeccion, java.awt.BorderLayout.CENTER);
+
+        getContentPane().add(panelPadre, java.awt.BorderLayout.PAGE_START);
 
         pack();
-    } // </editor-fold>//GEN-END:initComponents
+    }// </editor-fold>//GEN-END:initComponents
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JLabel lblHuecosLibres;
     private javax.swing.JLabel lblInicioAvail;
+    private javax.swing.JLabel lblMetricaArbol;
     private javax.swing.JPanel panelArbolVisualizador;
     private javax.swing.JPanel panelAvailVisualizador;
     private javax.swing.JPanel panelDatosAvail;
     private javax.swing.JPanel panelMapaArchivo;
     private javax.swing.JPanel panelMetricasYComparacion;
+    private javax.swing.JPanel panelPadre;
+    private javax.swing.JScrollPane scrollArbolVisual;
     private javax.swing.JScrollPane scrollAvail;
     private javax.swing.JTable tablaAvail;
     private javax.swing.JTabbedPane tabsInspeccion;
+    private javax.swing.JTextArea txtArbolVisual;
     // End of variables declaration//GEN-END:variables
 }
