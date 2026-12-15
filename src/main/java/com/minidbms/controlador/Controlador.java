@@ -20,6 +20,7 @@ import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.DefinicionIndice;
 import com.minidbms.modelo.LlaveForanea;
 import com.minidbms.modelo.Metadata;
+import com.minidbms.modelo.PoliticaReutilizacion;
 import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import java.io.File;
@@ -51,6 +52,11 @@ public class Controlador {
 
     // Gestión del archivo
     public void crearArchivo(String nombre) throws IOException, ArchivoInvalidoException {
+        crearArchivo(nombre, PoliticaReutilizacion.FIRST_FIT);
+    }
+
+    public void crearArchivo(String nombre, PoliticaReutilizacion politica)
+            throws IOException, ArchivoInvalidoException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
@@ -72,6 +78,9 @@ public class Controlador {
                 nombreArchivo.substring(0, nombreArchivo.length() - EXT_METADATA.length());
 
         Metadata metadata = new Metadata(nombreTabla, 1);
+        if (politica != null) {
+            metadata.establecerPoliticaReutilizacion(politica);
+        }
 
         if (!archivoMeta.createNewFile()) {
             throw new IllegalStateException(
@@ -130,6 +139,12 @@ public class Controlador {
     public File obtenerCarpetaActual() {
         exigirArchivoAbierto();
         return new File(ruta).getParentFile();
+    }
+
+    public void cambiarPoliticaReutilizacion(PoliticaReutilizacion nuevaPolitica) {
+        exigirArchivoAbierto();
+        metadata.establecerPoliticaReutilizacion(nuevaPolitica);
+        modificado = true;
     }
 
     // Operaciones de campo
@@ -477,13 +492,14 @@ public class Controlador {
         }
 
         long inicioNano = System.nanoTime();
-        List<Clave> claves = adminIndices.buscarRango(campoId, inicio, fin);
+        int saltar = Math.max(0, (numPagina - 1) * tamPagina);
+        List<Clave> claves =
+                adminIndices.buscarRangoPaginado(campoId, inicio, fin, saltar, tamPagina);
+        int totalCoincidencias = arbol.obtenerTotalCoincidenciasUltimaBusqueda();
         int nodos = arbol.obtenerNodosVisitadosEnUltimaBusqueda();
 
-        int desde = Math.min((numPagina - 1) * tamPagina, claves.size());
-        int hasta = Math.min(desde + tamPagina, claves.size());
         List<Registro> pagina = new ArrayList<>();
-        for (int i = desde; i < hasta; i++) {
+        for (int i = 0; i < claves.size(); i++) {
             pagina.add(archivoDatos.leerEnOffset(claves.get(i).offset(), metadata.obtenerCampos()));
         }
         double tiempoMs = (System.nanoTime() - inicioNano) / 1_000_000.0;
@@ -493,8 +509,8 @@ public class Controlador {
                         pagina.size(),
                         nodos,
                         tiempoMs,
-                        claves.size());
-        return new PaginaRegistros(pagina, claves.size());
+                        totalCoincidencias);
+        return new PaginaRegistros(pagina, totalCoincidencias);
     }
 
     public PaginaRegistros buscarSecuencialPorCampo(
@@ -687,11 +703,12 @@ public class Controlador {
                 pagina.add(archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos()));
             }
         } else {
-            List<Clave> claves = adminIndices.buscarRango(campoId, valorBuscado, valorBuscado);
-            totalCoincidencias = claves.size();
-            int desde = Math.min(Math.max(0, (numPagina - 1) * tamPagina), totalCoincidencias);
-            int hasta = Math.min(desde + tamPagina, totalCoincidencias);
-            for (int i = desde; i < hasta; i++) {
+            int saltar = Math.max(0, (numPagina - 1) * tamPagina);
+            List<Clave> claves =
+                    adminIndices.buscarRangoPaginado(
+                            campoId, valorBuscado, valorBuscado, saltar, tamPagina);
+            totalCoincidencias = arbol.obtenerTotalCoincidenciasUltimaBusqueda();
+            for (int i = 0; i < claves.size(); i++) {
                 pagina.add(
                         archivoDatos.leerEnOffset(
                                 claves.get(i).offset(), metadata.obtenerCampos()));

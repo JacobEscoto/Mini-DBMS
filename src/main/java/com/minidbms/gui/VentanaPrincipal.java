@@ -1,7 +1,7 @@
 package com.minidbms.gui;
 
 import com.minidbms.almacen.ArchivoDatos.PaginaRegistros;
-import com.minidbms.almacen.Importador.MetricaImportador;
+import com.minidbms.almacen.Importador;
 import com.minidbms.controlador.Controlador;
 import com.minidbms.excepcion.ArchivoInvalidoException;
 import com.minidbms.excepcion.CampoInexistenteException;
@@ -15,6 +15,7 @@ import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.Metadata;
+import com.minidbms.modelo.PoliticaReutilizacion;
 import com.minidbms.modelo.Registro;
 import com.minidbms.modelo.TipoCampo;
 import java.awt.Cursor;
@@ -194,20 +195,25 @@ public class VentanaPrincipal extends JFrame {
         panelExtraOperacionesRegistro = new javax.swing.JPanel();
         btnMetricas = new javax.swing.JButton();
         btnCruzarArchivos = new javax.swing.JButton();
-        btnImportarRegistros = new javax.swing.JButton();
         menubar = new javax.swing.JMenuBar();
         menuArchivo = new javax.swing.JMenu();
         crearArchivoMItem = new javax.swing.JMenuItem();
         abrirArchivoMItem = new javax.swing.JMenuItem();
         guardarArchivoMItem = new javax.swing.JMenuItem();
-        jMenuItem1 = new javax.swing.JMenuItem();
+        compactarArchivoMItem = new javax.swing.JMenuItem();
         cerrarArchivoMItem = new javax.swing.JMenuItem();
         sepMenuArchivos = new javax.swing.JPopupMenu.Separator();
         salirMItem = new javax.swing.JMenuItem();
         menuHerramientas = new javax.swing.JMenu();
-        menuExportacion = new javax.swing.JMenu();
+        menuImportExport = new javax.swing.JMenu();
+        menuImportar = new javax.swing.JMenu();
+        importarMItem = new javax.swing.JMenuItem();
+        sep1 = new javax.swing.JPopupMenu.Separator();
+        menuExportar = new javax.swing.JMenu();
         exportarJsonMItem = new javax.swing.JMenuItem();
         exportarExcelMItem = new javax.swing.JMenuItem();
+        sepMenuHerramientas = new javax.swing.JPopupMenu.Separator();
+        politicaMItem = new javax.swing.JMenuItem();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("Mini DBMS");
@@ -618,17 +624,6 @@ public class VentanaPrincipal extends JFrame {
         btnCruzarArchivos.addActionListener(this::btnCruzarArchivosActionPerformed);
         panelExtraOperacionesRegistro.add(btnCruzarArchivos);
 
-        btnImportarRegistros.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
-        btnImportarRegistros.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
-        btnImportarRegistros.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        btnImportarRegistros.setText("Cargar Archivo CSV / JSON");
-        btnImportarRegistros.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
-        btnImportarRegistros.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        btnImportarRegistros.setMaximumSize(new java.awt.Dimension(200, 27));
-        btnImportarRegistros.setPreferredSize(new java.awt.Dimension(200, 25));
-        btnImportarRegistros.addActionListener(this::btnImportarRegistrosActionPerformed);
-        panelExtraOperacionesRegistro.add(btnImportarRegistros);
-
         panelPaginacionRegistros.add(panelExtraOperacionesRegistro, java.awt.BorderLayout.EAST);
 
         panelRegistros.add(panelPaginacionRegistros, java.awt.BorderLayout.PAGE_END);
@@ -664,12 +659,12 @@ public class VentanaPrincipal extends JFrame {
         guardarArchivoMItem.addActionListener(this::guardarArchivoMItemActionPerformed);
         menuArchivo.add(guardarArchivoMItem);
 
-        jMenuItem1.setAccelerator(
+        compactarArchivoMItem.setAccelerator(
                 javax.swing.KeyStroke.getKeyStroke(
                         java.awt.event.KeyEvent.VK_K, java.awt.event.InputEvent.CTRL_DOWN_MASK));
-        jMenuItem1.setText("Compactar Archivo");
-        jMenuItem1.addActionListener(this::jMenuItem1ActionPerformed);
-        menuArchivo.add(jMenuItem1);
+        compactarArchivoMItem.setText("Compactar Archivo");
+        compactarArchivoMItem.addActionListener(this::compactarArchivoMItemActionPerformed);
+        menuArchivo.add(compactarArchivoMItem);
 
         cerrarArchivoMItem.setAccelerator(
                 javax.swing.KeyStroke.getKeyStroke(
@@ -692,17 +687,35 @@ public class VentanaPrincipal extends JFrame {
 
         menuHerramientas.setText("Herramientas");
 
-        menuExportacion.setText("Exportar");
+        menuImportExport.setText("Importar / Exportar");
+
+        menuImportar.setText("Importar");
+
+        importarMItem.setText("Cargar Archivo CSV / JSON");
+        importarMItem.addActionListener(this::importarMItemActionPerformed);
+        menuImportar.add(importarMItem);
+
+        menuImportExport.add(menuImportar);
+        menuImportExport.add(sep1);
+
+        menuExportar.setText("Exportar");
 
         exportarJsonMItem.setText("Exportar a JSON");
         exportarJsonMItem.addActionListener(this::exportarJsonMItemActionPerformed);
-        menuExportacion.add(exportarJsonMItem);
+        menuExportar.add(exportarJsonMItem);
 
         exportarExcelMItem.setText("Exportar a Excel");
         exportarExcelMItem.addActionListener(this::exportarExcelMItemActionPerformed);
-        menuExportacion.add(exportarExcelMItem);
+        menuExportar.add(exportarExcelMItem);
 
-        menuHerramientas.add(menuExportacion);
+        menuImportExport.add(menuExportar);
+
+        menuHerramientas.add(menuImportExport);
+        menuHerramientas.add(sepMenuHerramientas);
+
+        politicaMItem.setText("Politica de Reutilización");
+        politicaMItem.addActionListener(this::politicaMItemActionPerformed);
+        menuHerramientas.add(politicaMItem);
 
         menubar.add(menuHerramientas);
 
@@ -711,8 +724,70 @@ public class VentanaPrincipal extends JFrame {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void jMenuItem1ActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_jMenuItem1ActionPerformed
+    private void importarMItemActionPerformed(ActionEvent evt) {
+        if (!controlador.hayArchivoAbierto()) {
+            MensajesUI.error(this, "Debe estar abierto un archivo antes de cargar archivos de prueba");
+            return;
+        }
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Importar registros desde CSV/JSON");
+        selector.setFileFilter(
+                new FileNameExtensionFilter("Archivos CSV y JSON (*.csv, *.json)", "csv", "json"));
+        selector.setAcceptAllFileFilterUsed(false);
+
+        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File archivo = selector.getSelectedFile();
+
+        Cursor cursorPrev = getCursor();
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            Importador.MetricaImportador metrica = controlador.importarRegistros(archivo);
+            actualizarEstadoPestanias();
+            actualizarEstructuraRegistros();
+            actualizarTituloApp();
+            if (metrica.obtenerFilasRechazadas() == 0) {
+                MensajesUI.info(
+                        this,
+                        "Se importaron " + metrica.filasProcesadas() + " registros exitosamente");
+            } else {
+                String errorMsg =
+                        "Insertados: "
+                                + metrica.filasProcesadas()
+                                + " de "
+                                + metrica.filasTotales();
+                errorMsg += " | Rechazados: " + metrica.obtenerFilasRechazadas();
+                errorMsg += "\n\nErrores:\n";
+
+                for (Map.Entry<Integer, String> error : metrica.lineasError().entrySet()) {
+                    errorMsg += "- Linea " + error.getKey() + ": " + error.getValue() + "\n";
+                }
+
+                if (metrica.filasProcesadas() > 0) {
+                    MensajesUI.advertencia(this, errorMsg);
+                } else {
+                    MensajesUI.error(this, errorMsg);
+                }
+            }
+            actualizarVisualizador();
+        } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
+            MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
+        } finally {
+            setCursor(cursorPrev);
+        }
+    }
+
+    private void politicaMItemActionPerformed(ActionEvent evt) {
+        if (!controlador.hayArchivoAbierto()) {
+            MensajesUI.error(this, "No hay un archivo abierto");
+            return;
+        }
+        cambiarPoliticaArchivo();
+    }
+
+    private void compactarArchivoMItemActionPerformed(ActionEvent evt) {
         if (!controlador.hayArchivoAbierto()) {
             MensajesUI.error(this, "No hay un archivo abierto");
             return;
@@ -754,8 +829,10 @@ public class VentanaPrincipal extends JFrame {
 
             MensajesUI.info(
                     this,
-                    "Compactación finalizada\n\n"
-                            + "Tamaño anterior: "
+                    """
+                    Compactación finalizada
+
+                    Tamaño anterior: """
                             + tamanioAntes
                             + " bytes\n"
                             + "Tamaño actual: "
@@ -779,14 +856,6 @@ public class VentanaPrincipal extends JFrame {
 
         } catch (ArchivoInvalidoException | RegistroInvalidoException | IOException ex) {
             MensajesUI.error(this, "Error al compactar: " + ex.getMessage());
-        }
-    } // GEN-LAST:event_jMenuItem1ActionPerformed
-
-    // Record para los items del combobox de busqueda
-    private record OpcionCampoBusqueda(int campoId, boolean indexado, String etiqueta) {
-        @Override
-        public String toString() {
-            return etiqueta;
         }
     }
 
@@ -1059,57 +1128,6 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    private void btnImportarRegistrosActionPerformed(ActionEvent evt) {
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Importar registros desde CSV/JSON");
-        selector.setFileFilter(
-                new FileNameExtensionFilter("Archivos CSV y JSON (*.csv, *.json)", "csv", "json"));
-        selector.setAcceptAllFileFilterUsed(false);
-
-        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-
-        File archivo = selector.getSelectedFile();
-
-        Cursor cursorPrev = getCursor();
-        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        try {
-            MetricaImportador metrica = controlador.importarRegistros(archivo);
-            actualizarEstadoPestanias();
-            actualizarEstructuraRegistros();
-            actualizarTituloApp();
-            if (metrica.obtenerFilasRechazadas() == 0) {
-                MensajesUI.info(
-                        this,
-                        "Se importaron " + metrica.filasProcesadas() + " registros exitosamente");
-            } else {
-                String errorMsg =
-                        "Insertados: "
-                                + metrica.filasProcesadas()
-                                + " de "
-                                + metrica.filasTotales();
-                errorMsg += " | Rechazados: " + metrica.obtenerFilasRechazadas();
-                errorMsg += "\n\nErrores:\n";
-
-                for (Map.Entry<Integer, String> error : metrica.lineasError().entrySet()) {
-                    errorMsg += "- Linea " + error.getKey() + ": " + error.getValue() + "\n";
-                }
-
-                if (metrica.filasProcesadas() > 0) {
-                    MensajesUI.advertencia(this, errorMsg);
-                } else {
-                    MensajesUI.error(this, errorMsg);
-                }
-            }
-            actualizarVisualizador();
-        } catch (IOException | RegistroInvalidoException | IllegalArgumentException ex) {
-            MensajesUI.error(this, "Error al cargar el archivo: " + ex.getMessage());
-        } finally {
-            setCursor(cursorPrev);
-        }
-    }
-
     private void btnCruzarArchivosActionPerformed(ActionEvent evt) {
         if (!controlador.hayArchivoAbierto()) {
             MensajesUI.error(this, "No hay un archivo abierto");
@@ -1228,7 +1246,12 @@ public class VentanaPrincipal extends JFrame {
 
         try {
             validarNombreArchivo(nombreTabla);
-            controlador.crearArchivo(archivo.getAbsolutePath());
+            PoliticaReutilizacion politica =
+                    solicitarPoliticaReutilizacion(PoliticaReutilizacion.FIRST_FIT);
+            if (politica == null) {
+                return;
+            }
+            controlador.crearArchivo(archivo.getAbsolutePath(), politica);
             busquedaActiva = false;
             paginaActual = 1;
             panelPortada.setVisible(false);
@@ -1315,6 +1338,34 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
+    private PoliticaReutilizacion solicitarPoliticaReutilizacion(PoliticaReutilizacion actual) {
+        PoliticaReutilizacion[] opciones = PoliticaReutilizacion.values();
+        Object seleccion =
+                JOptionPane.showInputDialog(
+                        this,
+                        "Seleccione la politica de reutilizacion (Avail list):",
+                        "Politica de Reutilizacion",
+                        JOptionPane.QUESTION_MESSAGE,
+                        null,
+                        opciones,
+                        actual != null ? actual : PoliticaReutilizacion.FIRST_FIT);
+        return (PoliticaReutilizacion) seleccion;
+    }
+
+    private void cambiarPoliticaArchivo() {
+        if (!controlador.hayArchivoAbierto()) {
+            return;
+        }
+        PoliticaReutilizacion actual = controlador.obtenerMetadata().obtenerPoliticaReutilizacion();
+        PoliticaReutilizacion nueva = solicitarPoliticaReutilizacion(actual);
+        if (nueva == null || nueva == actual) {
+            return;
+        }
+        controlador.cambiarPoliticaReutilizacion(nueva);
+        actualizarVisualizador();
+        MensajesUI.info(this, "Política de reutilización actualizada a " + nueva);
+    }
+
     private void salir() {
         if (!confirmarModificaciones()) {
             return;
@@ -1368,7 +1419,7 @@ public class VentanaPrincipal extends JFrame {
         return campo;
     }
 
-    public void actualizarEstadoPestanias() {
+    public final void actualizarEstadoPestanias() {
         int indexRegistros = panelPestanias.indexOfTab("Registros");
         int indexCampos = panelPestanias.indexOfTab("Campos");
 
@@ -1649,6 +1700,16 @@ public class VentanaPrincipal extends JFrame {
         return controlador;
     }
 
+    // Extras
+
+    // Record para los items del combobox de busqueda
+    private record OpcionCampoBusqueda(int campoId, boolean indexado, String etiqueta) {
+        @Override
+        public String toString() {
+            return etiqueta;
+        }
+    }
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JMenuItem abrirArchivoMItem;
     private javax.swing.JPanel accionesCampoPanel;
@@ -1658,7 +1719,6 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton btnBorrarRegistro;
     private javax.swing.JButton btnBuscarRegistro;
     private javax.swing.JButton btnCruzarArchivos;
-    private javax.swing.JButton btnImportarRegistros;
     private javax.swing.JButton btnInsertarRegistro;
     private javax.swing.JButton btnLimpiarBusqueda;
     private javax.swing.JButton btnMetricas;
@@ -1670,11 +1730,12 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JButton btnVerIndices;
     private javax.swing.JMenuItem cerrarArchivoMItem;
     private javax.swing.JComboBox<OpcionCampoBusqueda> comboCampoBusqueda;
+    private javax.swing.JMenuItem compactarArchivoMItem;
     private javax.swing.JMenuItem crearArchivoMItem;
     private javax.swing.JMenuItem exportarExcelMItem;
     private javax.swing.JMenuItem exportarJsonMItem;
     private javax.swing.JMenuItem guardarArchivoMItem;
-    private javax.swing.JMenuItem jMenuItem1;
+    private javax.swing.JMenuItem importarMItem;
     private javax.swing.JLabel lblBienvenida;
     private javax.swing.JLabel lblBienvenida1;
     private javax.swing.JLabel lblBuscarRegistro;
@@ -1683,8 +1744,10 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JLabel lblPaginacion;
     private javax.swing.JLabel lblPortadaIcono;
     private javax.swing.JMenu menuArchivo;
-    private javax.swing.JMenu menuExportacion;
+    private javax.swing.JMenu menuExportar;
     private javax.swing.JMenu menuHerramientas;
+    private javax.swing.JMenu menuImportExport;
+    private javax.swing.JMenu menuImportar;
     private javax.swing.JMenuBar menubar;
     private javax.swing.JPanel panelAccionesPortada;
     private javax.swing.JPanel panelAccionesRegistro;
@@ -1706,11 +1769,14 @@ public class VentanaPrincipal extends JFrame {
     private javax.swing.JPanel panelPortadaBotones;
     private javax.swing.JPanel panelRegistros;
     private javax.swing.JPanel panelWrapperBorrar;
+    private javax.swing.JMenuItem politicaMItem;
     private javax.swing.JRadioButton radioExacta;
     private javax.swing.JRadioButton radioPorRango;
     private javax.swing.JScrollPane registrosTablaScroll;
     private javax.swing.JMenuItem salirMItem;
+    private javax.swing.JPopupMenu.Separator sep1;
     private javax.swing.JPopupMenu.Separator sepMenuArchivos;
+    private javax.swing.JPopupMenu.Separator sepMenuHerramientas;
     private javax.swing.JTable tablaCampos;
     private javax.swing.JScrollPane tablaCamposScrollPane;
     private javax.swing.JTable tablaRegistros;
