@@ -49,15 +49,14 @@ public class Controlador {
     private static final String EXT_METADATA = ".mdbd";
 
     // Gestión del archivo
-
     public void crearArchivo(String nombre) throws IOException, ArchivoInvalidoException {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("Se necesita un nombre válido para el archivo");
         }
         String rutaArchivo = nombre.trim();
         if (rutaArchivo.toLowerCase().endsWith(EXT_METADATA)) {
-            rutaArchivo =
-                    rutaArchivo.substring(0, rutaArchivo.length() - EXT_METADATA.length()).trim();
+            rutaArchivo
+                    = rutaArchivo.substring(0, rutaArchivo.length() - EXT_METADATA.length()).trim();
         }
         if (rutaArchivo.isEmpty()) {
             throw new IllegalStateException(
@@ -68,8 +67,8 @@ public class Controlador {
         }
         File archivoMeta = new File(rutaArchivo + EXT_METADATA);
         String nombreArchivo = archivoMeta.getName();
-        String nombreTabla =
-                nombreArchivo.substring(0, nombreArchivo.length() - EXT_METADATA.length());
+        String nombreTabla
+                = nombreArchivo.substring(0, nombreArchivo.length() - EXT_METADATA.length());
 
         Metadata metadata = new Metadata(nombreTabla, 1);
 
@@ -133,7 +132,6 @@ public class Controlador {
     }
 
     // Operaciones de campo
-
     public Campo crearCampo(
             String nombre,
             TipoCampo tipo,
@@ -146,8 +144,8 @@ public class Controlador {
         exigirArchivoAbierto();
         exigirSinRegistrosActivos("No se puede agregar mas campos porque ya existen ");
         boolean teniaIndicePkPrevio = metadata.obtenerLlavePrimariaId() != -1;
-        Campo campoNuevo =
-                metadata.agregarCampo(
+        Campo campoNuevo
+                = metadata.agregarCampo(
                         nombre, tipo, longitudMax, obligatorio, valorPredeterminado, llavePrimaria);
         try {
             if (archivoRefFk != null) {
@@ -222,7 +220,6 @@ public class Controlador {
     }
 
     // Operaciones de llave foránea
-
     public String obtenerLlaveForaneaCampo(int campoId) {
         exigirArchivoAbierto();
         return metadata.obtenerTextoLlaveForanea(campoId);
@@ -247,8 +244,8 @@ public class Controlador {
         if (!archivoActual.getParentFile().equals(archivoRefAbs.getParentFile())) {
             throw new IllegalArgumentException(
                     "El archivo referenciado debe estar en la misma carpeta que "
-                            + metadata.obtenerNombreArchivo()
-                            + ".mdbd");
+                    + metadata.obtenerNombreArchivo()
+                    + ".mdbd");
         }
 
         Campo campoLocal = metadata.buscarCampoPorId(campoId);
@@ -265,30 +262,30 @@ public class Controlador {
         if (pkRefId == -1) {
             throw new IllegalStateException(
                     "El archivo "
-                            + metadataRef.obtenerNombreArchivo()
-                            + "no tiene llave primaria definida");
+                    + metadataRef.obtenerNombreArchivo()
+                    + "no tiene llave primaria definida");
         }
 
         Campo campoPkRef = metadataRef.buscarCampoPorId(pkRefId);
         if (campoLocal.obtenerTipo() != campoPkRef.obtenerTipo()) {
             throw new IllegalArgumentException(
                     "El tipo  de campo "
-                            + campoLocal.obtenerTipo()
-                            + "tiene que coincidir con la llave primaria de "
-                            + metadataRef.obtenerNombreArchivo()
-                            + ": "
-                            + campoPkRef.obtenerTipo());
+                    + campoLocal.obtenerTipo()
+                    + "tiene que coincidir con la llave primaria de "
+                    + metadataRef.obtenerNombreArchivo()
+                    + ": "
+                    + campoPkRef.obtenerTipo());
         }
 
         if (campoLocal.obtenerTipo() == TipoCampo.TEXTO
                 && campoLocal.obtenerLongitudMaxima() != campoPkRef.obtenerLongitudMaxima()) {
             throw new IllegalArgumentException(
                     "La longitud del campo es de "
-                            + campoLocal.obtenerLongitudMaxima()
-                            + ", pero no coincide con la llave primaria de "
-                            + metadataRef.obtenerNombreArchivo()
-                            + ": "
-                            + campoPkRef.obtenerLongitudMaxima());
+                    + campoLocal.obtenerLongitudMaxima()
+                    + ", pero no coincide con la llave primaria de "
+                    + metadataRef.obtenerNombreArchivo()
+                    + ": "
+                    + campoPkRef.obtenerLongitudMaxima());
         }
 
         metadata.eliminarLlaveForanea(campoId);
@@ -321,7 +318,6 @@ public class Controlador {
     }
 
     // Operaciones de registros
-
     public List<Registro> obtenerPaginaRegistros(int numPagina, int tamanioPagina)
             throws IOException {
         exigirArchivoAbierto();
@@ -364,12 +360,12 @@ public class Controlador {
             throws IOException {
         exigirArchivoAbierto();
         long inicioNanoS = System.nanoTime();
-        PaginaRegistros resultado =
-                archivoDatos.busquedaSecuencialPaginada(
+        PaginaRegistros resultado
+                = archivoDatos.busquedaSecuencialPaginada(
                         criterio, coincideExacto, numPagina, tamPagina, metadata.obtenerCampos());
         double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
-        ultimaMetrica =
-                new MetricaOperacion(
+        ultimaMetrica
+                = new MetricaOperacion(
                         "Búsqueda secuencial",
                         metadata.obtenerRegistrosActivos(),
                         0,
@@ -388,8 +384,8 @@ public class Controlador {
         Campo campoPk = metadata.buscarCampoPorId(pkId);
         Object valorLlave;
         try {
-            valorLlave =
-                    CodificadorRegistro.convertirDesdeTexto(
+            valorLlave
+                    = CodificadorRegistro.convertirDesdeTexto(
                             campoPk.obtenerTipo(), textoLlave.trim());
         } catch (RuntimeException ex) {
             throw new RegistroInvalidoException("Llave no válida para " + campoPk.obtenerTipo());
@@ -399,13 +395,13 @@ public class Controlador {
         Clave clave = adminIndices.buscarPorLlave(pkId, valorLlave);
         ArbolB arbol = obtenerArbolPrimario();
         int nodos = arbol != null ? arbol.obtenerNodosVisitadosEnUltimaBusqueda() : 0;
-        Registro encontrado =
-                clave == null
+        Registro encontrado
+                = clave == null
                         ? null
                         : archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos());
         double tiempoMs = (System.nanoTime() - inicioNanoS) / 1_000_000.0;
-        ultimaMetrica =
-                new MetricaOperacion(
+        ultimaMetrica
+                = new MetricaOperacion(
                         "Búsqueda de Llave Primaria en Árbol B",
                         encontrado != null ? 1 : 0,
                         nodos,
@@ -465,8 +461,8 @@ public class Controlador {
             pagina.add(archivoDatos.leerEnOffset(claves.get(i).offset(), metadata.obtenerCampos()));
         }
         double tiempoMs = (System.nanoTime() - inicioNano) / 1_000_000.0;
-        ultimaMetrica =
-                new MetricaOperacion(
+        ultimaMetrica
+                = new MetricaOperacion(
                         "Búsqueda por Rango en Indice (" + campo.obtenerNombre() + ")",
                         pagina.size(),
                         nodos,
@@ -476,7 +472,6 @@ public class Controlador {
     }
 
     // Importación y exportación
-
     public MetricaImportador importarRegistros(File archivo)
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
@@ -503,22 +498,21 @@ public class Controlador {
 
     public void exportarAJson(File archivo) throws IOException {
         exigirArchivoAbierto();
-        File destino =
-                obtenerDestinoExportacion(
+        File destino
+                = obtenerDestinoExportacion(
                         archivo, ".json", "Se debe seleccionar un archivo para exportar a JSON");
         Exportador.convertir(Exportador.TipoExportacion.JSON, destino, archivoDatos, metadata);
     }
 
     public void exportarAExcel(File archivo) throws IOException {
         exigirArchivoAbierto();
-        File destino =
-                obtenerDestinoExportacion(
+        File destino
+                = obtenerDestinoExportacion(
                         archivo, ".xlsx", "Se debe seleccionar un archivo para exportar a Excel");
         Exportador.convertir(Exportador.TipoExportacion.XLSX, destino, archivoDatos, metadata);
     }
 
     // Operaciones de índices
-
     public void crearIndiceSecundario(int campoId, int orden, boolean unico)
             throws IOException, ArchivoInvalidoException {
         exigirArchivoAbierto();
@@ -540,7 +534,7 @@ public class Controlador {
                     if (valor != null && !vistos.add(valor)) {
                         throw new IllegalStateException(
                                 "No se puede crear un indice unico. Valores duplicados en "
-                                        + campo.obtenerNombre());
+                                + campo.obtenerNombre());
                     }
                 }
                 offset += registro.obtenerLongitudTotal();
@@ -578,15 +572,15 @@ public class Controlador {
 
         Object valorBuscado;
         try {
-            valorBuscado =
-                    CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), textoValor.trim());
+            valorBuscado
+                    = CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), textoValor.trim());
         } catch (RuntimeException ex) {
             throw new RegistroInvalidoException("Valor no válido para " + campo.obtenerTipo());
         }
 
         DefinicionIndice def = metadata.buscarIndicePorCampo(campoId);
-        boolean esUnico =
-                (campoId == metadata.obtenerLlavePrimariaId()) || (def != null && def.unico());
+        boolean esUnico
+                = (campoId == metadata.obtenerLlavePrimariaId()) || (def != null && def.unico());
         long inicioNano = System.nanoTime();
         List<Registro> pagina = new ArrayList<>();
         int totalCoincidencias;
@@ -611,8 +605,8 @@ public class Controlador {
 
         int nodos = arbol.obtenerNodosVisitadosEnUltimaBusqueda();
         double tiempoMs = (System.nanoTime() - inicioNano) / 1_000_000.0;
-        ultimaMetrica =
-                new MetricaOperacion(
+        ultimaMetrica
+                = new MetricaOperacion(
                         "Búsqueda en Índice (" + campo.obtenerNombre() + ")",
                         pagina.size(),
                         nodos,
@@ -642,7 +636,6 @@ public class Controlador {
     }
 
     // Cruce y estado físico de archivos
-
     public void cruzarArchivos(File archivo, int campoId1, int campoId2)
             throws IOException, ArchivoInvalidoException {
         exigirArchivoAbierto();
@@ -678,7 +671,6 @@ public class Controlador {
     }
 
     // Estado del controlador
-
     public boolean hayArchivoAbierto() {
         return metadata != null;
     }
@@ -700,7 +692,6 @@ public class Controlador {
     }
 
     // Métodos auxiliares privados
-
     private File obtenerArchivoDat(File archivoMeta, Metadata metadataArchivo) {
         return new File(
                 archivoMeta.getParentFile(), metadataArchivo.obtenerNombreArchivo() + ".dat");
@@ -739,21 +730,21 @@ public class Controlador {
                     && entrada.length() > campo.obtenerLongitudMaxima()) {
                 throw new RegistroInvalidoException(
                         "El campo '"
-                                + campo.obtenerNombre()
-                                + "' excede la longitud máxima definida de "
-                                + campo.obtenerLongitudMaxima());
+                        + campo.obtenerNombre()
+                        + "' excede la longitud máxima definida de "
+                        + campo.obtenerLongitudMaxima());
             }
 
             try {
-                Object valorContenido =
-                        CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), entrada);
+                Object valorContenido
+                        = CodificadorRegistro.convertirDesdeTexto(campo.obtenerTipo(), entrada);
                 registro.establecerValor(i, valorContenido);
             } catch (RuntimeException ex) {
                 throw new RegistroInvalidoException(
                         "Valor no válido para '"
-                                + campo.obtenerNombre()
-                                + "' de tipo "
-                                + campo.obtenerTipo());
+                        + campo.obtenerNombre()
+                        + "' de tipo "
+                        + campo.obtenerTipo());
             }
         }
         return registro;
@@ -781,5 +772,23 @@ public class Controlador {
         if (!hayArchivoAbierto()) {
             throw new IllegalStateException("No hay un archivo abierto");
         }
+    }
+
+    public void compactarArchivo()
+            throws IOException, ArchivoInvalidoException,
+            RegistroInvalidoException {
+
+        exigirArchivoAbierto();
+
+        File archivo = obtenerArchivoDat(
+                new File(ruta), metadata);
+
+        archivoDatos.compactar(archivo, metadata);
+
+        adminIndices.reconstruir(metadata, archivoDatos);
+
+        modificado = true;
+
+        guardar();
     }
 }
