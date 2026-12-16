@@ -91,3 +91,13 @@ mvn clean compile
 ```bash
 mvn exec:java -Dexec.mainClass="com.minidbms.App"
 ```
+
+## Generador de Datos de Prueba
+
+Para generar los archivos de prueba `.csv`:
+
+```bash
+bash test_files/generator.sh
+```
+Los archivos se almacenan en `test_files/test_csv/`.
+Se generan 50 aeropuertos, 1000 vuelos, 5000 pasajeros y archivos de 10000 y 100000 reservas.
