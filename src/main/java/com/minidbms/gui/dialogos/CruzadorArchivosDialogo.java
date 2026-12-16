@@ -82,21 +82,45 @@ public class CruzadorArchivosDialogo extends JDialog {
         panelCruzador = new javax.swing.JPanel();
         lblPrimerArchivo = new javax.swing.JLabel();
         txtPrimerArchivo = new javax.swing.JTextField();
-        filler2 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(32767, 20));
+        filler2 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(32767, 20));
         lblCampoPrimerArchivo = new javax.swing.JLabel();
         comboCampo1 = new javax.swing.JComboBox<>();
-        filler4 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20));
+        filler4 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20));
         lblSegundoArchivo = new javax.swing.JLabel();
         panelSegundoArchivo = new javax.swing.JPanel();
         txtSegundoArchivo = new javax.swing.JTextField();
-        filler1 = new javax.swing.Box.Filler(new java.awt.Dimension(8, 0), new java.awt.Dimension(8, 0), new java.awt.Dimension(8, 0));
+        filler1 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(8, 0),
+                        new java.awt.Dimension(8, 0),
+                        new java.awt.Dimension(8, 0));
         btnElegirSegundoArchivo = new javax.swing.JButton();
-        filler3 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(32767, 20));
+        filler3 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(32767, 20));
         lblCampoSegundoArchivo = new javax.swing.JLabel();
         comboCampo2 = new javax.swing.JComboBox<>();
-        filler5 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(32767, 20));
+        filler5 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(32767, 20));
         chkSinCoincidencia = new javax.swing.JCheckBox();
-        filler7 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 40), new java.awt.Dimension(0, 40), new java.awt.Dimension(32767, 40));
+        filler7 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 40),
+                        new java.awt.Dimension(0, 40),
+                        new java.awt.Dimension(32767, 40));
         btnCruzarArchivos = new javax.swing.JButton();
         panelResultados = new javax.swing.JPanel();
         scrollResultado = new javax.swing.JScrollPane();
@@ -122,7 +146,8 @@ public class CruzadorArchivosDialogo extends JDialog {
 
         panelCruzador.setBackground(PaletaColores.FONDO_PRIMARIO.color());
         panelCruzador.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        panelCruzador.setLayout(new javax.swing.BoxLayout(panelCruzador, javax.swing.BoxLayout.Y_AXIS));
+        panelCruzador.setLayout(
+                new javax.swing.BoxLayout(panelCruzador, javax.swing.BoxLayout.Y_AXIS));
 
         lblPrimerArchivo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         lblPrimerArchivo.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
@@ -147,7 +172,9 @@ public class CruzadorArchivosDialogo extends JDialog {
         lblCampoPrimerArchivo.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 1, 8, 1));
         panelCruzador.add(lblCampoPrimerArchivo);
 
-        comboCampo1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        comboCampo1.setModel(
+                new javax.swing.DefaultComboBoxModel<>(
+                        new String[] {"Item 1", "Item 2", "Item 3", "Item 4"}));
         comboCampo1.setAlignmentX(0.0F);
         comboCampo1.setMaximumSize(new java.awt.Dimension(2147483647, 34));
         comboCampo1.setPreferredSize(new java.awt.Dimension(72, 34));
@@ -162,7 +189,8 @@ public class CruzadorArchivosDialogo extends JDialog {
 
         panelSegundoArchivo.setAlignmentX(0.0F);
         panelSegundoArchivo.setOpaque(false);
-        panelSegundoArchivo.setLayout(new javax.swing.BoxLayout(panelSegundoArchivo, javax.swing.BoxLayout.X_AXIS));
+        panelSegundoArchivo.setLayout(
+                new javax.swing.BoxLayout(panelSegundoArchivo, javax.swing.BoxLayout.X_AXIS));
 
         txtSegundoArchivo.setBackground(PaletaColores.FONDO_PESTANIAS.color());
         txtSegundoArchivo.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
@@ -176,7 +204,8 @@ public class CruzadorArchivosDialogo extends JDialog {
         btnElegirSegundoArchivo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         btnElegirSegundoArchivo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         btnElegirSegundoArchivo.setText("Elegir");
-        btnElegirSegundoArchivo.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        btnElegirSegundoArchivo.setBorder(
+                javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
         btnElegirSegundoArchivo.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnElegirSegundoArchivo.setMaximumSize(new java.awt.Dimension(73, 34));
         btnElegirSegundoArchivo.setMinimumSize(new java.awt.Dimension(73, 34));
@@ -192,7 +221,9 @@ public class CruzadorArchivosDialogo extends JDialog {
         lblCampoSegundoArchivo.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 1, 8, 1));
         panelCruzador.add(lblCampoSegundoArchivo);
 
-        comboCampo2.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        comboCampo2.setModel(
+                new javax.swing.DefaultComboBoxModel<>(
+                        new String[] {"Item 1", "Item 2", "Item 3", "Item 4"}));
         comboCampo2.setAlignmentX(0.0F);
         comboCampo2.setAlignmentY(0.0F);
         comboCampo2.setMaximumSize(new java.awt.Dimension(2147483647, 34));
@@ -220,22 +251,21 @@ public class CruzadorArchivosDialogo extends JDialog {
         panelResultados.setBackground(PaletaColores.FONDO_PRIMARIO.color());
         panelResultados.setLayout(new java.awt.BorderLayout());
 
-        tablaResultados.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
-            }
-        ));
+        tablaResultados.setModel(
+                new javax.swing.table.DefaultTableModel(
+                        new Object[][] {
+                            {null, null, null, null},
+                            {null, null, null, null},
+                            {null, null, null, null},
+                            {null, null, null, null}
+                        },
+                        new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
         scrollResultado.setViewportView(tablaResultados);
 
         panelResultados.add(scrollResultado, java.awt.BorderLayout.CENTER);
 
-        panelPaginacionYExportacion.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        panelPaginacionYExportacion.setBorder(
+                javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
         panelPaginacionYExportacion.setAlignmentX(0.0F);
         panelPaginacionYExportacion.setMinimumSize(new java.awt.Dimension(10, 100));
         panelPaginacionYExportacion.setOpaque(false);
@@ -292,7 +322,7 @@ public class CruzadorArchivosDialogo extends JDialog {
         getContentPane().add(panelPadre, java.awt.BorderLayout.CENTER);
 
         pack();
-    }// </editor-fold>//GEN-END:initComponents
+    } // </editor-fold>//GEN-END:initComponents
 
     private void btnExportarActionPerformed(ActionEvent evt) {
         Controlador controlador = padre.obtenerControlador();
