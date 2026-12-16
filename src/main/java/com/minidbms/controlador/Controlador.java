@@ -9,6 +9,7 @@ import com.minidbms.almacen.CodificadorRegistro;
 import com.minidbms.almacen.CruzadorArchivos;
 import com.minidbms.almacen.CruzadorArchivos.ResultadoCruce;
 import com.minidbms.almacen.Exportador;
+import com.minidbms.almacen.Exportador.FiltroBusqueda;
 import com.minidbms.almacen.Importador;
 import com.minidbms.almacen.Importador.MetricaImportador;
 import com.minidbms.arbolb.AdminIndices;
@@ -615,6 +616,59 @@ public class Controlador {
         Exportador.exportarLista(Exportador.TipoExportacion.XLSX, destino, registros, metadata);
     }
 
+    public void exportarBusqueda(
+            File archivo,
+            boolean esExcel,
+            int campoId,
+            String criterio,
+            boolean esRango,
+            String rangoInicio,
+            String rangoFin,
+            int totalResultados)
+            throws IOException, RegistroInvalidoException {
+        exigirArchivoAbierto();
+        File destino =
+                obtenerDestinoExportacion(
+                        archivo, esExcel ? ".xlsx" : ".json", "Seleccione un archivo de destino");
+        FiltroBusqueda filtro;
+        if (campoId == -1) {
+            filtro = new FiltroBusqueda(-1, criterio, null, null, false);
+        } else {
+            Campo campo = metadata.buscarCampoPorId(campoId);
+            if (campo == null) {
+                throw new RegistroInvalidoException("El campo no existe");
+            }
+            int posicion = metadata.obtenerPosicionCampo(campoId);
+
+            Object inicio;
+            Object fin = null;
+            try {
+                if (esRango) {
+                    inicio =
+                            CodificadorRegistro.convertirDesdeTexto(
+                                    campo.obtenerTipo(), rangoInicio.trim());
+                    fin =
+                            CodificadorRegistro.convertirDesdeTexto(
+                                    campo.obtenerTipo(), rangoFin.trim());
+                } else {
+                    inicio =
+                            CodificadorRegistro.convertirDesdeTexto(
+                                    campo.obtenerTipo(), criterio.trim());
+                }
+            } catch (RuntimeException ex) {
+                throw new RegistroInvalidoException("Criterio de búsqueda inválido");
+            }
+            if (esRango && ArbolB.compararLlaves(inicio, fin) > 0) {
+                throw new RegistroInvalidoException("Rango inválido");
+            }
+            filtro = new FiltroBusqueda(posicion, criterio, inicio, fin, esRango);
+        }
+        Exportador.TipoExportacion tipo =
+                esExcel ? Exportador.TipoExportacion.XLSX : Exportador.TipoExportacion.JSON;
+
+        Exportador.convertir(tipo, destino, archivoDatos, metadata, filtro, totalResultados);
+    }
+
     // Operaciones de índices
     public void crearIndiceSecundario(int campoId, int orden, boolean unico)
             throws IOException, ArchivoInvalidoException {
@@ -727,6 +781,11 @@ public class Controlador {
         guardar();
     }
 
+    public int verificarIntegridadIndices() throws IOException {
+        exigirArchivoAbierto();
+        return adminIndices.verificarIntegridad(metadata, archivoDatos);
+    }
+
     public ArbolB obtenerArbolPrimario() {
         exigirArchivoAbierto();
         return adminIndices.obtenerArbol(metadata.obtenerLlavePrimariaId());
@@ -793,33 +852,22 @@ public class Controlador {
             int pagina,
             int tamanioPagina)
             throws IOException, ArchivoInvalidoException {
-
         exigirArchivoAbierto();
-
         Metadata metadata2 = archivoMetadata.leer(archivo);
-
         File archivoDat = obtenerArchivoDat(archivo, metadata2);
-
         if (!archivoDat.isFile() || archivoDat.length() == 0) {
             throw new ArchivoInvalidoException("El archivo de datos no existe o esta vacio");
         }
-
         ArchivoDatos archivo2 = new ArchivoDatos();
-
         try {
-
             archivo2.abrir(archivoDat, metadata2);
-
             AdminIndices indices2 = new AdminIndices();
-
             indices2.cargar(archivo.getAbsoluteFile().getParentFile(), metadata2, archivo2);
 
             ArbolB arbol = indices2.obtenerArbol(campoId2);
-
             if (arbol == null) {
                 throw new IllegalArgumentException("El segundo campo necesita un indice");
             }
-
             ResultadoCruce resultado =
                     CruzadorArchivos.cruzarPaginado(
                             archivoDatos,
@@ -832,7 +880,6 @@ public class Controlador {
                             incluirSinCoincidencia,
                             pagina,
                             tamanioPagina);
-
             ultimaMetrica =
                     new MetricaOperacion(
                             "Cruce de archivos",
@@ -840,9 +887,7 @@ public class Controlador {
                             resultado.nodosVisitados(),
                             resultado.tiempoMs(),
                             resultado.totalResultados());
-
             return resultado;
-
         } finally {
             archivo2.cerrar();
         }
@@ -858,34 +903,23 @@ public class Controlador {
             throws IOException, ArchivoInvalidoException {
 
         exigirArchivoAbierto();
-
         Metadata metadata2 = archivoMetadata.leer(archivo);
 
         File archivoDat = obtenerArchivoDat(archivo, metadata2);
-
         if (!archivoDat.isFile() || archivoDat.length() == 0) {
             throw new ArchivoInvalidoException(
                     "El segundo archivo de datos no existe o esta vacio");
         }
-
         ArchivoDatos archivo2 = new ArchivoDatos();
-
         try {
-
             archivo2.abrir(archivoDat, metadata2);
-
             AdminIndices indices2 = new AdminIndices();
-
             indices2.cargar(archivo.getAbsoluteFile().getParentFile(), metadata2, archivo2);
-
             ArbolB arbol = indices2.obtenerArbol(campoId2);
-
             if (arbol == null) {
                 throw new IllegalArgumentException("El segundo campo necesita un indice");
             }
-
             if (excel) {
-
                 Exportador.exportarCruceExcel(
                         destino,
                         archivoDatos,
@@ -896,9 +930,7 @@ public class Controlador {
                         campoId2,
                         arbol,
                         incluirSinCoincidencia);
-
             } else {
-
                 Exportador.exportarCruceJson(
                         destino,
                         archivoDatos,
@@ -910,7 +942,6 @@ public class Controlador {
                         arbol,
                         incluirSinCoincidencia);
             }
-
         } finally {
             archivo2.cerrar();
         }
@@ -918,38 +949,28 @@ public class Controlador {
 
     public void crearIndiceParaCruce(File archivo, int campoId)
             throws IOException, ArchivoInvalidoException {
-
         exigirArchivoAbierto();
-
         if (archivo.getCanonicalFile().equals(new File(ruta).getCanonicalFile())) {
-
             if (!tieneIndice(campoId)) {
                 crearIndiceSecundario(campoId, 6, false);
                 guardar();
             }
-
             return;
         }
 
         Metadata metaTemporal = archivoMetadata.leer(archivo);
-
         File datos = obtenerArchivoDat(archivo, metaTemporal);
-
         if (!datos.isFile() || datos.length() == 0) {
             throw new ArchivoInvalidoException(
                     "El segundo archivo de datos no existe o esta vacio");
         }
-
         Controlador temporal = new Controlador();
-
         try {
             temporal.abrirArchivo(archivo);
-
             if (!temporal.tieneIndice(campoId)) {
                 temporal.crearIndiceSecundario(campoId, 6, false);
                 temporal.guardar();
             }
-
         } finally {
             temporal.cerrar();
         }

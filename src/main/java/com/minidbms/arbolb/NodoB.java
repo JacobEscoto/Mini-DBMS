@@ -51,7 +51,6 @@ public class NodoB {
     @Override
     public String toString() {
         String texto = "[";
-
         for (int i = 0; i < cantidadLlaves; i++) {
             texto += llaves[i].llave();
 
@@ -59,7 +58,6 @@ public class NodoB {
                 texto += " ";
             }
         }
-
         return texto + "]";
     }
 }

@@ -12,8 +12,10 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class AdminIndices {
 
@@ -220,5 +222,84 @@ public class AdminIndices {
             }
         }
         return ids;
+    }
+
+    public int verificarIntegridad(Metadata metadata, ArchivoDatos archivoDatos)
+            throws IOException {
+        int verificadas = 0;
+
+        List<Campo> campos = metadata.obtenerCampos();
+        long tamArchivo = archivoDatos.obtenerTamanioArchivo();
+
+        for (int campoId : obtenerIdsIndexados(metadata)) {
+            Campo campo = metadata.buscarCampoPorId(campoId);
+            ArbolB arbol = obtenerArbol(campoId);
+
+            if (arbol == null) {
+                throw new IllegalStateException("No existe un indice de " + campo.obtenerNombre());
+            }
+
+            int pos = metadata.obtenerPosicionCampo(campoId);
+            List<Clave> claves = arbol.obtenerTodasLasClaves();
+            Set<Clave> pendientes = new HashSet<>(claves);
+
+            if (pendientes.size() != claves.size()) {
+                throw new IllegalStateException("Duplicado en " + campo.obtenerNombre());
+            }
+
+            DefinicionIndice def = metadata.buscarIndicePorCampo(campoId);
+            boolean esPk = campoId == metadata.obtenerLlavePrimariaId();
+            boolean esUnico = esPk || (def != null && def.unico());
+
+            Set<Object> valoresUnicos = new HashSet<>();
+            long offset = ArchivoDatos.TAMANIO_ENCABEZADO;
+
+            while (offset < tamArchivo) {
+                Registro registro = archivoDatos.leerEnOffset(offset, campos);
+
+                if (registro.esActivo()) {
+                    Object valor = registro.obtenerValor(pos);
+
+                    if (esPk
+                            && (valor == null
+                                    || (valor instanceof String texto && texto.isBlank()))) {
+                        throw new IllegalStateException(
+                                "Llave primaria vacia en el offset " + offset);
+                    }
+
+                    if (valor != null) {
+                        if (esUnico && !valoresUnicos.add(valor)) {
+                            throw new IllegalStateException("Llave duplicada: " + valor);
+                        }
+
+                        Clave clave = new Clave(valor, offset);
+                        if (!pendientes.remove(clave)) {
+                            throw new IllegalStateException(
+                                    "Entrada faltante en "
+                                            + campo.obtenerNombre()
+                                            + " | llave: "
+                                            + valor
+                                            + " | offset: "
+                                            + offset);
+                        }
+                        verificadas++;
+                    }
+                }
+                offset += registro.obtenerLongitudTotal();
+            }
+
+            if (!pendientes.isEmpty()) {
+                Clave invalida = pendientes.iterator().next();
+
+                throw new IllegalStateException(
+                        "Entrada invalida en "
+                                + campo.obtenerNombre()
+                                + " | Llave: "
+                                + invalida.llave()
+                                + " | offset: "
+                                + invalida.offset());
+            }
+        }
+        return verificadas;
     }
 }

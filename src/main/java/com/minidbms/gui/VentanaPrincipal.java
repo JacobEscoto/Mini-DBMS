@@ -1387,12 +1387,16 @@ public class VentanaPrincipal extends JFrame {
         File destino = selector.getSelectedFile();
         try {
             if (exportarBusqueda) {
-                List<Registro> resultados = obtenerTodasLosResultadosBusqueda();
-                if (esExcel) {
-                    controlador.exportarBusquedaAExcel(destino, resultados);
-                } else {
-                    controlador.exportarBusquedaAJson(destino, resultados);
-                }
+
+                controlador.exportarBusqueda(
+                        destino,
+                        esExcel,
+                        campoIdFiltroActivo,
+                        criterioBusqueda,
+                        tipoFiltroActivo == 2,
+                        rangoInicio,
+                        rangoFin,
+                        totalRegistrosVista);
             } else {
                 if (esExcel) {
                     controlador.exportarAExcel(destino);

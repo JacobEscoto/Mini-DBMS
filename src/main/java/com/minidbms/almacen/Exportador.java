@@ -28,10 +28,31 @@ public final class Exportador {
         XLSX
     }
 
+    /**
+     * @param posicion posicion del campo
+     * @param texto criterio de la busqueda
+     * @param inicio valor exacto / inicio de rango
+     * @param fin final del rango
+     * @param esRango indica si es busqueda por rango
+     */
+    public record FiltroBusqueda(
+            int posicion, String texto, Object inicio, Object fin, boolean esRango) {}
+
     private Exportador() {}
 
     public static void convertir(
             TipoExportacion tipo, File destino, ArchivoDatos archivoDatos, Metadata metadata)
+            throws IOException {
+        convertir(tipo, destino, archivoDatos, metadata, null, metadata.obtenerRegistrosActivos());
+    }
+
+    public static void convertir(
+            TipoExportacion tipo,
+            File destino,
+            ArchivoDatos archivoDatos,
+            Metadata metadata,
+            FiltroBusqueda filtro,
+            int totalResultados)
             throws IOException {
         if (tipo == null) {
             throw new IllegalArgumentException("El tipo de exportación no puede ser nulo");
@@ -41,10 +62,10 @@ public final class Exportador {
         }
         switch (tipo) {
             case JSON -> {
-                aJson(destino, archivoDatos, metadata);
+                aJson(destino, archivoDatos, metadata, filtro, totalResultados);
             }
             case XLSX -> {
-                aExcel(destino, archivoDatos, metadata);
+                aExcel(destino, archivoDatos, metadata, filtro);
             }
         }
     }
@@ -64,7 +85,12 @@ public final class Exportador {
         }
     }
 
-    private static void aJson(File destino, ArchivoDatos archivoDatos, Metadata metadata)
+    private static void aJson(
+            File destino,
+            ArchivoDatos archivoDatos,
+            Metadata metadata,
+            FiltroBusqueda filtro,
+            int totalResultados)
             throws IOException {
         try (BufferedWriter bw =
                 new BufferedWriter(new FileWriter(destino, StandardCharsets.UTF_8))) {
@@ -102,7 +128,7 @@ public final class Exportador {
             }
             bw.write("],\n");
 
-            bw.write("  \"registrosActivos\": " + metadata.obtenerRegistrosActivos() + ",\n");
+            bw.write("  \"registrosActivos\": " + totalResultados + ",\n");
             bw.write("  \"registros\": [\n");
 
             long offsetActual = ArchivoDatos.TAMANIO_ENCABEZADO;
@@ -112,7 +138,7 @@ public final class Exportador {
             List<Campo> campos = metadata.obtenerCampos();
             while (offsetActual < tamanioArchivo) {
                 Registro registro = archivoDatos.leerEnOffset(offsetActual, campos);
-                if (registro.esActivo()) {
+                if (registro.esActivo() && coincideFiltro(registro, campos, filtro)) {
                     if (!esPrimerRegistro) {
                         bw.write(",\n");
                     }
@@ -146,7 +172,8 @@ public final class Exportador {
         }
     }
 
-    private static void aExcel(File destino, ArchivoDatos archivoDatos, Metadata metadata)
+    private static void aExcel(
+            File destino, ArchivoDatos archivoDatos, Metadata metadata, FiltroBusqueda filtro)
             throws IOException {
         List<Campo> campos = metadata.obtenerCampos();
         int pkId = metadata.obtenerLlavePrimariaId();
@@ -180,7 +207,7 @@ public final class Exportador {
 
             while (offsetActual < tamanioArchivo) {
                 Registro registro = archivoDatos.leerEnOffset(offsetActual, campos);
-                if (registro.esActivo()) {
+                if (registro.esActivo() && coincideFiltro(registro, campos, filtro)) {
                     Row fila = hoja.createRow(numFila++);
                     for (int j = 0; j < campos.size(); j++) {
                         Object valor = registro.obtenerValor(j);
@@ -361,15 +388,12 @@ public final class Exportador {
     private static List<String> obtenerColumnasCruce(Metadata metadata1, Metadata metadata2) {
 
         List<String> columnas = new ArrayList<>();
-
         for (Campo campo : metadata1.obtenerCampos()) {
             columnas.add(metadata1.obtenerNombreArchivo() + "." + campo.obtenerNombre());
         }
-
         for (Campo campo : metadata2.obtenerCampos()) {
             columnas.add(metadata2.obtenerNombreArchivo() + "." + campo.obtenerNombre());
         }
-
         return columnas;
     }
 
@@ -386,20 +410,15 @@ public final class Exportador {
             throws IOException {
 
         List<String> columnas = obtenerColumnasCruce(metadata1, metadata2);
-
         try (SXSSFWorkbook libro = new SXSSFWorkbook(100);
                 FileOutputStream fos = new FileOutputStream(destino)) {
-
             SXSSFSheet hoja = libro.createSheet("Cruce");
-
             Row encabezado = hoja.createRow(0);
 
             for (int i = 0; i < columnas.size(); i++) {
                 encabezado.createCell(i).setCellValue(columnas.get(i));
             }
-
             int[] numeroFila = {1};
-
             CruzadorArchivos.recorrerCruce(
                     archivo1,
                     metadata1,
@@ -411,12 +430,9 @@ public final class Exportador {
                     incluirSinCoincidencia,
                     valores -> {
                         Row fila = hoja.createRow(numeroFila[0]++);
-
                         for (int i = 0; i < valores.length; i++) {
-
                             Cell celda = fila.createCell(i);
                             Object valor = valores[i];
-
                             if (valor == null) {
                                 celda.setBlank();
                             } else if (valor instanceof Number numero) {
@@ -445,16 +461,11 @@ public final class Exportador {
             ArbolB arbol,
             boolean incluirSinCoincidencia)
             throws IOException {
-
         List<String> columnas = obtenerColumnasCruce(metadata1, metadata2);
-
         try (BufferedWriter bw =
                 new BufferedWriter(new FileWriter(destino, StandardCharsets.UTF_8))) {
-
             bw.write("[\n");
-
             boolean[] primeraFila = {true};
-
             CruzadorArchivos.recorrerCruce(
                     archivo1,
                     metadata1,
@@ -468,19 +479,13 @@ public final class Exportador {
                         if (!primeraFila[0]) {
                             bw.write(",\n");
                         }
-
                         bw.write("  {");
-
                         for (int i = 0; i < valores.length; i++) {
-
                             if (i > 0) {
                                 bw.write(", ");
                             }
-
                             bw.write("\"" + validarJson(columnas.get(i)) + "\": ");
-
                             Object valor = valores[i];
-
                             if (valor == null) {
                                 bw.write("null");
                             } else if (valor instanceof Number || valor instanceof Boolean) {
@@ -496,5 +501,37 @@ public final class Exportador {
 
             bw.write("\n]");
         }
+    }
+
+    private static boolean coincideFiltro(
+            Registro registro, List<Campo> campos, FiltroBusqueda filtro) {
+        if (filtro == null) {
+            return true;
+        }
+
+        if (filtro.posicion() == -1) {
+            String criterio = filtro.texto().trim().toLowerCase();
+
+            for (int i = 0; i < campos.size(); i++) {
+                Object valor = registro.obtenerValor(i);
+                String texto = valor == null ? "" : valor.toString().trim().toLowerCase();
+
+                if (texto.contains(criterio)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        Object valor = registro.obtenerValor(filtro.posicion());
+        if (valor == null) {
+            return false;
+        }
+
+        if (filtro.esRango()) {
+            return ArbolB.compararLlaves(valor, filtro.inicio()) >= 0
+                    && ArbolB.compararLlaves(valor, filtro.fin()) <= 0;
+        }
+        return ArbolB.compararLlaves(valor, filtro.inicio()) == 0;
     }
 }

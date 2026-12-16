@@ -78,6 +78,7 @@ public class IndicesDialogo extends JDialog {
         panelBotonesDlg = new javax.swing.JPanel();
         btnCerrarDialogo = new javax.swing.JButton();
         btnReconstruir = new javax.swing.JButton();
+        btnVerificarIntegridad = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
@@ -150,10 +151,37 @@ public class IndicesDialogo extends JDialog {
         btnReconstruir.addActionListener(this::btnReconstruirActionPerformed);
         panelBotonesDlg.add(btnReconstruir);
 
+        btnVerificarIntegridad.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
+        btnVerificarIntegridad.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        btnVerificarIntegridad.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnVerificarIntegridad.setText("Verificar Integridad");
+        btnVerificarIntegridad.setBorder(
+                javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        btnVerificarIntegridad.setPreferredSize(new java.awt.Dimension(148, 34));
+        btnVerificarIntegridad.addActionListener(this::btnVerificarIntegridadActionPerformed);
+        panelBotonesDlg.add(btnVerificarIntegridad);
+
         getContentPane().add(panelBotonesDlg, java.awt.BorderLayout.PAGE_END);
 
         pack();
     } // </editor-fold>//GEN-END:initComponents
+
+    private void btnVerificarIntegridadActionPerformed(ActionEvent evt) {
+        try {
+            long inicio = System.nanoTime();
+            int entradas = padre.obtenerControlador().verificarIntegridadIndices();
+
+            double tiempoMs = (System.nanoTime() - inicio) / 1_000_000.0;
+            MensajesUI.info(
+                    padre,
+                    "Todos los indices son válidos. \nSe verificaron: "
+                            + entradas
+                            + "\nTiempo: "
+                            + String.format("%.2f ms", tiempoMs));
+        } catch (IOException | IllegalStateException ex) {
+            MensajesUI.error(padre, "Error al verificar la integridad: " + ex.getMessage());
+        }
+    }
 
     private void btnReconstruirActionPerformed(ActionEvent evt) {
         try {
@@ -178,6 +206,7 @@ public class IndicesDialogo extends JDialog {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCerrarDialogo;
     private javax.swing.JButton btnReconstruir;
+    private javax.swing.JButton btnVerificarIntegridad;
     private javax.swing.JLabel lblArchivo;
     private javax.swing.JPanel panelArchivoIndicador;
     private javax.swing.JPanel panelBotonesDlg;
