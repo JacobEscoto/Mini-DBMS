@@ -606,6 +606,13 @@ public class Controlador {
         return new PaginaRegistros(pagina, totalCoincidencias);
     }
 
+    public void reconstruirIndice() throws IOException {
+        exigirArchivoAbierto();
+
+        adminIndices.reconstruir(metadata, archivoDatos);
+        modificado = true;
+    }
+
     // Importación y exportación
     public MetricaImportador importarRegistros(File archivo)
             throws IOException, RegistroInvalidoException {
@@ -908,9 +915,9 @@ public class Controlador {
         return archivoDatos.obtenerAvailList().listarHuecos();
     }
 
-    public List<MapaBloque> obtenerMapaArchivo() throws IOException {
+    public List<MapaBloque> obtenerMapaArchivo(int limite) throws IOException {
         exigirArchivoAbierto();
-        return archivoDatos.obtenerMapaBloques(metadata);
+        return archivoDatos.obtenerMapaBloques(metadata, limite);
     }
 
     // Estado del controlador
