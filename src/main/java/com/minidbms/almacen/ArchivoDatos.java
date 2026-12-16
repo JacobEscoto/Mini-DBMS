@@ -360,7 +360,7 @@ public class ArchivoDatos implements Closeable {
         }
     }
 
-    public List<MapaBloque> obtenerMapaBloques(Metadata metadata) throws IOException {
+    public List<MapaBloque> obtenerMapaBloques(Metadata metadata, int limite) throws IOException {
         verificarAbierto();
         List<MapaBloque> bloques = new ArrayList<>();
         List<Campo> campos = metadata.obtenerCampos();
@@ -369,7 +369,9 @@ public class ArchivoDatos implements Closeable {
         bloques.add(new MapaBloque(0, TAMANIO_ENCABEZADO, true, "ENCABEZADO"));
 
         long offsetActual = TAMANIO_ENCABEZADO;
-        while (offsetActual < raf.length()) {
+        long tamanioArchivo = raf.length();
+        while (offsetActual < tamanioArchivo && bloques.size() < limite) {
+
             Registro registro = leerEnOffset(offsetActual, campos);
             String etiqueta = "HUECO";
             if (registro.esActivo()) {
