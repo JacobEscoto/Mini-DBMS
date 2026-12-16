@@ -1387,7 +1387,6 @@ public class VentanaPrincipal extends JFrame {
         File destino = selector.getSelectedFile();
         try {
             if (exportarBusqueda) {
-
                 controlador.exportarBusqueda(
                         destino,
                         esExcel,
@@ -1764,26 +1763,6 @@ public class VentanaPrincipal extends JFrame {
                                 btnBorrar.setEnabled(haySeleccion && puedeModificarCampos);
                             }
                         });
-    }
-
-    private List<Registro> obtenerTodasLosResultadosBusqueda()
-            throws IOException, RegistroInvalidoException {
-        int limite = Math.max(1, totalRegistrosVista);
-        PaginaRegistros pagina;
-        if (tipoFiltroActivo == 2) {
-            pagina =
-                    controlador.buscarPorRangoEnIndice(
-                            campoIdFiltroActivo, rangoInicio, rangoFin, 1, limite);
-        } else if (campoIdFiltroActivo == -1) {
-            pagina = controlador.buscarRegistros(criterioBusqueda, false, 1, limite);
-        } else if (campoFiltroIndexado) {
-            pagina = controlador.buscarPorIndice(campoIdFiltroActivo, criterioBusqueda, 1, limite);
-        } else {
-            pagina =
-                    controlador.buscarSecuencialPorCampo(
-                            campoIdFiltroActivo, criterioBusqueda, 1, limite);
-        }
-        return pagina.registros();
     }
 
     public Controlador obtenerControlador() {

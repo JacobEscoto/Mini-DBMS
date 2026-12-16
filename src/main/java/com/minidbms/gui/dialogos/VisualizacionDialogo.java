@@ -12,16 +12,25 @@ import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.swing.JDialog;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.text.BadLocationException;
 
 public class VisualizacionDialogo extends JDialog {
 
     private final VentanaPrincipal padre;
     private final Controlador controlador;
+
+    private NodoB raizVisual;
+    private final Set<NodoB> nodosExpandidos = new HashSet<>();
+    private final List<NodoB> nodosVisibles = new ArrayList<>();
 
     DefaultTableModel modeloAvail =
             new DefaultTableModel(
@@ -63,6 +72,15 @@ public class VisualizacionDialogo extends JDialog {
         txtMapa.setEditable(false);
         txtMapa.setLineWrap(true);
         txtMapa.setWrapStyleWord(true);
+
+        txtArbolVisual.setLineWrap(false);
+        txtArbolVisual.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent evt) {
+                        expandirNodo(evt);
+                    }
+                });
     }
 
     public void actualizar() {
@@ -143,83 +161,108 @@ public class VisualizacionDialogo extends JDialog {
     }
 
     private void actualizarArbol() {
+
+        raizVisual = null;
+        nodosExpandidos.clear();
+        nodosVisibles.clear();
+
         if (!controlador.hayArchivoAbierto()) {
-            lblMetricaArbol.setText("Arbol B: (Sin archivo abierto)");
+            lblMetricaArbol.setText("Árbol B: Sin archivo abierto");
             txtArbolVisual.setText("");
             return;
         }
-
         int campoId = controlador.obtenerUltimoCampoIndiceBuscado();
-        ArbolB arbol = (campoId != -1) ? controlador.obtenerArbolPorCampo(campoId) : null;
+        ArbolB arbol = campoId != -1 ? controlador.obtenerArbolPorCampo(campoId) : null;
+
         if (arbol == null) {
             campoId = controlador.obtenerMetadata().obtenerLlavePrimariaId();
             arbol = controlador.obtenerArbolPrimario();
         }
-
         if (arbol == null) {
-            lblMetricaArbol.setText("Arbol B: (No hay índice disponible)");
-            txtArbolVisual.setText("Defina una llave primaria o índice para generar el Árbol B.");
+            lblMetricaArbol.setText("Árbol B: Sin índice");
+            txtArbolVisual.setText("");
             return;
         }
 
         String nombreCampo =
                 controlador.obtenerMetadata().buscarCampoPorId(campoId).obtenerNombre();
 
-        if (arbol.obtenerRaiz() == null) {
-            lblMetricaArbol.setText(
-                    "Arbol B ["
-                            + nombreCampo
-                            + "]: (Grado: "
-                            + arbol.obtenerGrado()
-                            + " | Llaves: 0)");
+        lblMetricaArbol.setText(
+                "Árbol B [" + nombreCampo + "]" + " | Grado: " + arbol.obtenerGrado());
+        raizVisual = arbol.obtenerRaiz();
+
+        if (raizVisual == null) {
             txtArbolVisual.setText("El árbol está vacío.");
             return;
         }
 
-        int totalClaves = arbol.obtenerTodasLasClaves().size();
-        lblMetricaArbol.setText(
-                "Arbol B ["
-                        + nombreCampo
-                        + "]: (Grado: "
-                        + arbol.obtenerGrado()
-                        + " | Llaves: "
-                        + totalClaves
-                        + ")");
-
-        txtArbolVisual.setText(escribirPorNiveles(arbol.obtenerRaiz()));
+        nodosExpandidos.add(raizVisual);
+        dibujarArbol();
         txtArbolVisual.setCaretPosition(0);
     }
 
-    private String escribirPorNiveles(NodoB raiz) {
-        String str = "";
-        List<NodoB> nivelActual = new ArrayList<>();
-        nivelActual.add(raiz);
-        int nivel = 0;
+    private String escribirNodo(NodoB nodo, int nivel) {
 
-        while (!nivelActual.isEmpty()) {
-            str += "Nivel " + nivel + ": ";
-            List<NodoB> siguienteNivel = new ArrayList<>();
+        if (nodo == null) {
+            return "";
+        }
 
-            for (int i = 0; i < nivelActual.size(); i++) {
-                NodoB nodo = nivelActual.get(i);
-                str += nodo.toString() + " ";
+        nodosVisibles.add(nodo);
 
-                if (!nodo.esHoja()) {
-                    for (int j = 0; j <= nodo.obtenerCantidadLlaves(); j++) {
-                        NodoB hijo = nodo.obtenerHijos()[j];
-                        if (hijo != null) {
-                            siguienteNivel.add(hijo);
-                        }
-                    }
-                }
+        String str = "    ".repeat(nivel);
+
+        if (nodo.esHoja()) {
+            str += "    ";
+        } else if (nodosExpandidos.contains(nodo)) {
+            str += "[-] ";
+        } else {
+            str += "[+] ";
+        }
+
+        str += nodo.toString().replace('\n', ' ').replace('\r', ' ');
+        str += "\n";
+
+        if (!nodo.esHoja() && nodosExpandidos.contains(nodo)) {
+
+            for (int i = 0; i <= nodo.obtenerCantidadLlaves(); i++) {
+
+                str += escribirNodo(nodo.obtenerHijos()[i], nivel + 1);
             }
-
-            str += "\n";
-            nivelActual = siguienteNivel;
-            nivel++;
         }
 
         return str;
+    }
+
+    private void dibujarArbol() {
+        nodosVisibles.clear();
+        String str = escribirNodo(raizVisual, 0);
+        txtArbolVisual.setText(str);
+    }
+
+    private void expandirNodo(MouseEvent evt) {
+        if (evt.getClickCount() != 2) {
+            return;
+        }
+        try {
+            int posicion = txtArbolVisual.viewToModel2D(evt.getPoint());
+            int linea = txtArbolVisual.getLineOfOffset(posicion);
+            if (linea < 0 || linea >= nodosVisibles.size()) {
+                return;
+            }
+            NodoB nodo = nodosVisibles.get(linea);
+            if (nodo.esHoja()) {
+                return;
+            }
+            if (nodosExpandidos.contains(nodo)) {
+                nodosExpandidos.remove(nodo);
+            } else {
+                nodosExpandidos.add(nodo);
+            }
+            dibujarArbol();
+            txtArbolVisual.setCaretPosition(txtArbolVisual.getLineStartOffset(linea));
+        } catch (BadLocationException ex) {
+            MensajesUI.error(padre, ex.getMessage());
+        }
     }
 
     private void actualizarCamposIndexados() {

@@ -322,10 +322,8 @@ public class CruzadorArchivosDialogo extends JDialog {
         pack();
     } // </editor-fold>//GEN-END:initComponents
 
-    private void btnExportarActionPerformed(
-            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnExportarActionPerformed
+    private void btnExportarActionPerformed(ActionEvent evt) {
         Controlador controlador = padre.obtenerControlador();
-
         Campo campo1 =
                 controlador
                         .obtenerMetadata()
@@ -338,7 +336,6 @@ public class CruzadorArchivosDialogo extends JDialog {
         }
 
         String[] opciones = {"Excel", "JSON"};
-
         int opcion =
                 JOptionPane.showOptionDialog(
                         this,
@@ -349,27 +346,20 @@ public class CruzadorArchivosDialogo extends JDialog {
                         null,
                         opciones,
                         opciones[0]);
-
         if (opcion == -1) {
             return;
         }
-
         boolean excel = opcion == 0;
 
         String extension = excel ? ".xlsx" : ".json";
-
         JFileChooser selector = new JFileChooser();
-
         selector.setDialogTitle("Exportar resultados del cruce");
-
         selector.setSelectedFile(new File("Cruce" + extension));
-
         if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
 
         File destino = selector.getSelectedFile();
-
         if (!destino.getName().toLowerCase().endsWith(extension)) {
             destino = new File(destino.getAbsolutePath() + extension);
         }
@@ -386,9 +376,7 @@ public class CruzadorArchivosDialogo extends JDialog {
                 return;
             }
         }
-
         try {
-
             controlador.exportarCruce(
                     destino,
                     segundoArchivo,
@@ -396,14 +384,11 @@ public class CruzadorArchivosDialogo extends JDialog {
                     campo2.obtenerId(),
                     chkSinCoincidencia.isSelected(),
                     excel);
-
             MensajesUI.info(padre, "Cruce exportado correctamente");
-
         } catch (IOException | ArchivoInvalidoException | IllegalArgumentException ex) {
-
             MensajesUI.error(padre, ex.getMessage());
         }
-    } // GEN-LAST:event_btnExportarActionPerformed
+    }
 
     private void btnCruzarArchivosActionPerformed(ActionEvent evt) {
         cargarPaginaCruce(1);
@@ -446,10 +431,8 @@ public class CruzadorArchivosDialogo extends JDialog {
                 MensajesUI.error(padre, "Los campos tienen tipos diferentes");
                 return;
             }
-
             if (metadata2.obtenerLlavePrimariaId() != campo2.obtenerId()
                     && metadata2.buscarIndicePorCampo(campo2.obtenerId()) == null) {
-
                 int respuesta =
                         JOptionPane.showConfirmDialog(
                                 this,
@@ -460,9 +443,7 @@ public class CruzadorArchivosDialogo extends JDialog {
                 if (respuesta != JOptionPane.YES_OPTION) {
                     return;
                 }
-
                 controlador.crearIndiceParaCruce(segundoArchivo, campo2.obtenerId());
-
                 metadata2 = new ArchivoMetadata().leer(segundoArchivo);
             }
             ResultadoCruce resultado =
@@ -485,11 +466,9 @@ public class CruzadorArchivosDialogo extends JDialog {
             for (Object[] fila : resultado.filas()) {
                 modelo.addRow(fila);
             }
-
             for (int i = 0; i < tablaResultados.getColumnCount(); i++) {
                 tablaResultados.getColumnModel().getColumn(i).setPreferredWidth(160);
             }
-
             paginaActual = pagina;
             totalPaginas =
                     Math.max(
@@ -506,28 +485,18 @@ public class CruzadorArchivosDialogo extends JDialog {
 
             btnPrev.setEnabled(paginaActual > 1);
             btnSig.setEnabled(paginaActual < totalPaginas);
-
             btnExportar.setEnabled(resultado.totalResultados() > 0);
 
             actualizarMetricas(resultado);
             panelTabs.setEnabledAt(1, true);
             panelTabs.setSelectedIndex(1);
 
+            setLocationRelativeTo(padre);
             setPreferredSize(null);
             setMinimumSize(null);
-
             pack();
-            setLocationRelativeTo(padre);
-
-            setPreferredSize(null);
-            setMinimumSize(null);
-
-            pack();
-
-            setLocationRelativeTo(padre);
 
         } catch (IOException | ArchivoInvalidoException | IllegalArgumentException ex) {
-
             MensajesUI.error(padre, ex.getMessage());
         }
     }
@@ -566,7 +535,6 @@ public class CruzadorArchivosDialogo extends JDialog {
 
         segundoArchivo = archivoReferenciado;
         metadata2 = metaTemp;
-
         comboCampo2.removeAllItems();
 
         for (Campo campo : metadata2.obtenerCampos()) {

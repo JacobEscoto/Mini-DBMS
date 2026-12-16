@@ -328,17 +328,6 @@ public class Controlador {
         return metadata.buscarLlaveForaneaPorCampo(campoId) != null;
     }
 
-    public void cruzarPorLlaveForanea(int campoId) throws IOException, ArchivoInvalidoException {
-        exigirArchivoAbierto();
-        LlaveForanea fk = metadata.buscarLlaveForaneaPorCampo(campoId);
-
-        if (fk == null) {
-            throw new IllegalArgumentException("El campo no tiene llave foránea");
-        }
-        File archivo = new File(obtenerCarpetaActual(), fk.archivoRef() + ".mdbd");
-        cruzarArchivos(archivo, fk.campoId(), fk.campoIdRef());
-    }
-
     // Operaciones de registros
     public List<Registro> obtenerPaginaRegistros(int numPagina, int tamanioPagina)
             throws IOException {
@@ -600,22 +589,6 @@ public class Controlador {
         Exportador.convertir(Exportador.TipoExportacion.XLSX, destino, archivoDatos, metadata);
     }
 
-    public void exportarBusquedaAJson(File archivo, List<Registro> registros) throws IOException {
-        exigirArchivoAbierto();
-        File destino =
-                obtenerDestinoExportacion(
-                        archivo, ".json", "Se debe seleccionar un archivo para exportar a JSON");
-        Exportador.exportarLista(Exportador.TipoExportacion.JSON, destino, registros, metadata);
-    }
-
-    public void exportarBusquedaAExcel(File archivo, List<Registro> registros) throws IOException {
-        exigirArchivoAbierto();
-        File destino =
-                obtenerDestinoExportacion(
-                        archivo, ".xlsx", "Se debe seleccionar un archivo para exportar a Excel");
-        Exportador.exportarLista(Exportador.TipoExportacion.XLSX, destino, registros, metadata);
-    }
-
     public void exportarBusqueda(
             File archivo,
             boolean esExcel,
@@ -825,25 +798,6 @@ public class Controlador {
     }
 
     // Cruce y estado físico de archivos
-    public void cruzarArchivos(File archivo, int campoId1, int campoId2)
-            throws IOException, ArchivoInvalidoException {
-        exigirArchivoAbierto();
-        Metadata metadata2 = archivoMetadata.leer(archivo);
-        File archivoDat = obtenerArchivoDat(archivo, metadata2);
-
-        if (!archivoDat.isFile() || archivoDat.length() == 0) {
-            throw new ArchivoInvalidoException("El archivo de datos no existe o está vacío");
-        }
-        ArchivoDatos archivo2 = new ArchivoDatos();
-        try {
-            archivo2.abrir(archivoDat, metadata2);
-            CruzadorArchivos.cruzar(
-                    archivoDatos, metadata, campoId1, archivo2, metadata2, campoId2);
-        } finally {
-            archivo2.cerrar();
-        }
-    }
-
     public ResultadoCruce cruzarArchivosPaginado(
             File archivo,
             int campoId1,
