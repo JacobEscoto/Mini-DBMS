@@ -622,6 +622,9 @@
                       <SubComponents>
                         <Component class="javax.swing.JTable" name="tablaCampos">
                           <Properties>
+                            <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                              <Connection code="PaletaColores.FONDO_PESTANIAS.color().brighter()" type="code"/>
+                            </Property>
                             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                               <Font name="SansSerif" size="14" style="0"/>
                             </Property>
@@ -649,7 +652,7 @@
 
                       <Layout class="org.netbeans.modules.form.compat2.layouts.DesignFlowLayout">
                         <Property name="alignment" type="int" value="0"/>
-                        <Property name="horizontalGap" type="int" value="12"/>
+                        <Property name="horizontalGap" type="int" value="20"/>
                       </Layout>
                       <SubComponents>
                         <Component class="javax.swing.JButton" name="btnVerIndices">
@@ -1108,6 +1111,9 @@
                       <SubComponents>
                         <Component class="javax.swing.JTable" name="tablaRegistros">
                           <Properties>
+                            <Property name="background" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                              <Connection code="PaletaColores.FONDO_PESTANIAS.color().brighter()" type="code"/>
+                            </Property>
                             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                               <Font name="SansSerif" size="13" style="0"/>
                             </Property>

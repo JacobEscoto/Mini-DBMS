@@ -42,6 +42,8 @@ public class Controlador {
 
     private MetricaOperacion ultimaMetrica;
 
+    private int ultimoCampoIndiceBuscado = -1;
+
     private String ruta;
     private Metadata metadata;
     private final ArchivoMetadata archivoMetadata = new ArchivoMetadata();
@@ -134,6 +136,8 @@ public class Controlador {
         this.ruta = null;
         this.metadata = null;
         this.modificado = false;
+        this.ultimaMetrica = null;
+        this.ultimoCampoIndiceBuscado = -1;
         archivoDatos.cerrar();
     }
 
@@ -345,6 +349,7 @@ public class Controlador {
             throws IOException, RegistroInvalidoException {
         exigirArchivoAbierto();
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        adminIndices.validarLlavePrimariaUnica(registro, -1L, metadata);
         adminIndices.validarUnicoSecundaria(registro, -1L, metadata);
         validarReferencias(registro);
         long offset = archivoDatos.insertar(registro, metadata);
@@ -356,6 +361,7 @@ public class Controlador {
     public void insertarRegistroImportado(Registro registro)
             throws RegistroInvalidoException, IOException {
         exigirArchivoAbierto();
+        adminIndices.validarLlavePrimariaUnica(registro, -1L, metadata);
         adminIndices.validarUnicoSecundaria(registro, -1L, metadata);
         validarReferencias(registro);
         long offset = archivoDatos.insertar(registro, metadata);
@@ -367,6 +373,7 @@ public class Controlador {
         exigirArchivoAbierto();
         Registro regAnterior = archivoDatos.leerEnOffset(offsetActual, metadata.obtenerCampos());
         Registro registro = construirRegistroDesdeTexto(entradasTexto);
+        adminIndices.validarLlavePrimariaUnica(registro, offsetActual, metadata);
         adminIndices.validarUnicoSecundaria(registro, offsetActual, metadata);
         validarReferencias(registro); // valida llave foranea
 
@@ -403,6 +410,7 @@ public class Controlador {
             String criterio, boolean coincideExacto, int numPagina, int tamPagina)
             throws IOException {
         exigirArchivoAbierto();
+        this.ultimoCampoIndiceBuscado = -1;
         long inicioNano = System.nanoTime();
         PaginaRegistros resultado =
                 archivoDatos.busquedaSecuencialPaginada(
@@ -465,6 +473,10 @@ public class Controlador {
         return buscarPorRangoEnIndice(pkId, textoInicio, textoFin, numPagina, tamPagina);
     }
 
+    public void limpiarUltimoIndiceBuscado() {
+        this.ultimoCampoIndiceBuscado = -1;
+    }
+
     public PaginaRegistros buscarPorRangoEnIndice(
             int campoId, String textoInicio, String textoFin, int numPagina, int tamPagina)
             throws RegistroInvalidoException, IOException {
@@ -473,6 +485,7 @@ public class Controlador {
         if (campo == null) {
             throw new IllegalArgumentException("El campo no existe");
         }
+        this.ultimoCampoIndiceBuscado = campoId;
         ArbolB arbol = adminIndices.obtenerArbol(campoId);
         if (arbol == null) {
             throw new IllegalStateException(
@@ -527,6 +540,7 @@ public class Controlador {
             int campoId, String textoValor, int numPagina, int tamPagina)
             throws RegistroInvalidoException, IOException {
         exigirArchivoAbierto();
+        this.ultimoCampoIndiceBuscado = -1;
         Campo campo = metadata.buscarCampoPorId(campoId);
         if (campo == null) {
             throw new IllegalArgumentException("El campo no existe");
@@ -564,7 +578,7 @@ public class Controlador {
                 boolean coincide = false;
                 if (val != null) {
                     if (campo.obtenerTipo() == TipoCampo.TEXTO) {
-                        coincide = val.toString().equalsIgnoreCase(criterio);
+                        coincide = val.toString().equals(criterio);
                     } else if (val instanceof Comparable comp && valorTipado != null) {
                         coincide = comp.compareTo(valorTipado) == 0;
                     } else {
@@ -590,6 +604,13 @@ public class Controlador {
                         tiempoMs,
                         totalCoincidencias);
         return new PaginaRegistros(pagina, totalCoincidencias);
+    }
+
+    public void reconstruirIndice() throws IOException {
+        exigirArchivoAbierto();
+
+        adminIndices.reconstruir(metadata, archivoDatos);
+        modificado = true;
     }
 
     // Importación y exportación
@@ -697,6 +718,7 @@ public class Controlador {
         if (campo == null) {
             throw new IllegalArgumentException("El campo no existe");
         }
+        this.ultimoCampoIndiceBuscado = campoId;
         ArbolB arbol = adminIndices.obtenerArbol(campoId);
         if (arbol == null) {
             throw new IllegalStateException(
@@ -752,14 +774,49 @@ public class Controlador {
         return new PaginaRegistros(pagina, totalCoincidencias);
     }
 
+    public void reconstruirIndices() throws IOException {
+        exigirArchivoAbierto();
+        adminIndices.reconstruir(metadata, archivoDatos);
+        modificado = true;
+        guardar();
+    }
+
     public ArbolB obtenerArbolPrimario() {
         exigirArchivoAbierto();
         return adminIndices.obtenerArbol(metadata.obtenerLlavePrimariaId());
     }
 
+    public ArbolB obtenerArbolPorCampo(int campoId) {
+        exigirArchivoAbierto();
+        return adminIndices.obtenerArbol(campoId);
+    }
+
     public boolean tieneIndice(int campoId) {
         exigirArchivoAbierto();
         return adminIndices.obtenerArbol(campoId) != null;
+    }
+
+    public MetricaOperacion[] compararBusquedaIndiceVsSecuencial(int campoId, String valor)
+            throws IOException, RegistroInvalidoException {
+        exigirArchivoAbierto();
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalArgumentException("Debe introducir un valor");
+        }
+        if (!tieneIndice(campoId)) {
+            throw new IllegalStateException("El campo seleccionado no tiene índice");
+        }
+
+        int tamanioPagina = 10;
+
+        buscarPorIndice(campoId, valor, 1, tamanioPagina);
+        MetricaOperacion metricaIndice = ultimaMetrica;
+        buscarSecuencialPorCampo(campoId, valor, 1, tamanioPagina);
+
+        MetricaOperacion metricaSecuencial = ultimaMetrica;
+        ultimaMetrica = metricaIndice;
+        ultimoCampoIndiceBuscado = campoId;
+
+        return new MetricaOperacion[] {metricaIndice, metricaSecuencial};
     }
 
     public void actualizarIndiceSecundario(int campoId, int orden, boolean unico)
@@ -972,9 +1029,9 @@ public class Controlador {
         return archivoDatos.obtenerAvailList().listarHuecos();
     }
 
-    public List<MapaBloque> obtenerMapaArchivo() throws IOException {
+    public List<MapaBloque> obtenerMapaArchivo(int limite) throws IOException {
         exigirArchivoAbierto();
-        return archivoDatos.obtenerMapaBloques(metadata);
+        return archivoDatos.obtenerMapaBloques(metadata, limite);
     }
 
     // Estado del controlador
@@ -1234,6 +1291,10 @@ public class Controlador {
         if (!hayArchivoAbierto()) {
             throw new IllegalStateException("No hay un archivo abierto");
         }
+    }
+
+    public int obtenerUltimoCampoIndiceBuscado() {
+        return ultimoCampoIndiceBuscado;
     }
 
     public void compactarArchivo()
