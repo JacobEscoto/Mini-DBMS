@@ -654,6 +654,7 @@ public class VisualizacionDialogo extends JDialog {
 
         panelAvailVisualizador.add(panelDatosAvail, java.awt.BorderLayout.PAGE_START);
 
+        tablaAvail.setBackground(PaletaColores.FONDO_PESTANIAS.color().brighter());
         tablaAvail.setModel(
                 new javax.swing.table.DefaultTableModel(
                         new Object[][] {
@@ -679,6 +680,7 @@ public class VisualizacionDialogo extends JDialog {
         lblMapa.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
         panelMapaArchivo.add(lblMapa);
 
+        txtMapa.setBackground(PaletaColores.FONDO_PESTANIAS.color().brighter());
         txtMapa.setColumns(20);
         txtMapa.setFont(new java.awt.Font("Monospaced", 0, 14)); // NOI18N
         txtMapa.setForeground(PaletaColores.TEXTO_PRIMARIO.color());

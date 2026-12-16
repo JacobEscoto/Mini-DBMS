@@ -774,6 +774,13 @@ public class Controlador {
         return new PaginaRegistros(pagina, totalCoincidencias);
     }
 
+    public void reconstruirIndices() throws IOException {
+        exigirArchivoAbierto();
+        adminIndices.reconstruir(metadata, archivoDatos);
+        modificado = true;
+        guardar();
+    }
+
     public ArbolB obtenerArbolPrimario() {
         exigirArchivoAbierto();
         return adminIndices.obtenerArbol(metadata.obtenerLlavePrimariaId());

@@ -1,10 +1,12 @@
 package com.minidbms.gui.dialogos;
 
 import com.minidbms.gui.VentanaPrincipal;
+import com.minidbms.gui.utilidad.MensajesUI;
 import com.minidbms.gui.utilidad.PaletaColores;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.DefinicionIndice;
 import java.awt.event.ActionEvent;
+import java.io.IOException;
 import javax.swing.JDialog;
 import javax.swing.table.DefaultTableModel;
 
@@ -12,7 +14,7 @@ public class IndicesDialogo extends JDialog {
 
     private final VentanaPrincipal padre;
 
-    private DefaultTableModel modeloIndices =
+    private final DefaultTableModel modeloIndices =
             new DefaultTableModel() {
                 @Override
                 public boolean isCellEditable(int row, int col) {
@@ -68,12 +70,14 @@ public class IndicesDialogo extends JDialog {
     private void initComponents() {
 
         panelTituloDialogo = new javax.swing.JPanel();
-        jPanel1 = new javax.swing.JPanel();
+        panelArchivoIndicador = new javax.swing.JPanel();
         lblArchivo = new javax.swing.JLabel();
         txtArchivoActual = new javax.swing.JTextField();
-        btnCerrarDialogo = new javax.swing.JButton();
         scrollIndices = new javax.swing.JScrollPane();
         tablaIndices = new javax.swing.JTable();
+        panelBotonesDlg = new javax.swing.JPanel();
+        btnCerrarDialogo = new javax.swing.JButton();
+        btnReconstruir = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
@@ -84,13 +88,13 @@ public class IndicesDialogo extends JDialog {
                         0, 0, 1, 0, PaletaColores.BORDE_SUTIL.color()));
         panelTituloDialogo.setLayout(new java.awt.BorderLayout());
 
-        jPanel1.setOpaque(false);
+        panelArchivoIndicador.setOpaque(false);
 
         lblArchivo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         lblArchivo.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
         lblArchivo.setText("Archivo actual:");
         lblArchivo.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 5));
-        jPanel1.add(lblArchivo);
+        panelArchivoIndicador.add(lblArchivo);
 
         txtArchivoActual.setBackground(PaletaColores.FONDO_PESTANIAS.color());
         txtArchivoActual.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
@@ -98,25 +102,13 @@ public class IndicesDialogo extends JDialog {
         txtArchivoActual.setBorder(
                 javax.swing.BorderFactory.createLineBorder(PaletaColores.BORDE_SUTIL.color()));
         txtArchivoActual.setPreferredSize(new java.awt.Dimension(210, 27));
-        jPanel1.add(txtArchivoActual);
+        panelArchivoIndicador.add(txtArchivoActual);
 
-        panelTituloDialogo.add(jPanel1, java.awt.BorderLayout.WEST);
-
-        btnCerrarDialogo.setBackground(PaletaColores.ACENTO_ROJO.color());
-        btnCerrarDialogo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
-        btnCerrarDialogo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
-        btnCerrarDialogo.setText("X");
-        btnCerrarDialogo.setToolTipText("Cerrar");
-        btnCerrarDialogo.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
-        btnCerrarDialogo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnCerrarDialogo.setMaximumSize(new java.awt.Dimension(62, 28));
-        btnCerrarDialogo.setMinimumSize(new java.awt.Dimension(62, 28));
-        btnCerrarDialogo.setPreferredSize(new java.awt.Dimension(62, 28));
-        btnCerrarDialogo.addActionListener(this::btnCerrarDialogoActionPerformed);
-        panelTituloDialogo.add(btnCerrarDialogo, java.awt.BorderLayout.EAST);
+        panelTituloDialogo.add(panelArchivoIndicador, java.awt.BorderLayout.WEST);
 
         getContentPane().add(panelTituloDialogo, java.awt.BorderLayout.PAGE_START);
 
+        tablaIndices.setBackground(PaletaColores.FONDO_PESTANIAS.color().brighter());
         tablaIndices.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         tablaIndices.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         tablaIndices.setModel(
@@ -133,8 +125,51 @@ public class IndicesDialogo extends JDialog {
 
         getContentPane().add(scrollIndices, java.awt.BorderLayout.CENTER);
 
+        panelBotonesDlg.setBackground(PaletaColores.FONDO_SECUNDARIO.color());
+        panelBotonesDlg.setOpaque(false);
+        panelBotonesDlg.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 12, 5));
+
+        btnCerrarDialogo.setBackground(PaletaColores.ACENTO_ROJO.color());
+        btnCerrarDialogo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        btnCerrarDialogo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnCerrarDialogo.setText("Cerrar Dialogo");
+        btnCerrarDialogo.setToolTipText("Cerrar");
+        btnCerrarDialogo.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 10, 15, 10));
+        btnCerrarDialogo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCerrarDialogo.setMaximumSize(new java.awt.Dimension(148, 38));
+        btnCerrarDialogo.setPreferredSize(new java.awt.Dimension(120, 34));
+        btnCerrarDialogo.addActionListener(this::btnCerrarDialogoActionPerformed);
+        panelBotonesDlg.add(btnCerrarDialogo);
+
+        btnReconstruir.setBackground(PaletaColores.ACENTO_PRIMARIO.color());
+        btnReconstruir.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        btnReconstruir.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
+        btnReconstruir.setText("Reconstruir Indices");
+        btnReconstruir.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        btnReconstruir.setPreferredSize(new java.awt.Dimension(148, 34));
+        btnReconstruir.addActionListener(this::btnReconstruirActionPerformed);
+        panelBotonesDlg.add(btnReconstruir);
+
+        getContentPane().add(panelBotonesDlg, java.awt.BorderLayout.PAGE_END);
+
         pack();
     } // </editor-fold>//GEN-END:initComponents
+
+    private void btnReconstruirActionPerformed(ActionEvent evt) {
+        try {
+            long inicio = System.nanoTime();
+            padre.obtenerControlador().reconstruirIndices();
+
+            double tiempoMs = (System.nanoTime() - inicio) / 1_000_000.0;
+            MensajesUI.info(
+                    padre,
+                    "Indices reconstruidos correctamente en "
+                            + String.format("%.2f", tiempoMs)
+                            + " ms");
+        } catch (IOException | IllegalStateException ex) {
+            MensajesUI.error(padre, "Error al reconstruir indices: " + ex.getMessage());
+        }
+    }
 
     private void btnCerrarDialogoActionPerformed(ActionEvent evt) {
         dispose();
@@ -142,8 +177,10 @@ public class IndicesDialogo extends JDialog {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCerrarDialogo;
-    private javax.swing.JPanel jPanel1;
+    private javax.swing.JButton btnReconstruir;
     private javax.swing.JLabel lblArchivo;
+    private javax.swing.JPanel panelArchivoIndicador;
+    private javax.swing.JPanel panelBotonesDlg;
     private javax.swing.JPanel panelTituloDialogo;
     private javax.swing.JScrollPane scrollIndices;
     private javax.swing.JTable tablaIndices;
