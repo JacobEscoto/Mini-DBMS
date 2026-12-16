@@ -14,6 +14,7 @@ import java.io.File;
 import java.io.IOException;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 
@@ -49,6 +50,22 @@ public class CruzadorArchivosDialogo extends JDialog {
         btnPrev.setEnabled(false);
         btnSig.setEnabled(false);
         btnExportar.setEnabled(false);
+
+        comboCampo1.addActionListener(e -> invalidarCruce());
+        comboCampo2.addActionListener(e -> invalidarCruce());
+        chkSinCoincidencia.addActionListener(e -> invalidarCruce());
+
+        tablaResultados.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+
+        scrollResultado.setPreferredSize(new java.awt.Dimension(650, 310));
+
+        setPreferredSize(new java.awt.Dimension(420, 530));
+        setMinimumSize(new java.awt.Dimension(420, 530));
+
+        pack();
+        setLocationRelativeTo(padre);
+
+        panelTabs.setEnabledAt(1, false);
     }
 
     /**
@@ -59,27 +76,55 @@ public class CruzadorArchivosDialogo extends JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        filler6 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 0), new java.awt.Dimension(0, 0), new java.awt.Dimension(32767, 0));
+        filler6 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(0, 0),
+                        new java.awt.Dimension(32767, 0));
         panelPadre = new javax.swing.JPanel();
         panelTabs = new javax.swing.JTabbedPane();
         panelCruzador = new javax.swing.JPanel();
         lblPrimerArchivo = new javax.swing.JLabel();
         txtPrimerArchivo = new javax.swing.JTextField();
-        filler2 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(32767, 20));
+        filler2 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(32767, 20));
         lblSegundoArchivo2 = new javax.swing.JLabel();
         comboCampo1 = new javax.swing.JComboBox<>();
-        filler4 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20));
+        filler4 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20));
         lblSegundoArchivo = new javax.swing.JLabel();
         panelSegundoArchivo = new javax.swing.JPanel();
         txtSegundoArchivo = new javax.swing.JTextField();
-        filler1 = new javax.swing.Box.Filler(new java.awt.Dimension(8, 0), new java.awt.Dimension(8, 0), new java.awt.Dimension(8, 0));
+        filler1 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(8, 0),
+                        new java.awt.Dimension(8, 0),
+                        new java.awt.Dimension(8, 0));
         btnElegirSegundoArchivo = new javax.swing.JButton();
-        filler3 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(32767, 20));
+        filler3 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(32767, 20));
         lblSegundoArchivo1 = new javax.swing.JLabel();
         comboCampo2 = new javax.swing.JComboBox<>();
-        filler5 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 20), new java.awt.Dimension(0, 20), new java.awt.Dimension(32767, 20));
+        filler5 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(0, 20),
+                        new java.awt.Dimension(32767, 20));
         chkSinCoincidencia = new javax.swing.JCheckBox();
-        filler7 = new javax.swing.Box.Filler(new java.awt.Dimension(0, 40), new java.awt.Dimension(0, 40), new java.awt.Dimension(32767, 40));
+        filler7 =
+                new javax.swing.Box.Filler(
+                        new java.awt.Dimension(0, 40),
+                        new java.awt.Dimension(0, 40),
+                        new java.awt.Dimension(32767, 40));
         btnCruzarArchivos = new javax.swing.JButton();
         panelResultados = new javax.swing.JPanel();
         scrollResultado = new javax.swing.JScrollPane();
@@ -104,7 +149,8 @@ public class CruzadorArchivosDialogo extends JDialog {
 
         panelCruzador.setBackground(PaletaColores.FONDO_PRIMARIO.color());
         panelCruzador.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        panelCruzador.setLayout(new javax.swing.BoxLayout(panelCruzador, javax.swing.BoxLayout.Y_AXIS));
+        panelCruzador.setLayout(
+                new javax.swing.BoxLayout(panelCruzador, javax.swing.BoxLayout.Y_AXIS));
 
         lblPrimerArchivo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         lblPrimerArchivo.setForeground(PaletaColores.TEXTO_SECUNDARIO.color());
@@ -129,7 +175,9 @@ public class CruzadorArchivosDialogo extends JDialog {
         lblSegundoArchivo2.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 1, 8, 1));
         panelCruzador.add(lblSegundoArchivo2);
 
-        comboCampo1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        comboCampo1.setModel(
+                new javax.swing.DefaultComboBoxModel<>(
+                        new String[] {"Item 1", "Item 2", "Item 3", "Item 4"}));
         comboCampo1.setAlignmentX(0.0F);
         comboCampo1.setMaximumSize(new java.awt.Dimension(2147483647, 34));
         comboCampo1.setPreferredSize(new java.awt.Dimension(72, 34));
@@ -144,7 +192,8 @@ public class CruzadorArchivosDialogo extends JDialog {
 
         panelSegundoArchivo.setAlignmentX(0.0F);
         panelSegundoArchivo.setOpaque(false);
-        panelSegundoArchivo.setLayout(new javax.swing.BoxLayout(panelSegundoArchivo, javax.swing.BoxLayout.X_AXIS));
+        panelSegundoArchivo.setLayout(
+                new javax.swing.BoxLayout(panelSegundoArchivo, javax.swing.BoxLayout.X_AXIS));
 
         txtSegundoArchivo.setBackground(PaletaColores.FONDO_PESTANIAS.color());
         txtSegundoArchivo.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
@@ -158,7 +207,8 @@ public class CruzadorArchivosDialogo extends JDialog {
         btnElegirSegundoArchivo.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         btnElegirSegundoArchivo.setForeground(PaletaColores.TEXTO_PRIMARIO.color());
         btnElegirSegundoArchivo.setText("Elegir");
-        btnElegirSegundoArchivo.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        btnElegirSegundoArchivo.setBorder(
+                javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
         btnElegirSegundoArchivo.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnElegirSegundoArchivo.setMaximumSize(new java.awt.Dimension(73, 34));
         btnElegirSegundoArchivo.setMinimumSize(new java.awt.Dimension(73, 34));
@@ -174,11 +224,14 @@ public class CruzadorArchivosDialogo extends JDialog {
         lblSegundoArchivo1.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 1, 8, 1));
         panelCruzador.add(lblSegundoArchivo1);
 
-        comboCampo2.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        comboCampo2.setModel(
+                new javax.swing.DefaultComboBoxModel<>(
+                        new String[] {"Item 1", "Item 2", "Item 3", "Item 4"}));
         comboCampo2.setAlignmentX(0.0F);
         comboCampo2.setAlignmentY(0.0F);
         comboCampo2.setMaximumSize(new java.awt.Dimension(2147483647, 34));
         comboCampo2.setMinimumSize(new java.awt.Dimension(64, 34));
+        comboCampo2.setPreferredSize(new java.awt.Dimension(72, 34));
         panelCruzador.add(comboCampo2);
         panelCruzador.add(filler5);
 
@@ -201,27 +254,26 @@ public class CruzadorArchivosDialogo extends JDialog {
         panelResultados.setBackground(PaletaColores.FONDO_PRIMARIO.color());
         panelResultados.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        tablaResultados.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
-            }
-        ));
+        tablaResultados.setModel(
+                new javax.swing.table.DefaultTableModel(
+                        new Object[][] {
+                            {null, null, null, null},
+                            {null, null, null, null},
+                            {null, null, null, null},
+                            {null, null, null, null}
+                        },
+                        new String[] {"Title 1", "Title 2", "Title 3", "Title 4"}));
         scrollResultado.setViewportView(tablaResultados);
 
-        panelResultados.add(scrollResultado, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 650, 310));
+        panelResultados.add(
+                scrollResultado, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 650, 310));
 
-        panelPaginacionYExportacion.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        panelPaginacionYExportacion.setBorder(
+                javax.swing.BorderFactory.createEmptyBorder(10, 15, 10, 15));
         panelPaginacionYExportacion.setAlignmentX(0.0F);
         panelPaginacionYExportacion.setMinimumSize(new java.awt.Dimension(10, 100));
         panelPaginacionYExportacion.setOpaque(false);
         panelPaginacionYExportacion.setPreferredSize(new java.awt.Dimension(578, 250));
-        panelPaginacionYExportacion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         btnPrev.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         btnPrev.setText("< Anterior");
@@ -229,12 +281,12 @@ public class CruzadorArchivosDialogo extends JDialog {
         btnPrev.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
         btnPrev.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnPrev.addActionListener(this::btnPrevActionPerformed);
-        panelPaginacionYExportacion.add(btnPrev, new org.netbeans.lib.awtextra.AbsoluteConstraints(309, 16, -1, -1));
+        panelPaginacionYExportacion.add(btnPrev);
 
         lblResultados.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         lblResultados.setText("Resultados");
         lblResultados.setAlignmentY(0.0F);
-        panelPaginacionYExportacion.add(lblResultados, new org.netbeans.lib.awtextra.AbsoluteConstraints(387, 24, -1, -1));
+        panelPaginacionYExportacion.add(lblResultados);
 
         btnSig.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         btnSig.setText("Siguiente >");
@@ -242,7 +294,7 @@ public class CruzadorArchivosDialogo extends JDialog {
         btnSig.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
         btnSig.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnSig.addActionListener(this::btnSigActionPerformed);
-        panelPaginacionYExportacion.add(btnSig, new org.netbeans.lib.awtextra.AbsoluteConstraints(458, 16, -1, -1));
+        panelPaginacionYExportacion.add(btnSig);
 
         btnExportar.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         btnExportar.setText("Exportar");
@@ -250,12 +302,16 @@ public class CruzadorArchivosDialogo extends JDialog {
         btnExportar.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
         btnExportar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnExportar.setPreferredSize(new java.awt.Dimension(67, 34));
-        panelPaginacionYExportacion.add(btnExportar, new org.netbeans.lib.awtextra.AbsoluteConstraints(544, 15, -1, -1));
+        btnExportar.addActionListener(this::btnExportarActionPerformed);
+        panelPaginacionYExportacion.add(btnExportar);
+
+        panelResultados.add(
+                panelPaginacionYExportacion,
+                new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 310, 650, 60));
 
         tablaMetricas.setText("jLabel1");
-        panelPaginacionYExportacion.add(tablaMetricas, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 80, -1, -1));
-
-        panelResultados.add(panelPaginacionYExportacion, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 310, 650, 270));
+        panelResultados.add(
+                tablaMetricas, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 370, -1, -1));
 
         panelTabs.addTab("Resultados", panelResultados);
 
@@ -264,7 +320,90 @@ public class CruzadorArchivosDialogo extends JDialog {
         getContentPane().add(panelPadre, java.awt.BorderLayout.PAGE_START);
 
         pack();
-    }// </editor-fold>//GEN-END:initComponents
+    } // </editor-fold>//GEN-END:initComponents
+
+    private void btnExportarActionPerformed(
+            java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnExportarActionPerformed
+        Controlador controlador = padre.obtenerControlador();
+
+        Campo campo1 =
+                controlador
+                        .obtenerMetadata()
+                        .buscarCampoPorNombre((String) comboCampo1.getSelectedItem());
+
+        Campo campo2 = metadata2.buscarCampoPorNombre((String) comboCampo2.getSelectedItem());
+
+        if (campo1 == null || campo2 == null) {
+            return;
+        }
+
+        String[] opciones = {"Excel", "JSON"};
+
+        int opcion =
+                JOptionPane.showOptionDialog(
+                        this,
+                        "Seleccione el formato de exportacion",
+                        "Exportar cruce",
+                        JOptionPane.DEFAULT_OPTION,
+                        JOptionPane.QUESTION_MESSAGE,
+                        null,
+                        opciones,
+                        opciones[0]);
+
+        if (opcion == -1) {
+            return;
+        }
+
+        boolean excel = opcion == 0;
+
+        String extension = excel ? ".xlsx" : ".json";
+
+        JFileChooser selector = new JFileChooser();
+
+        selector.setDialogTitle("Exportar resultados del cruce");
+
+        selector.setSelectedFile(new File("Cruce" + extension));
+
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File destino = selector.getSelectedFile();
+
+        if (!destino.getName().toLowerCase().endsWith(extension)) {
+            destino = new File(destino.getAbsolutePath() + extension);
+        }
+
+        if (destino.exists()) {
+            int respuesta =
+                    JOptionPane.showConfirmDialog(
+                            this,
+                            "El archivo ya existe. ¿Desea reemplazarlo?",
+                            "Confirmar",
+                            JOptionPane.YES_NO_OPTION);
+
+            if (respuesta != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        try {
+
+            controlador.exportarCruce(
+                    destino,
+                    segundoArchivo,
+                    campo1.obtenerId(),
+                    campo2.obtenerId(),
+                    chkSinCoincidencia.isSelected(),
+                    excel);
+
+            MensajesUI.info(padre, "Cruce exportado correctamente");
+
+        } catch (IOException | ArchivoInvalidoException | IllegalArgumentException ex) {
+
+            MensajesUI.error(padre, ex.getMessage());
+        }
+    } // GEN-LAST:event_btnExportarActionPerformed
 
     private void btnCruzarArchivosActionPerformed(
             java.awt.event.ActionEvent evt) { // GEN-FIRST:event_btnCruzarArchivosActionPerformed
@@ -312,7 +451,29 @@ public class CruzadorArchivosDialogo extends JDialog {
         }
 
         try {
+            if (campo1.obtenerTipo() != campo2.obtenerTipo()) {
+                MensajesUI.error(padre, "Los campos tienen tipos diferentes");
+                return;
+            }
 
+            if (metadata2.obtenerLlavePrimariaId() != campo2.obtenerId()
+                    && metadata2.buscarIndicePorCampo(campo2.obtenerId()) == null) {
+
+                int respuesta =
+                        JOptionPane.showConfirmDialog(
+                                this,
+                                "El segundo campo no tiene un indice. " + "¿Desea crearlo?",
+                                "Crear indice",
+                                JOptionPane.YES_NO_OPTION);
+
+                if (respuesta != JOptionPane.YES_OPTION) {
+                    return;
+                }
+
+                controlador.crearIndiceParaCruce(segundoArchivo, campo2.obtenerId());
+
+                metadata2 = new ArchivoMetadata().leer(segundoArchivo);
+            }
             ResultadoCruce resultado =
                     controlador.cruzarArchivosPaginado(
                             segundoArchivo,
@@ -339,6 +500,10 @@ public class CruzadorArchivosDialogo extends JDialog {
                 modelo.addRow(fila);
             }
 
+            for (int i = 0; i < tablaResultados.getColumnCount(); i++) {
+                tablaResultados.getColumnModel().getColumn(i).setPreferredWidth(160);
+            }
+
             paginaActual = pagina;
 
             totalPaginas =
@@ -354,12 +519,28 @@ public class CruzadorArchivosDialogo extends JDialog {
                             + " ("
                             + resultado.totalResultados()
                             + " resultados)");
-            
 
             btnPrev.setEnabled(paginaActual > 1);
             btnSig.setEnabled(paginaActual < totalPaginas);
 
+            btnExportar.setEnabled(resultado.totalResultados() > 0);
+
+            actualizarMetricas(resultado);
+            panelTabs.setEnabledAt(1, true);
             panelTabs.setSelectedIndex(1);
+
+            setPreferredSize(null);
+            setMinimumSize(null);
+
+            pack();
+            setLocationRelativeTo(padre);
+
+            setPreferredSize(null);
+            setMinimumSize(null);
+
+            pack();
+
+            setLocationRelativeTo(padre);
 
         } catch (IOException | ArchivoInvalidoException | IllegalArgumentException ex) {
 
@@ -407,18 +588,39 @@ public class CruzadorArchivosDialogo extends JDialog {
         for (Campo campo : metadata2.obtenerCampos()) {
             comboCampo2.addItem(campo.obtenerNombre());
         }
+        invalidarCruce();
     }
 
     private void actualizarMetricas(ResultadoCruce resultado) {
 
-    tablaMetricas.setText(
-            "Tiempo: "
-            + String.format("%.2f", resultado.tiempoMs())
-            + " ms"
-            + " | Lecturas: " + resultado.registrosLeidos()
-            + " | Nodos: " + resultado.nodosVisitados()
-            + " | Resultados: " + resultado.totalResultados());
-}
+        tablaMetricas.setText(
+                "Tiempo: "
+                        + String.format("%.2f", resultado.tiempoMs())
+                        + " ms"
+                        + " | Lecturas: "
+                        + resultado.registrosLeidos()
+                        + " | Nodos: "
+                        + resultado.nodosVisitados()
+                        + " | Resultados: "
+                        + resultado.totalResultados());
+    }
+
+    private void invalidarCruce() {
+        paginaActual = 1;
+        totalPaginas = 1;
+
+        btnPrev.setEnabled(false);
+        btnSig.setEnabled(false);
+        btnExportar.setEnabled(false);
+
+        DefaultTableModel modelo = (DefaultTableModel) tablaResultados.getModel();
+
+        modelo.setRowCount(0);
+        modelo.setColumnCount(0);
+
+        lblResultados.setText("Resultados");
+        tablaMetricas.setText("");
+    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCruzarArchivos;

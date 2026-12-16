@@ -855,6 +855,113 @@ public class Controlador {
         }
     }
 
+    public void exportarCruce(
+            File destino,
+            File archivo,
+            int campoId1,
+            int campoId2,
+            boolean incluirSinCoincidencia,
+            boolean excel)
+            throws IOException, ArchivoInvalidoException {
+
+        exigirArchivoAbierto();
+
+        Metadata metadata2 = archivoMetadata.leer(archivo);
+
+        File archivoDat = obtenerArchivoDat(archivo, metadata2);
+
+        if (!archivoDat.isFile() || archivoDat.length() == 0) {
+            throw new ArchivoInvalidoException(
+                    "El segundo archivo de datos no existe o esta vacio");
+        }
+
+        ArchivoDatos archivo2 = new ArchivoDatos();
+
+        try {
+
+            archivo2.abrir(archivoDat, metadata2);
+
+            AdminIndices indices2 = new AdminIndices();
+
+            indices2.cargar(archivo.getAbsoluteFile().getParentFile(), metadata2, archivo2);
+
+            ArbolB arbol = indices2.obtenerArbol(campoId2);
+
+            if (arbol == null) {
+                throw new IllegalArgumentException("El segundo campo necesita un indice");
+            }
+
+            if (excel) {
+
+                Exportador.exportarCruceExcel(
+                        destino,
+                        archivoDatos,
+                        metadata,
+                        campoId1,
+                        archivo2,
+                        metadata2,
+                        campoId2,
+                        arbol,
+                        incluirSinCoincidencia);
+
+            } else {
+
+                Exportador.exportarCruceJson(
+                        destino,
+                        archivoDatos,
+                        metadata,
+                        campoId1,
+                        archivo2,
+                        metadata2,
+                        campoId2,
+                        arbol,
+                        incluirSinCoincidencia);
+            }
+
+        } finally {
+            archivo2.cerrar();
+        }
+    }
+
+    public void crearIndiceParaCruce(File archivo, int campoId)
+            throws IOException, ArchivoInvalidoException {
+
+        exigirArchivoAbierto();
+
+        if (archivo.getCanonicalFile().equals(new File(ruta).getCanonicalFile())) {
+
+            if (!tieneIndice(campoId)) {
+                crearIndiceSecundario(campoId, 6, false);
+                guardar();
+            }
+
+            return;
+        }
+
+        Metadata metaTemporal = archivoMetadata.leer(archivo);
+
+        File datos = obtenerArchivoDat(archivo, metaTemporal);
+
+        if (!datos.isFile() || datos.length() == 0) {
+            throw new ArchivoInvalidoException(
+                    "El segundo archivo de datos no existe o esta vacio");
+        }
+
+        Controlador temporal = new Controlador();
+
+        try {
+            temporal.abrirArchivo(archivo);
+
+            if (!temporal.tieneIndice(campoId)) {
+                temporal.crearIndiceSecundario(campoId, 6, false);
+                temporal.guardar();
+            }
+
+        } finally {
+            temporal.cerrar();
+        }
+    }
+
     public long obtenerTamanioArchivoDatos() throws IOException {
         exigirArchivoAbierto();
         return archivoDatos.obtenerTamanioArchivo();

@@ -115,6 +115,75 @@ public class CruzadorArchivos {
         return fila;
     }
 
+    public static void recorrerCruce(
+            ArchivoDatos archivo1,
+            Metadata metadata1,
+            int campoId1,
+            ArchivoDatos archivo2,
+            Metadata metadata2,
+            int campoId2,
+            ArbolB arbol,
+            boolean incluirSinCoincidencia,
+            EscritorFila escritor)
+            throws IOException {
+
+        Campo campo1 = metadata1.buscarCampoPorId(campoId1);
+        Campo campo2 = metadata2.buscarCampoPorId(campoId2);
+
+        if (campo1 == null || campo2 == null) {
+            throw new IllegalArgumentException("Los campos no existen");
+        }
+
+        if (campo1.obtenerTipo() != campo2.obtenerTipo()) {
+            throw new IllegalArgumentException("Los campos tienen tipos diferentes");
+        }
+
+        int posicion1 = metadata1.obtenerPosicionCampo(campoId1);
+
+        long offset = ArchivoDatos.TAMANIO_ENCABEZADO;
+
+        while (offset < archivo1.obtenerTamanioArchivo()) {
+
+            Registro registro1 = archivo1.leerEnOffset(offset, metadata1.obtenerCampos());
+
+            offset += registro1.obtenerLongitudTotal();
+
+            if (!registro1.esActivo()) {
+                continue;
+            }
+
+            Object valor = registro1.obtenerValor(posicion1);
+
+            boolean encontrado = false;
+
+            if (valor != null) {
+
+                List<Clave> coincidencias = arbol.buscarRango(valor, valor);
+
+                for (Clave clave : coincidencias) {
+
+                    Registro registro2 =
+                            archivo2.leerEnOffset(clave.offset(), metadata2.obtenerCampos());
+
+                    if (registro2.esActivo()) {
+
+                        encontrado = true;
+
+                        escritor.escribir(
+                                combinarRegistros(
+                                        registro1, registro2, metadata2.obtenerCantidadCampos()));
+                    }
+                }
+            }
+
+            if (!encontrado && incluirSinCoincidencia) {
+
+                escritor.escribir(
+                        combinarRegistros(registro1, null, metadata2.obtenerCantidadCampos()));
+            }
+        }
+    }
+
     public static void cruzar(
             ArchivoDatos archivo1,
             Metadata metadata1,
@@ -169,5 +238,10 @@ public class CruzadorArchivos {
 
             offset += registro1.obtenerLongitudTotal();
         }
+    }
+
+    public interface EscritorFila {
+
+        void escribir(Object[] fila) throws IOException;
     }
 }

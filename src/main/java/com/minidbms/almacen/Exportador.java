@@ -1,5 +1,6 @@
 package com.minidbms.almacen;
 
+import com.minidbms.arbolb.ArbolB;
 import com.minidbms.modelo.Campo;
 import com.minidbms.modelo.LlaveForanea;
 import com.minidbms.modelo.Metadata;
@@ -11,6 +12,7 @@ import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -354,5 +356,145 @@ public final class Exportador {
             }
         }
         return normalizado;
+    }
+
+    private static List<String> obtenerColumnasCruce(Metadata metadata1, Metadata metadata2) {
+
+        List<String> columnas = new ArrayList<>();
+
+        for (Campo campo : metadata1.obtenerCampos()) {
+            columnas.add(metadata1.obtenerNombreArchivo() + "." + campo.obtenerNombre());
+        }
+
+        for (Campo campo : metadata2.obtenerCampos()) {
+            columnas.add(metadata2.obtenerNombreArchivo() + "." + campo.obtenerNombre());
+        }
+
+        return columnas;
+    }
+
+    public static void exportarCruceExcel(
+            File destino,
+            ArchivoDatos archivo1,
+            Metadata metadata1,
+            int campoId1,
+            ArchivoDatos archivo2,
+            Metadata metadata2,
+            int campoId2,
+            ArbolB arbol,
+            boolean incluirSinCoincidencia)
+            throws IOException {
+
+        List<String> columnas = obtenerColumnasCruce(metadata1, metadata2);
+
+        try (SXSSFWorkbook libro = new SXSSFWorkbook(100);
+                FileOutputStream fos = new FileOutputStream(destino)) {
+
+            SXSSFSheet hoja = libro.createSheet("Cruce");
+
+            Row encabezado = hoja.createRow(0);
+
+            for (int i = 0; i < columnas.size(); i++) {
+                encabezado.createCell(i).setCellValue(columnas.get(i));
+            }
+
+            int[] numeroFila = {1};
+
+            CruzadorArchivos.recorrerCruce(
+                    archivo1,
+                    metadata1,
+                    campoId1,
+                    archivo2,
+                    metadata2,
+                    campoId2,
+                    arbol,
+                    incluirSinCoincidencia,
+                    valores -> {
+                        Row fila = hoja.createRow(numeroFila[0]++);
+
+                        for (int i = 0; i < valores.length; i++) {
+
+                            Cell celda = fila.createCell(i);
+                            Object valor = valores[i];
+
+                            if (valor == null) {
+                                celda.setBlank();
+                            } else if (valor instanceof Number numero) {
+                                celda.setCellValue(numero.doubleValue());
+                            } else if (valor instanceof Boolean booleano) {
+                                celda.setCellValue(booleano);
+                            } else {
+                                celda.setCellValue(valor.toString());
+                            }
+                        }
+                    });
+
+            libro.write(fos);
+            libro.dispose();
+        }
+    }
+
+    public static void exportarCruceJson(
+            File destino,
+            ArchivoDatos archivo1,
+            Metadata metadata1,
+            int campoId1,
+            ArchivoDatos archivo2,
+            Metadata metadata2,
+            int campoId2,
+            ArbolB arbol,
+            boolean incluirSinCoincidencia)
+            throws IOException {
+
+        List<String> columnas = obtenerColumnasCruce(metadata1, metadata2);
+
+        try (BufferedWriter bw =
+                new BufferedWriter(new FileWriter(destino, StandardCharsets.UTF_8))) {
+
+            bw.write("[\n");
+
+            boolean[] primeraFila = {true};
+
+            CruzadorArchivos.recorrerCruce(
+                    archivo1,
+                    metadata1,
+                    campoId1,
+                    archivo2,
+                    metadata2,
+                    campoId2,
+                    arbol,
+                    incluirSinCoincidencia,
+                    valores -> {
+                        if (!primeraFila[0]) {
+                            bw.write(",\n");
+                        }
+
+                        bw.write("  {");
+
+                        for (int i = 0; i < valores.length; i++) {
+
+                            if (i > 0) {
+                                bw.write(", ");
+                            }
+
+                            bw.write("\"" + validarJson(columnas.get(i)) + "\": ");
+
+                            Object valor = valores[i];
+
+                            if (valor == null) {
+                                bw.write("null");
+                            } else if (valor instanceof Number || valor instanceof Boolean) {
+                                bw.write(valor.toString());
+                            } else {
+                                bw.write("\"" + validarJson(valor.toString()) + "\"");
+                            }
+                        }
+
+                        bw.write("}");
+                        primeraFila[0] = false;
+                    });
+
+            bw.write("\n]");
+        }
     }
 }
