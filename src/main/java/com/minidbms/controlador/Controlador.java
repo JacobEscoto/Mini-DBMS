@@ -426,53 +426,6 @@ public class Controlador {
         return resultado;
     }
 
-    public Registro buscarPorLlavePrimaria(String textoLlave)
-            throws IOException, RegistroInvalidoException {
-        exigirArchivoAbierto();
-        int pkId = metadata.obtenerLlavePrimariaId();
-        if (pkId == -1 || textoLlave == null || textoLlave.isBlank()) {
-            return null;
-        }
-        Campo campoPk = metadata.buscarCampoPorId(pkId);
-        Object valorLlave;
-        try {
-            valorLlave =
-                    CodificadorRegistro.convertirDesdeTexto(
-                            campoPk.obtenerTipo(), textoLlave.trim());
-        } catch (RuntimeException ex) {
-            throw new RegistroInvalidoException("Llave no válida para " + campoPk.obtenerTipo());
-        }
-
-        long inicioNano = System.nanoTime();
-        Clave clave = adminIndices.buscarPorLlave(pkId, valorLlave);
-        ArbolB arbol = obtenerArbolPrimario();
-        int nodos = arbol != null ? arbol.obtenerNodosVisitadosEnUltimaBusqueda() : 0;
-        Registro encontrado =
-                clave == null
-                        ? null
-                        : archivoDatos.leerEnOffset(clave.offset(), metadata.obtenerCampos());
-        double tiempoMs = (System.nanoTime() - inicioNano) / 1_000_000.0;
-        ultimaMetrica =
-                new MetricaOperacion(
-                        "Búsqueda de Llave Primaria en Árbol B",
-                        encontrado != null ? 1 : 0,
-                        nodos,
-                        tiempoMs,
-                        encontrado != null ? 1 : 0);
-        return encontrado;
-    }
-
-    public PaginaRegistros buscarPorRango(
-            String textoInicio, String textoFin, int numPagina, int tamPagina)
-            throws RegistroInvalidoException, IOException {
-        exigirArchivoAbierto();
-        int pkId = metadata.obtenerLlavePrimariaId();
-        if (pkId == -1) {
-            return new PaginaRegistros(List.of(), 0);
-        }
-        return buscarPorRangoEnIndice(pkId, textoInicio, textoFin, numPagina, tamPagina);
-    }
-
     public void limpiarUltimoIndiceBuscado() {
         this.ultimoCampoIndiceBuscado = -1;
     }
@@ -604,13 +557,6 @@ public class Controlador {
                         tiempoMs,
                         totalCoincidencias);
         return new PaginaRegistros(pagina, totalCoincidencias);
-    }
-
-    public void reconstruirIndice() throws IOException {
-        exigirArchivoAbierto();
-
-        adminIndices.reconstruir(metadata, archivoDatos);
-        modificado = true;
     }
 
     // Importación y exportación
@@ -817,16 +763,6 @@ public class Controlador {
         ultimoCampoIndiceBuscado = campoId;
 
         return new MetricaOperacion[] {metricaIndice, metricaSecuencial};
-    }
-
-    public void actualizarIndiceSecundario(int campoId, int orden, boolean unico)
-            throws IOException, ArchivoInvalidoException {
-        exigirArchivoAbierto();
-        if (campoId == metadata.obtenerLlavePrimariaId()) {
-            throw new IllegalStateException("No se puede modificar el indice primario");
-        }
-        metadata.eliminarIndice(campoId);
-        crearIndiceSecundario(campoId, orden, unico);
     }
 
     // Cruce y estado físico de archivos
